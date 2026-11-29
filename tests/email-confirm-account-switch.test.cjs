@@ -6,7 +6,7 @@ const vm=require('node:vm');
 const code=readFileSync(join(__dirname,'..','uadav-account-email.js'),'utf8');
 
 test('a mail link cannot silently replace an already-open account',async()=>{
- const nodes=Object.fromEntries(['requestEmail','confirmEmail','changeEmail','accountEmail','emailConsent','importLocal','emailProof','emailForm','importLocalRow','emailTitle','emailStatus'].map(id=>[id,{disabled:false,hidden:false,value:'',checked:false,textContent:''}]));
+ const nodes=Object.fromEntries(['requestEmail','confirmEmail','changeEmail','accountEmail','emailConsent','importLocal','emailProof','emailForm','importLocalRow','emailTitle','emailStatus','emailExit'].map(id=>[id,{disabled:false,hidden:false,value:'',checked:false,textContent:''}]));
  let confirmations=0,requests=0;
  const intent={id:'123e4567-e89b-42d3-a456-426614174000',purpose:'access',token:'f'.repeat(64)};
  const context={
