@@ -39,6 +39,10 @@ try{
  const outsider=await api(other,'account/notifications');
  assert.equal(outsider.status,200);
  assert.ok(outsider.data.items.every(item=>item.id!=='inquiry:QA-INQUIRY-RECOVERY'),'other account cannot read inquiry');
+ const unauthorizedRead=await api(other,'account/notifications','PATCH',{keys:['inquiry:QA-INQUIRY-RECOVERY']});
+ assert.equal(unauthorizedRead.status,409,'unrelated account cannot mark the private artist inquiry as read');
+ const ownerReadStillPending=await api(first,'account/notifications');
+ assert.ok(ownerReadStillPending.data.items.some(item=>item.id==='inquiry:QA-INQUIRY-RECOVERY'&&item.read===false),'rejected read has no effect on owner');
  const linkedDevice=await api(first,'account/devices','POST',{name:'Replacement phone'});
  assert.equal(linkedDevice.status,200);
  // A new authorized device must inherit the account identity and its artist; it must not create a separate profile.
@@ -84,10 +88,14 @@ try{
  assert.equal(afterUnlink.status,200);
  assert.ok(afterUnlink.data.items.every(item=>item.id!=='inquiry:QA-INQUIRY-RECOVERY'),'artist inquiries disappear when ownership link is removed');
  assert.equal((await api(first,'account/artist-session','POST',{artist_id:id})).status,403,'unlinked account cannot open private artist session');
+ const revokedRead=await api(linkedDevice.data.secret,'account/notifications','PATCH',{keys:['inquiry:QA-INQUIRY-RECOVERY']});
+ assert.equal(revokedRead.status,409,'unlinked former artist cannot update a private inquiry notification');
+ const formerOwnerNotifications=await api(linkedDevice.data.secret,'account/notifications');
+ assert.ok(formerOwnerNotifications.data.items.every(item=>item.id!=='inquiry:QA-INQUIRY-RECOVERY'),'former owner device no longer sees the inquiry');
  const preservedAccount=await api(first,'account');
  assert.equal(preservedAccount.status,200);
  assert.deepEqual(preservedAccount.data.data.uadav_favorites_v1,library.uadav_favorites_v1,'unlink does not erase personal favorites');
  assert.deepEqual(preservedAccount.data.data.uadav_recent_v11,library.uadav_recent_v11,'unlink does not erase history');
  assert.ok((JSON.parse(kv.get('contrataciones')||'[]')).some(item=>item.id==='QA-INQUIRY-RECOVERY'),'unlink does not erase source inquiry data');
- console.log('PASS: isolated Worker/SQLite: account identity, seven library collections, linked artist, inquiry and read-state follow authorized device; unlink revokes access without erasing personal data.');
+ console.log('PASS: isolated Worker/SQLite: account identity, seven library collections, linked artist, inquiry and read-state follow authorized device; unlink revokes both read and write access to private notices without erasing personal data.');
 }finally{globalThis.fetch=originalFetch;DB.close()}
