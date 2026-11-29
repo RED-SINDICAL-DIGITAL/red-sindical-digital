@@ -24,6 +24,16 @@ test('recent history label is accurate and does not change the playback binding'
  assert.match(html,/id="recentStatus"/);
  assert.match(html,/href="\/biblioteca\.html\?tab=recent"/);
 });
+test('account notices retain private actions and an accessible minimal mobile trigger',()=>{
+ assert.match(html,/id="accountNotices" hidden/);
+ assert.match(html,/id="noticeToggle" aria-expanded="false" aria-controls="noticePanel" aria-label="Ver mis avisos y consultas"/);
+ assert.match(html,/id="noticeToggle"[^>]*><svg aria-hidden="true"/);
+ assert.match(html,/id="noticeRefresh"/);
+ assert.match(html,/id="noticeReadAll"/);
+ assert.match(html,/id="noticeList"/);
+ assert.match(html,/#accountNotices #noticeToggle\\{margin-left:auto;min-height:44px/);
+ assert.match(html,/#accountNotices #noticeRefresh,#?body\\[data-page="usuario"\\] #accountNotices #noticeReadAll\\{min-height:44px/);
+});
 test('security and professional task state remain available',()=>{
  for(const id of ['profileSettings','accountAdvanced','accountDevices','syncConflict','profileJobImportBtn','artistAccessRetry','profileOwnedEventEditor','radioStudioEntry','noticePanel'])assert.ok(html.includes('id="'+id+'"'),id);
 });
