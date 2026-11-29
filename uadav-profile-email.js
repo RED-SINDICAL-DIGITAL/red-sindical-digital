@@ -26,6 +26,9 @@ if(tasks)tasks.before(panel);
 else host.prepend(panel);
 let enabled=false;
 let installed=false;
+let verified=null;
+let identityEpoch=0;
+const accountCredential=()=>{try{return localStorage.getItem('uadav_account_access_v1')||''}catch{return''}};
 function paint(){
   if(!installed)return;
   if(!tasks){
@@ -37,10 +40,14 @@ function paint(){
     let linked=false;
     try{linked=Boolean(window.UADAVAccount?.state?.()?.linked)}catch{}
     title.textContent=linked?'Correo y recuperación':'Entrá con tu correo';
-    description.textContent=linked
-      ?'Para recuperar esta cuenta en otro celular, primero verificá tu correo aquí. Si ya lo verificaste, entrá con el enlace recibido.'
-      :'Entrá con un enlace que llega a tu correo. Si usabas otra cuenta, verificá primero tu correo desde ese dispositivo para conservar sus vínculos.';
-    link.textContent=linked?'Configurar o usar mi correo':'Entrar con mi correo';
+    description.textContent=!linked
+      ?'Entrá con un enlace que llega a tu correo. Si usabas otra cuenta, verificá primero tu correo desde ese dispositivo para conservar sus vínculos.'
+      :verified===true
+        ?'Tu correo ya está verificado. Podés entrar desde otro celular o computadora y recuperar esta misma cuenta.'
+        :verified===false
+          ?'Todavía falta verificar el correo de esta cuenta. Hacelo aquí para recuperarla desde otro dispositivo sin perder tus vínculos.'
+          :'Comprobá el correo de recuperación de esta cuenta antes de cambiar de dispositivo.';
+    link.textContent=linked?(verified===true?'Entrar o cambiar mi correo':'Verificar mi correo'):'Entrar con mi correo';
   }
   link.hidden=!enabled;
   status.hidden=enabled;
@@ -55,6 +62,22 @@ fetch(api,{cache:'no-store',credentials:'omit'})
   enabled=installed&&data?.enabled===true;
   panel.hidden=!installed;
   paint();
+  refreshIdentity();
 }).catch(()=>{});
-addEventListener('uadav:account',paint);
+async function refreshIdentity(){
+  const epoch=++identityEpoch,credential=accountCredential();
+  verified=null;
+  paint();
+  if(!installed||!credential)return;
+  try{
+    const response=await fetch(api,{cache:'no-store',credentials:'omit',headers:{Authorization:'Bearer '+credential}});
+    if(epoch!==identityEpoch||credential!==accountCredential()||!response.ok)return;
+    const data=await response.json();
+    if(epoch!==identityEpoch||credential!==accountCredential())return;
+    if(typeof data?.identity?.verified==='boolean')verified=data.identity.verified;
+    paint();
+  }catch{}
+}
+addEventListener('uadav:account',refreshIdentity);
+addEventListener('storage',event=>{if(event.key==='uadav_account_access_v1')refreshIdentity()});
 })();
