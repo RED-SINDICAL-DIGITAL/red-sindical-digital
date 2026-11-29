@@ -21,7 +21,10 @@ test('existing-account verification is distinct from a new-device access request
  assert.match(email,/access\/email\/'\+\(mode==='verify'\?'verify':'request'\)/);
  assert.match(email,/intent\.purpose==='verify'\?actor:''/);
  assert.match(intro,/linked=Boolean\(window\.UADAVAccount\?\.state\?\.\(\)\?\.linked\)/);
- assert.match(intro,/primero verificá tu correo aquí/);
+ assert.match(intro,/Todavía falta verificar el correo de esta cuenta/);
+ assert.match(intro,/Tu correo ya está verificado/);
+ assert.match(intro,/Authorization:'Bearer '\+credential/);
+ assert.match(intro,/credential!==accountCredential\(\)/);
  assert.match(intro,/panel\.hidden=!installed/);
 });
 test('email form scripts keep valid syntax',()=>{
