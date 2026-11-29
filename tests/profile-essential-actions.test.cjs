@@ -31,8 +31,8 @@ test('account notices retain private actions and an accessible minimal mobile tr
  assert.match(html,/id="noticeRefresh"/);
  assert.match(html,/id="noticeReadAll"/);
  assert.match(html,/id="noticeList"/);
- assert.match(html,/#accountNotices #noticeToggle\\{margin-left:auto;min-height:44px/);
- assert.match(html,/#accountNotices #noticeRefresh,#?body\\[data-page="usuario"\\] #accountNotices #noticeReadAll\\{min-height:44px/);
+ assert.ok(html.includes('#accountNotices #noticeToggle{margin-left:auto;min-height:44px'), 'touch-sized notice trigger');
+ assert.ok(html.includes('#accountNotices #noticeRefresh,body[data-page="usuario"] #accountNotices #noticeReadAll{min-height:44px'), 'touch-sized notice actions');
 });
 test('security and professional task state remain available',()=>{
  for(const id of ['profileSettings','accountAdvanced','accountDevices','syncConflict','profileJobImportBtn','artistAccessRetry','profileOwnedEventEditor','radioStudioEntry','noticePanel'])assert.ok(html.includes('id="'+id+'"'),id);
