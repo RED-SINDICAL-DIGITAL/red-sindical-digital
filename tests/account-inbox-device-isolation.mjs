@@ -16,6 +16,19 @@ async function api(secret,route,method='GET',body){
 }
 try{
  for(const token of [first,other])assert.equal((await api(token,'account','POST',{data:{uadav_user_v11:{name:'Synthetic inbox'}}})).status,200);
+ // The same account must recover all seven synchronized collections, including video resume progress.
+ const originalAccount=await api(first,'account');
+ const library={
+  uadav_user_v11:{name:'Recovery original',avatar:'R'},
+  uadav_favorites_v1:[{id:'qa-favorite',title:'Favorite'}],
+  uadav_watch_later_v1:[{id:'qa-later',title:'Later'}],
+  uadav_playlists_v1:[{id:'qa-playlist',name:'Playlist',items:[{id:'qa-favorite'}]}],
+  uadav_following_v1:[{id:'qa-followed',name:'Artist'}],
+  uadav_radio_favorites_v1:[{id:'qa-radio',name:'Radio'}],
+  uadav_recent_v11:[{id:'qa-video',title:'History',resume_seconds:72}]
+ };
+ const updatedAccount=await api(first,'account','PUT',{revision:originalAccount.data.revision,data:library});
+ assert.equal(updatedAccount.status,200);
  const claim=await api(first,'artista/claim','POST',{new_profile:true,artist_name:'Synthetic notifications owner',rubro:'Música',name:'Synthetic',email:'owner@example.invalid'});
  assert.equal(claim.status,200);assert.equal(claim.data.status,'published');
  const id=claim.data.artist_id;
@@ -37,6 +50,16 @@ try{
  assert.equal(otherIdentity.status,200);
  assert.equal(recoveredIdentity.data.account_id,originalIdentity.data.account_id,'new device resolves the same account ID');
  assert.notEqual(otherIdentity.data.account_id,originalIdentity.data.account_id,'another user retains separate account identity');
+ const originalLibrary=await api(first,'account');
+ const recoveredLibrary=await api(linkedDevice.data.secret,'account');
+ const otherLibrary=await api(other,'account');
+ assert.equal(originalLibrary.status,200);
+ assert.equal(recoveredLibrary.status,200);
+ for(const key of Object.keys(library))assert.deepEqual(recoveredLibrary.data.data[key],originalLibrary.data.data[key],key+' must follow authorized account');
+ assert.equal(recoveredLibrary.data.data.uadav_recent_v11[0].resume_seconds,72,'resume progress follows the original account');
+ assert.equal(otherLibrary.status,200);
+ assert.notDeepEqual(otherLibrary.data.data.uadav_favorites_v1,originalLibrary.data.data.uadav_favorites_v1,'another account cannot inherit favorites');
+ assert.notDeepEqual(otherLibrary.data.data.uadav_recent_v11,originalLibrary.data.data.uadav_recent_v11,'another account cannot inherit video history');
  const originalArtist=await api(first,'account/artists');
  const recoveredArtist=await api(linkedDevice.data.secret,'account/artists');
  const unrelatedArtists=await api(other,'account/artists');
@@ -55,5 +78,5 @@ try{
  assert.ok(readOnOriginal.data.items.some(item=>item.id==='inquiry:QA-INQUIRY-RECOVERY'&&item.read===true),'read state follows account across devices');
  const stillPrivate=await api(other,'account/notifications');
  assert.ok(stillPrivate.data.items.every(item=>item.id!=='inquiry:QA-INQUIRY-RECOVERY'));
- console.log('PASS: isolated Worker/SQLite: account identity, linked artist, inquiry and read-state follow authorized device, never unrelated account.');
+ console.log('PASS: isolated Worker/SQLite: account identity, seven library collections, linked artist, inquiry and read-state follow authorized device, never unrelated account.');
 }finally{globalThis.fetch=originalFetch;DB.close()}
