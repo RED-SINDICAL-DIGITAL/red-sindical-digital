@@ -28,6 +28,25 @@ try{
  assert.ok(outsider.data.items.every(item=>item.id!=='inquiry:QA-INQUIRY-RECOVERY'),'other account cannot read inquiry');
  const linkedDevice=await api(first,'account/devices','POST',{name:'Replacement phone'});
  assert.equal(linkedDevice.status,200);
+ // A new authorized device must inherit the account identity and its artist; it must not create a separate profile.
+ const originalIdentity=await api(first,'account/identity');
+ const recoveredIdentity=await api(linkedDevice.data.secret,'account/identity');
+ const otherIdentity=await api(other,'account/identity');
+ assert.equal(originalIdentity.status,200);
+ assert.equal(recoveredIdentity.status,200);
+ assert.equal(otherIdentity.status,200);
+ assert.equal(recoveredIdentity.data.account_id,originalIdentity.data.account_id,'new device resolves the same account ID');
+ assert.notEqual(otherIdentity.data.account_id,originalIdentity.data.account_id,'another user retains separate account identity');
+ const originalArtist=await api(first,'account/artists');
+ const recoveredArtist=await api(linkedDevice.data.secret,'account/artists');
+ const unrelatedArtists=await api(other,'account/artists');
+ assert.equal(recoveredArtist.status,200);
+ assert.deepEqual(recoveredArtist.data.artists.map(a=>a.artist_id),originalArtist.data.artists.map(a=>a.artist_id),'linked device restores original artist ownership');
+ assert.ok(recoveredArtist.data.artists.some(a=>a.artist_id===id));
+ assert.equal(unrelatedArtists.status,200);
+ assert.ok(unrelatedArtists.data.artists.every(a=>a.artist_id!==id),'other account never inherits the artist');
+ assert.equal((await api(linkedDevice.data.secret,'account/artist-session','POST',{artist_id:id})).status,200,'linked device can manage its own artist');
+ assert.equal((await api(other,'account/artist-session','POST',{artist_id:id})).status,403,'unrelated device cannot manage artist');
  const sameAccount=await api(linkedDevice.data.secret,'account/notifications');
  assert.equal(sameAccount.status,200);
  assert.ok(sameAccount.data.items.some(item=>item.id==='inquiry:QA-INQUIRY-RECOVERY'),'new device of same account sees inquiry');
@@ -36,5 +55,5 @@ try{
  assert.ok(readOnOriginal.data.items.some(item=>item.id==='inquiry:QA-INQUIRY-RECOVERY'&&item.read===true),'read state follows account across devices');
  const stillPrivate=await api(other,'account/notifications');
  assert.ok(stillPrivate.data.items.every(item=>item.id!=='inquiry:QA-INQUIRY-RECOVERY'));
- console.log('PASS: isolated Worker/SQLite: artist inquiry and read-state follow original account to linked device, never to another account.');
+ console.log('PASS: isolated Worker/SQLite: account identity, linked artist, inquiry and read-state follow authorized device, never unrelated account.');
 }finally{globalThis.fetch=originalFetch;DB.close()}
