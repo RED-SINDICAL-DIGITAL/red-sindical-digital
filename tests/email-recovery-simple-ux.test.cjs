@@ -27,6 +27,14 @@ test('existing-account verification is distinct from a new-device access request
  assert.match(intro,/credential!==accountCredential\(\)/);
  assert.match(intro,/panel\.hidden=!installed/);
 });
+test('successful email redemption reports real restored versus new account status',()=>{
+ assert.match(email,/result\.new_account===true/);
+ assert.match(email,/Se creó una cuenta nueva/);
+ assert.match(email,/result\.new_account===false/);
+ assert.match(email,/Entraste a tu cuenta existente/);
+ assert.match(email,/Comprobá tus vínculos desde Mi Perfil/);
+ assert.doesNotMatch(email,/Se recuperaron todos tus datos/);
+});
 test('email form scripts keep valid syntax',()=>{
  for(const match of page.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/g))new vm.Script(match[1]);
  new vm.Script(email);new vm.Script(intro);
