@@ -3901,7 +3901,7 @@ CREATE INDEX IF NOT EXISTS idx_pro_orders_artist ON pro_payment_orders(artist_id
       return list.map(x=>{const state=states.get(String(x.id));return state&&String(state.artist_id)===String(x.artist_id)?{...x,estado:state.state,actualizado:state.updated_at}:x});
     }
     function artistTokenKey(token){ return 'artist_access_' + String(token || '').replace(/[^A-Za-z0-9_-]/g,'').slice(0,120); }
-    function publicArtistFromItem(a){ const verifiedOwner=a.claimed===true&&a.claim_status==='approved';const canSupport=verifiedOwner&&a.support_enabled!==false;const supportProviders=new Set(['kofi','cafecito','mercadopago','paypal']);const validSupportLink=x=>x&&x.active!==false&&supportProviders.has(String(x.provider||'').toLowerCase())&&/^https:\/\//i.test(String(x.url||''));return ({
+    function publicArtistFromItem(a){ const verifiedOwner=a.claimed===true&&a.claim_status==='approved';const canSupport=verifiedOwner&&a.support_enabled!==false;const supportHosts={kofi:['ko-fi.com'],cafecito:['cafecito.app'],mercadopago:['mercadopago.com.ar','mercadopago.com'],paypal:['paypal.me','paypal.com']};const verifiedPaymentUrl=(value,provider='')=>{try{const u=new URL(String(value||''));if(u.protocol!=='https:'||u.username||u.password||u.port)return false;const host=u.hostname.toLowerCase();const domains=provider?supportHosts[String(provider).toLowerCase()]||[]:Object.values(supportHosts).flat();return domains.some(d=>host===d||host.endsWith('.'+d))}catch{return false}};const validSupportLink=x=>x&&x.active!==false&&verifiedPaymentUrl(x.url,x.provider);return ({
       id:a.id||a.token||a.canal||a.nombre||a.nombre_artistico||'',
       nombre:a.nombre_artistico||a.nombre||'Artista',
       nombre_artistico:a.nombre_artistico||a.nombre||'Artista',
@@ -3926,7 +3926,7 @@ CREATE INDEX IF NOT EXISTS idx_pro_orders_artist ON pro_payment_orders(artist_id
       estado:a.estado||'catalogo',
       afiliado_verificado:a.afiliado_verificado===true,
       donacion_activa:canSupport&&a.donacion_activa===true,
-      donation_url:canSupport&&/^https:\/\//i.test(String(a.donation_url||a.donacion_url||''))?(a.donation_url||a.donacion_url):'',
+      donation_url:canSupport&&verifiedPaymentUrl(a.donation_url||a.donacion_url||'')?(a.donation_url||a.donacion_url):'',
       live_url:a.live_url||'',
       booking_url:a.booking_url||'',
       honorario_desde:a.honorario_desde||a.precio_desde||'',
@@ -3934,7 +3934,7 @@ CREATE INDEX IF NOT EXISTS idx_pro_orders_artist ON pro_payment_orders(artist_id
       redes:a.redes||{},
       contenido:a.contenido||[],
       bolsa_activa:true,
-      support_enabled:canSupport&&((Array.isArray(a.support_links)&&a.support_links.some(validSupportLink))||/^https:\/\//i.test(a.donation_url||a.donacion_url||'')),
+      support_enabled:canSupport&&((Array.isArray(a.support_links)&&a.support_links.some(validSupportLink))||verifiedPaymentUrl(a.donation_url||a.donacion_url||'')),
       support_links:canSupport&&Array.isArray(a.support_links)?a.support_links.filter(validSupportLink).slice(0,12):[],
       audience_chat_enabled:verifiedOwner && a.audience_chat_enabled===true,
       presskit_enabled:verifiedOwner && a.presskit_enabled!==false,
@@ -4157,9 +4157,7 @@ CREATE INDEX IF NOT EXISTS idx_pro_orders_artist ON pro_payment_orders(artist_id
       const artist=publicArtistFromItem(found);let kit=null;
       if(kind==='kit'){
         if(found.presskit_enabled===false||!hasD1())return json({error:'Presentación no disponible'},404,{'Cache-Control':'no-store'});
-        const plan=await env.DB.prepare('SELECT plan,pro_expires_at FROM artist_plan_state WHERE artist_id=?').bind(id).first();
-        const expires=plan?plan.pro_expires_at:found.pro_expires;
-        if(!(plan?plan.plan==='pro':found.pro_active===true)||(expires&&!(Date.parse(expires)>Date.now())))return json({error:'Presentación no disponible'},404,{'Cache-Control':'no-store'});
+        if(artist.presskit_enabled!==true)return json({error:'Presentación no disponible'},404,{'Cache-Control':'no-store'});
         try{const row=await env.DB.prepare('SELECT public_json FROM artist_workspaces WHERE artist_id=?').bind(id).first();const published=safeJSON(row?.public_json,null);if(published)kit=uadavPublicPresskit(published,id).kit}catch{}
         if(!kit)return json({error:'Presentación no publicada'},404,{'Cache-Control':'no-store'});
       }
@@ -4389,10 +4387,7 @@ CREATE INDEX IF NOT EXISTS idx_pro_orders_artist ON pro_payment_orders(artist_id
         const id=String(url.searchParams.get('artist_id')||'');
         const artist=(await allCanonicalArtists()).find(a=>String(publicArtistFromItem(a).id)===id);
         if(!artist||publicArtistFromItem(artist).visible===false||artist.presskit_enabled===false)return reply({error:'Presentación no disponible'},404);
-        const plan=await env.DB.prepare('SELECT plan,pro_expires_at FROM artist_plan_state WHERE artist_id=?').bind(id).first();
-        const expires=plan?plan.pro_expires_at:artist.pro_expires;
-        const active=(plan?plan.plan==='pro':artist.pro_active===true)&&(!expires||Date.parse(expires)>Date.now());
-        if(!active)return reply({error:'Presentación no disponible'},404);
+        if(publicArtistFromItem(artist).presskit_enabled!==true)return reply({error:'Presentación no disponible'},404);
         try{const row=await env.DB.prepare('SELECT public_json FROM artist_workspaces WHERE artist_id=?').bind(id).first();const published=safeJSON(row?.public_json,null);return published?reply(uadavPublicPresskit(published,id)):reply({error:'Presentación no publicada'},404)}catch{return reply({error:'Presentación no publicada'},404)}
       }
       const token=String(request.headers.get('Authorization')||'').replace(/^Bearer\s+/i,'');
@@ -4422,7 +4417,7 @@ CREATE INDEX IF NOT EXISTS idx_pro_orders_artist ON pro_payment_orders(artist_id
 
       if(request.method==='GET')return reply({artist_id:artistId,name:artist.nombre_artistico||artist.nombre||'',pro,presskit_enabled:artist.presskit_enabled!==false,revision:row?.revision||0,data:safeJSON(row?.data_json,{kit:{name:artist.nombre_artistico||artist.nombre||'',discipline:artist.rubro||'',city:artist.ciudad||'',bio:artist.bio||'',photo:artist.foto||'',trajectory:'',video:'',contact:''},shows:[],quotes:[],agenda:[],leads:[]}),published:!!row?.public_json});
       if(request.method!=='PUT')return reply({error:'Método no permitido'},405);
-      if(!pro)return reply({error:'Las herramientas de edición requieren Artista PRO vigente. Tus datos guardados siguen disponibles.'},403);
+      // El permiso de edición depende del acceso de artista y del propietario activo, verificados arriba; no de PRO.
       const rawBody=await request.text();if(rawBody.length>180000)return reply({error:'El espacio supera el tamaño permitido'},413);
       let b;try{b=JSON.parse(rawBody)}catch{return reply({error:'Datos inválidos'},400)}
       if(!Number.isInteger(b.revision)||b.revision!==(row?.revision||0))return reply({error:'El espacio cambió en otro dispositivo. Recargá antes de guardar.'},409);
