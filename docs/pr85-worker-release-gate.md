@@ -26,6 +26,19 @@ Según la auditoría de Work registrada en los PR #85 y #74:
 
 **Consecuencia:** el inventario puntual del chat en staging no exige migración de registros existentes *en esos dos recursos y en ese momento*. No elimina la necesidad de validar moderación y retención en el entorno real ni habilita publicación. Quedan bloqueados: adquisición verificable del código/configuración efectivos de la versión activa, comparación y revisión del delta, permisos de despliegue, ensayo real del rollback y prueba funcional en staging con Turnstile auténtico.
 
+## Nueva evidencia offline del operador (30/11/2026; NO es verificación de Cloudflare)
+
+Work registró en PR #85 y #74 la comparación offline sobre una exportación manual atribuida al Worker activo de staging:
+
+- Archivo original: **602747 bytes**, **5196 saltos CRLF**, SHA-256 **`eb754fc36527834fb9bf489b8aacf950791045047c588263793cd3630393bd33`**.
+- No es UTF-8 válido. Decodificado como Windows-1252 y normalizado a LF produjo **597551 caracteres**, coincidentes en número con el editor remoto, **pero sin firma autenticada del código original en Cloudflare**. El tamaño coincidente no prueba identidad.
+- El comparador del PR devolvió **diferencia** contra `worker.js`. Respecto de la base previa al delta, la exportación normalizada presenta **152 líneas agregadas y 79 retiradas**.
+- Work informa un parche de integración de tres vías, sin conflictos textuales, con **17 altas y 19 bajas**. SHA-256 del parche **`20d25b71897e7d555f9f5f5a5eaa14347f29bacf36e3ceef4b8368b8e25b1ddf`**. La candidata integrada pasó sintaxis y cuatro suites sintéticas (moderación, aislamiento de chat, privacidad del Press Kit y funciones FREE). **Esos resultados no acreditan identidad remota, fidelidad de bytes, configuración ni seguridad de un eventual deploy**.
+- **Prohibido** reemplazar íntegramente la versión activa por una copia recodificada sin comprobar caracteres y hash. La versión `76e1b74c-5a83-4c47-8b10-0e25ca38e716` sigue siendo la referencia de lectura, no una autorización de escritura.
+- Próximo requisito antes de un ensayo: conservar exportación original inmutable, reproducir decodificación y recodificación *sin pérdidas* (Windows-1252 y CRLF), cotejar hash exacto, inspeccionar el parche concreto y validar que ninguna sección de correo, propiedad, moderación, D1, KV, cron o seguridad fuera del alcance haya cambiado. Luego verificar que la fuente corresponda realmente al módulo de esa versión de Cloudflare.
+
+**Importante:** el hash del parche y los resultados sintéticos son una descripción del informe de Work; el propio parche/exportación no se incorporó al repositorio ni puede revisarse íntegramente desde el PR mientras no esté adjunto en un artefacto verificable.
+
 ## A. Evidencias existentes
 
 - Versión del código analizada: PR #85, HEAD **verificar nuevamente** antes del ensayo; `worker.js` de la rama, no asumir que coincide con el Worker desplegado en Cloudflare.
