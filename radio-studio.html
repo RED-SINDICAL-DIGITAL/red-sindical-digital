@@ -4,6 +4,7 @@
 .studio-sections{display:flex;flex-wrap:wrap;gap:4px 14px;margin:0 0 14px}
 .studio-sections a{display:inline-flex;align-items:center;min-height:44px;color:#90ddf5;text-decoration:underline;text-underline-offset:4px}
 .studio-sections a:focus-visible{outline:2px solid currentColor;outline-offset:2px}
+@media(max-width:560px){.studio-sections{flex-wrap:nowrap;overflow-x:auto;overscroll-behavior-inline:contain;scroll-snap-type:x proximity;padding-bottom:6px}.studio-sections a{flex:none;white-space:nowrap;scroll-snap-align:start;padding-inline:8px}}
 #studio h2[id]{scroll-margin-top:16px}
 #studio h2:focus-visible{outline:2px solid #90ddf5;outline-offset:3px}
 
