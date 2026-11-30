@@ -65,6 +65,8 @@ on:
       - .github/workflows/staging-integration-visual.yml
   pull_request:
     paths:
+      - gestionar-artista.html
+      - tests/artist-support-form-cleanup.test.cjs
       - uadav-jobs-account.js
       - tests/jobs-account-ui.test.cjs
       - tests/profile-owner-session.test.cjs
