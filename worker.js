@@ -5037,7 +5037,7 @@ async function saveEntityVersion(type,id,data){
         const item={id:makeId('MSG'),artist_id:id,alias,message,status:'visible',created_at:isoNow()};
         if(!hasD1())return json({error:'El chat no está disponible temporalmente.'},503);
         const rr=await safeD1('artist_audience_insert',()=>env.DB.prepare(`INSERT INTO artist_audience_messages(id,artist_id,alias,message,status,created_at,data_json) VALUES(?,?,?,?,?,?,?)`).bind(item.id,id,alias,message,'visible',item.created_at,'{}').run());
-        if(rr.ok!==true||Number(rr.result?.meta?.changes||0)!==1)return json({error:'No pudimos guardar el mensaje. Intentá más tarde.'},503);
+        if(rr.ok!==true||Number(rr.value?.meta?.changes||0)!==1)return json({error:'No pudimos guardar el mensaje. Intentá más tarde.'},503);
         return json({success:true,item});
       }
     }
