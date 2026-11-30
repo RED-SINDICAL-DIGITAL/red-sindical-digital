@@ -18,7 +18,12 @@ test('payment provider must match destination domain and cannot impersonate a pa
  {provider:'kofi',url:'https://cafecito.app/artist'},
  {provider:'mercadopago',url:'https://example.org/artist'},
  {provider:'paypal',url:'https://paypal.me@attacker.example/pay'},
- {provider:'kofi',url:'http://ko-fi.com/artist'}
+ {provider:'kofi',url:'http://ko-fi.com/artist'},
+ {url:'https://ko-fi.com/artist'},
+ {provider:'',url:'https://ko-fi.com/artist'},
+ {provider:null,url:'https://ko-fi.com/artist'},
+ {provider:'unknown',url:'https://ko-fi.com/artist'},
+ {provider:'__proto__',url:'https://ko-fi.com/artist'}
  ];
  for(const link of bad){const a=publicArtistFromItem({...approved,donation_url:'',support_links:[link]});assert.equal(a.support_enabled,false,link.url);assert.equal(a.support_links.length,0,link.url)}
  const a=publicArtistFromItem({...approved,donation_url:'https://bad.example/artist',support_links:[]});assert.equal(a.donation_url,'');assert.equal(a.support_enabled,false);
