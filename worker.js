@@ -4417,7 +4417,8 @@ CREATE INDEX IF NOT EXISTS idx_pro_orders_artist ON pro_payment_orders(artist_id
 
       if(request.method==='GET')return reply({artist_id:artistId,name:artist.nombre_artistico||artist.nombre||'',pro,presskit_enabled:artist.presskit_enabled!==false,revision:row?.revision||0,data:safeJSON(row?.data_json,{kit:{name:artist.nombre_artistico||artist.nombre||'',discipline:artist.rubro||'',city:artist.ciudad||'',bio:artist.bio||'',photo:artist.foto||'',trajectory:'',video:'',contact:''},shows:[],quotes:[],agenda:[],leads:[]}),published:!!row?.public_json});
       if(request.method!=='PUT')return reply({error:'Método no permitido'},405);
-      // El permiso de edición depende del acceso de artista y del propietario activo, verificados arriba; no de PRO.
+      if(artist.claimed!==true||artist.claim_status!=='approved')return reply({error:'La edición profesional requiere un artista reclamado y aprobado.'},403);
+      // El permiso de edición depende del acceso de artista, el propietario activo y el reclamo aprobado; no de PRO.
       const rawBody=await request.text();if(rawBody.length>180000)return reply({error:'El espacio supera el tamaño permitido'},413);
       let b;try{b=JSON.parse(rawBody)}catch{return reply({error:'Datos inválidos'},400)}
       if(!Number.isInteger(b.revision)||b.revision!==(row?.revision||0))return reply({error:'El espacio cambió en otro dispositivo. Recargá antes de guardar.'},409);
