@@ -1,0 +1,15 @@
+const {test}=require('node:test');
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const vm=require('node:vm');
+const worker=fs.readFileSync('worker.js','utf8');
+const editor=fs.readFileSync('gestionar-artista.html','utf8');
+const begin=worker.indexOf('function publicArtistFromItem(a){');
+const end=worker.indexOf('function privateArtistFromItem(a)',begin);
+assert.ok(begin>=0&&end>begin,'public artist formatter found');
+const publicArtistFromItem=vm.runInNewContext('('+worker.slice(begin,end).trim()+')',{uadavProfileDisplay:x=>x||{},uadavArtistPublicVisible:()=>true,Date,Set});
+const approved={id:'artist-A',claimed:true,claim_status:'approved',support_enabled:true,pro_active:false,donation_url:'https://cafecito.app/artist',support_links:[{provider:'fanclub',url:'https://example.com/membership'},{provider:'kofi',url:'https://ko-fi.com/artist'},{provider:'paypal',url:'http://paypal.invalid/pay'}],audience_chat_enabled:true,presskit_enabled:true};
+test('approved artist gets free support even without PRO',()=>{const a=publicArtistFromItem(approved);assert.equal(a.support_enabled,true);assert.equal(a.donation_url,'https://cafecito.app/artist');assert.equal(a.support_links.length,1);assert.equal(a.support_links[0].provider,'kofi');assert.equal(a.audience_chat_enabled,true);assert.equal(a.presskit_enabled,true)});
+test('unapproved or unclaimed artist never exposes donation or interaction controls',()=>{for(const patch of [{claimed:false},{claim_status:'pending'},{support_enabled:false}]){const a=publicArtistFromItem({...approved,...patch});assert.equal(a.support_enabled,false);assert.equal(a.donation_url,'');assert.equal(a.support_links.length,0)}});
+test('HTTPS only and retired fanclub or merchandise not exposed as donations',()=>{const a=publicArtistFromItem({...approved,donation_url:'javascript:alert(1)',support_links:[{provider:'merch',url:'https://example.com/store'},{provider:'fanclub',url:'https://example.com/membership'}]});assert.equal(a.donation_url,'');assert.equal(a.support_enabled,false);assert.equal(a.support_links.length,0)});
+test('draft access retains revocation, ownership, review and conflict guards',()=>{assert.match(worker,/if\(access\.claim_id\?String\(owner\?\.claim_id\)!==String\(access\.claim_id\):!!owner\)return json\(\{error:'Acceso revocado'\},403\)/);assert.match(worker,/DRAFT_REVISION_CONFLICT/);assert.match(worker,/uadavModerateText\(env,'artist_profile'/);assert.match(worker,/const proFields=new Set\(\['ticketing_enabled'\]\)/);assert.ok(!editor.includes("else if(tab==='comunidad'){if(!pro)"));assert.match(editor,/post\('artista\/access',data\)/)});
