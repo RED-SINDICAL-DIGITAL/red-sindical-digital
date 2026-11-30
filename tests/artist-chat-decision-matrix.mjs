@@ -1,0 +1,43 @@
+import assert from 'node:assert/strict';
+import {readFile} from 'node:fs/promises';
+import {webcrypto} from 'node:crypto';
+import {sqliteD1} from './sqlite-d1.mjs';
+globalThis.crypto ||= webcrypto;
+const source=await readFile(new URL('../worker.js',import.meta.url),'utf8');
+const {default:worker}=await import('data:text/javascript;base64,'+Buffer.from(source).toString('base64'));
+const DB=sqliteD1(),kv=new Map(),id='QA-CHAT-ARTIST';
+const originalFetch=globalThis.fetch;
+let mode='allow',serial=0,providerCalls=0;
+globalThis.fetch=async(url)=>{assert.match(String(url),/^https:\/\/api\.groq\.com\//);providerCalls++;return new Response(JSON.stringify({choices:[{message:{content:JSON.stringify({decision:mode,reason:'synthetic moderation decision'})}}]}),{status:200,headers:{'Content-Type':'application/json'}})};
+const env={DB,ADMIN_KEY:'local-admin-only',GROQ_API_KEY:'synthetic-test-only',UADAV_DB:{get:async k=>kv.get(k)||null,put:async(k,v)=>kv.set(k,v)}};
+const request=async(path,method='GET',body,auth='')=>{
+ const res=await worker.fetch(new Request('https://isolated.example/api/'+path,{method,headers:{'Content-Type':'application/json','CF-Connecting-IP':'synthetic-'+(++serial),...(auth?{Authorization:'Bearer '+auth}:{})},...(body?{body:JSON.stringify(body)}:{})}),env,{});
+ return {status:res.status,data:await res.json()};
+};
+try{
+ kv.set('artistas',JSON.stringify([{id,nombre:'Artista aprobado',visible:true,claimed:true,claim_status:'approved',audience_chat_enabled:true}]));
+ kv.set('moderation_settings',JSON.stringify({enabled:true,provider:'groq',daily_limit:100}));
+ await request('health');
+ const post=async(message)=>request('artist/audience-chat','POST',{artist_id:id,alias:'Público',message});
+ const list=async()=>request('artist/audience-chat?artist_id='+id);
+ const allowed=await post('Mensaje permitido distinto');
+ assert.equal(allowed.status,200,JSON.stringify(allowed.data));
+ assert.equal(allowed.data.item.status,'visible');
+ assert.equal((await list()).data.length,1);
+ mode='review';
+ const reviewed=await post('Mensaje sujeto a revisión');
+ assert.equal(reviewed.status,202,JSON.stringify(reviewed.data));
+ assert.equal(reviewed.data.moderation_pending,true);
+ assert.equal((await list()).data.length,1,'pending review must remain invisible');
+ mode='reject';
+ const denied=await post('Mensaje rechazado por la moderación');
+ assert.equal(denied.status,422,JSON.stringify(denied.data));
+ assert.equal((await list()).data.length,1);
+ const rows=await DB.prepare('SELECT id,status FROM artist_audience_messages WHERE artist_id=?').bind(id).all();
+ assert.equal(rows.results.length,1,'only allowed message can be stored as visible');
+ assert.equal(providerCalls,3);
+ const hidden=await request('admin/artist-audience-chat','PUT',{id:allowed.data.item.id,status:'hidden'},env.ADMIN_KEY);
+ assert.equal(hidden.status,200);
+ assert.equal((await list()).data.length,0,'hidden content must never be returned');
+ console.log('PASS: genuine Worker path -> allow, review, reject, public invisibility, D1-only visibility, admin hide.');
+}finally{globalThis.fetch=originalFetch;DB.close()}
