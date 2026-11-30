@@ -3,9 +3,10 @@ const assert=require('node:assert/strict');
 const {readFileSync}=require('node:fs');
 const vm=require('node:vm');
 const html=readFileSync('artista.html','utf8');
-const match=html.match(/function supportUrl\(a\)\{[^\n]*\}/);
-assert.ok(match,'Support URL function exists');
-const supportUrl=vm.runInNewContext('('+match[0]+')');
+const begin=html.indexOf('function supportUrl(a){');
+const end=html.indexOf('function artistLocale()',begin);
+assert.ok(begin>=0&&end>begin,'Support URL function exists');
+const supportUrl=vm.runInNewContext('('+html.slice(begin,end)+')');
 test('public artist support recognizes the configured donation URL',()=>{
  assert.equal(supportUrl({donation_url:'https://link.mercadopago.com.ar/artista'}),'https://link.mercadopago.com.ar/artista');
 });
