@@ -2,6 +2,22 @@
 
 **Estado: BLOQUEADO / NO MERGE / NO DEPLOY**. Este documento no acredita por sí solo permisos, backups, disponibilidad de versiones ni rollback ensayado. El control existente `tests/staging-profile-preservation.test.cjs` **no se cambia** ni se desactiva para aprobar un cambio de Worker como si fuera un PR solo de interfaz.
 
+## Actualización de decisión — 30/11/2026 (posterior a ca6fec2)
+
+**Mantener HOLD; ningún despliegue o merge autorizado por este documento.**
+
+- Work verificó en Cloudflare que `uadav-api-staging` continúa en versión `76e1b74c-5a83-4c47-8b10-0e25ca38e716` al 100 %, y documentó D1/KV/DEMO_DB, ambos cron, compatibilidad, dominios y nombres de variables/secretos.
+- Work verificó la membresía de la cuenta activa y mostró **Super admin = Yes**. Eso acredita privilegio de cuenta visible, pero no equivale a haber publicado y revertido este Worker concreto; no se realizó un deploy «para comprobar permisos».
+- Las pruebas reales con Turnstile y las dos cuentas Gmail fueron reconocidas como **ya ejecutadas históricamente** por el responsable. No se atribuyen al candidato actualizado de #85 y no se pide repetirlas sin motivo.
+- Fuente de editor activo reconstruida a SHA-256 `5431badad355eeb84de5215f80fd55cef95d315950526ca4a4c41d5418ad4144` tras restaurar 10 estrellas y 2 flechas perdidas en la exportación CP1252. El candidato se derivó de dicha fuente y se verificó byte a byte.
+- Tras la corrección del proveedor de pago en `worker.js` (commit `f9d3aea`, pruebas `4e090c5`), el **único candidato actual** es SHA-256 `5ac123ec6bfc9c64d2ac59aca38ccb34a026be1116ec7c837a89afc4adabea14` (**599082 bytes**), paquete privado `uadav-pr85-proveedor-estricto-revision.zip`. Todos los SHA anteriores del candidato son obsoletos.
+- **Causa del fallo histórico CI:** `tests/staging-profile-preservation.test.cjs` comprueba por hash Git blob que el Worker del PR coincida exactamente con `worker.js` de `main` (`cb2df152bcdf01e659624b409461429ceceb39f9`). Esa aserción declara expresamente su propósito «UI-only PR». El PR #85 modifica deliberadamente `worker.js`, por lo que debe **fallar** ese control; no demuestra por sí misma regresión del backend. No eliminar, desactivar, sustituir ni debilitar el test.
+- **Arquitectura de release recomendada:** separar la modificación del Worker en una revisión exclusiva de backend, conservando el control UI-only para los cambios de interfaz; verificar esa nueva revisión con comparación contra la **base Cloudflare**, pruebas de propiedad, URL de proveedores, D1, moderación y recuperación, y aprobación humana de la operación. Una CI verde específica de backend **no autoriza por sí sola** el deploy ni sustituye rollback.
+- El historial presenta opción Rollback y una versión anterior, pero la capacidad efectiva de restaurar la versión `76e1b74c...` **después de la publicación** no se ha ensayado. Antes de operar, verificar estado de versiones inmediatamente previo, permisos y que un rollback no elimine bindings/cron. Mantener los datos intactos.
+- No se ejecutaron pruebas funcionales del **candidato actual** en Cloudflare, ni deploy ni rollback. Staging y producción permanecen en su versión anterior.
+
+> Las secciones históricas de este documento conservan la evidencia tal como se obtuvo originalmente; los apartados marcados «pendiente» pueden estar superados por los hitos aquí documentados. Esta actualización prevalece para identificar el artefacto vigente y los bloqueos actuales.
+
 ## Estado de acceso verificado el 30/11/2026 (sin operación remota)
 
 Según la auditoría de Work registrada en los PR #85 y #74:
