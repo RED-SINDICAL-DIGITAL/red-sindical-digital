@@ -2,6 +2,19 @@
 
 **Estado:** HOLD / NO DEPLOY / NO MERGE.
 
+## Actualización tras corrección de proveedor (HEAD 4e090c5)
+
+**ÚNICO ARTEFACTO AUTORIZADO PARA REVISIÓN, NO PARA DESPLIEGUE:** paquete privado `uadav-pr85-proveedor-estricto-revision.zip`.
+
+- Candidato actualizado: SHA-256 `5ac123ec6bfc9c64d2ac59aca38ccb34a026be1116ec7c837a89afc4adabea14` (**599082 bytes**).
+- Parche actualizado: SHA-256 `322ef89d058ab011459ca53cc668a47443716e6234a9470b6b8262011f24c028`.
+- Los SHA anteriores del candidato `d52a510f...` y parche `525a9e0d...` son **HISTÓRICOS Y OBSOLETOS**. No usar los archivos antiguos para despliegue.
+- El cambio adicional exige proveedor conocido por **propiedad propia** en cada `support_links` y host HTTPS correspondiente; `donation_url` histórico conserva validación de dominio permitida sin campo de proveedor.
+- En Chat se regeneró el nuevo Worker desde `worker-staging-original.js` con el script portátil, desde una carpeta temporal: coincidencia exacta de SHA del ZIP y los archivos nuevos, `node --check` PASS y 16 aserciones + validaciones FREE, chat y proveedor PASS.
+- HEAD al comprobar: `4e090c5601dfc4dea7316dfc90629d1ca2f432ae`. CI: Platform SUCCESS; Job SUCCESS; Visual IN_PROGRESS; Preservation FAILURE (no ocultar ni modificar).
+- Work ya comprobó configuración de staging: `DB`→`uadav-staging-db`, `UADAV_DB`→`uadav-staging-kv`, `DEMO_DB` compartida con Pages, dos cron, rutas y nombres de secrets (sin valores); `76e1b74c-5a83-4c47-8b10-0e25ca38e716` mantenida al 100 %, sin necesidad de rollback porque no se desplegó.
+- **Bloqueo pendiente único anterior al ensayo:** demostrar de forma efectiva autorización de despliegue **y** capacidad de rollback del operador sobre **`uadav-api-staging`**. Botón visible NO es prueba de permisos. Revisar rol y/o sesión Wrangler autenticada, sin publicar para «probar» el rol. Si falta garantía, continuar HOLD.
+
 ## Evidencia comprobada en Chat
 
 - Se reabrió y verificó el ZIP privado `uadav-pr85-reconciliado-revision.zip`, con candidato y parche cuyos SHA-256 coinciden byte a byte con los archivos individuales.
