@@ -21,4 +21,4 @@ const signatures=[
 const report={date:new Date().toISOString(),sources:files.map((path,i)=>({path,bytes:Buffer.byteLength(contents[i]),sha256:sha256(contents[i]),gitBlob:gitBlob(contents[i])})),identical:{liveCandidate:live===candidate,liveHistorical:live===legacy,candidateHistorical:candidate===legacy},signatures:Object.fromEntries(signatures.map(([label,needle])=>[label,{active:live.includes(needle),candidate:candidate.includes(needle),historical:legacy.includes(needle)}]))};
 console.log(JSON.stringify(report,null,2));
 if(live!==candidate){console.error('BLOQUEADO: código activo de staging distinto del candidato. Requiere comparación de diferencias y conservación de configuración efectiva.');process.exit(1)}
-console.log('Coincidencia íntegra del texto de código confirmada. Esto NO acredita bindings, cron, permisos ni rollback.');
+console.error('Coincidencia íntegra del texto de código confirmada. Esto NO acredita bindings, cron, permisos ni rollback.');
