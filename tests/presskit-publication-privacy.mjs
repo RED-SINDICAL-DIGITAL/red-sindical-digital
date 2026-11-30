@@ -26,5 +26,16 @@ try{
  const pending=await call('artist/workspace','PUT',{revision:2,data,publication:'publish'});assert.equal(pending.data.moderation_pending,true);assert.equal((await call('public/presskit?artist_id='+id,'GET',null,'')).data.kit.bio,'Biografía pública');
  const removed=await call('artist/workspace','PUT',{revision:3,data,publication:'unpublish'});assert.equal(removed.status,200);assert.equal(removed.data.published,false);assert.equal((await call('public/presskit?artist_id='+id,'GET',null,'')).status,404);assert.equal((await call('../share/presskit?id='+id,'GET',null,'')).status,404);
  assert.equal((await call('artist/workspace')).data.data.kit.contact,'HIDDEN-CONTACT');
+ // After ownership changes, the old artist token cannot read or edit the private kit.
+ const newToken='ART-kit-new-owner-123456789';
+ const stamp=new Date().toISOString();
+ await DB.prepare("INSERT INTO artist_owners(artist_id,claim_id,status,created_at,updated_at) VALUES(?,?,'active',?,?)").bind(id,'QA-NEW-OWNER',stamp,stamp).run();
+ kv.set('artist_access_'+newToken,JSON.stringify({artist_id:id,claim_id:'QA-NEW-OWNER',expires:Date.now()+3600000}));
+ assert.equal((await call('artist/workspace')).status,403,'old owner private kit access must be revoked');
+ assert.equal((await call('artist/workspace','PUT',{revision:3,data})).status,403,'old owner cannot overwrite a kit');
+ const newOwnerKit=await call('artist/workspace','GET',null,newToken);
+ assert.equal(newOwnerKit.status,200,'new verified owner can recover the existing private kit');
+ assert.equal(newOwnerKit.data.data.kit.contact,'HIDDEN-CONTACT','ownership transfer preserves private content');
+ assert.equal((await call('artist/workspace','PUT',{revision:newOwnerKit.data.revision,data:newOwnerKit.data.data},newToken)).status,200);
  console.log('PASS: actual Worker + SQLite Press Kit privacy, hidden fields absent from public JSON, private tools retained, draft isolation, moderation preserves published version and unpublish retains private data.');
 }finally{DB.close()}
