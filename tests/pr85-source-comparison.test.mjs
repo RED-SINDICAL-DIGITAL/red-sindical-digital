@@ -14,5 +14,8 @@ try{
  await writeFile(live,'export default {fetch(){return new Response("remote different")}};\n');
  result=run();assert.equal(result.status,1,result.stderr);data=JSON.parse(result.stdout);assert.equal(data.identical.liveCandidate,false);assert.match(result.stderr,/BLOQUEADO/);
  result=spawnSync(process.execPath,[resolve('scripts/verify-pr85-worker-source.mjs'),join(dir,'missing.js'),candidate,historical],{encoding:'utf8'});assert.equal(result.status,2);
+ // A different non-UTF-8 export must not be silently decoded with replacement characters.
+ await writeFile(live,Buffer.from([0x63,0x6f,0x6e,0x73,0x74,0x20,0x78,0x3d,0x27,0xf1,0x27,0x3b]));
+ result=run();assert.equal(result.status,2);assert.match(result.stderr,/codificación sin acreditar/);
  console.log('PASS: read-only source comparison distinguishes identical, different, and missing remote export');
 }finally{await rm(dir,{recursive:true,force:true})}
