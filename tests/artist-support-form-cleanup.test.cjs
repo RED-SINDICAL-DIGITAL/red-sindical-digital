@@ -15,8 +15,9 @@ test('existing historic store and fanclub links remain preserved on support save
  assert.ok(!html.includes("'fanclub','Fan club','supFanclub'"));
  assert.ok(!html.includes("'merch','Tienda / Merch','supMerch'"));
 });
-test('frontend does not bypass existing PRO or account ownership restrictions',()=>{
- assert.ok(html.includes("else if(tab==='comunidad'){if(!pro)"));
+test('frontend keeps authenticated artist access without paid PRO restriction',()=>{
+ assert.ok(html.includes("else if(tab==='comunidad'){const links="));
+ assert.ok(!html.includes("else if(tab==='comunidad'){if(!pro)"));
  assert.ok(html.includes("post('artista/access',data)"));
  assert.ok(html.includes('access?.account_linked'));
 });
