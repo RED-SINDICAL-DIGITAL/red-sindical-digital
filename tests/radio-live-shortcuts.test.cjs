@@ -17,3 +17,10 @@ test('En vivo preserves TV and radio navigation and playable sections',()=>{
  assert.match(live,/href="#transmisiones"/);
  assert.match(live,/href="#radios"/);
 });
+
+test('Radio Studio mobile shortcuts remain reachable without wrapping the whole page',()=>{
+ assert.match(studio,/@media\(max-width:560px\)\{\.studio-sections\{flex-wrap:nowrap;overflow-x:auto;/);
+ assert.match(studio,/\.studio-sections a\{flex:none;white-space:nowrap;/);
+ assert.match(studio,/\.studio-sections a\{display:inline-flex;align-items:center;min-height:44px;/);
+ assert.match(studio,/\.studio-sections a:focus-visible\{outline:2px solid currentColor;/);
+});
