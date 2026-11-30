@@ -2,6 +2,18 @@
 
 **Estado: BLOQUEADO / NO MERGE / NO DEPLOY**. Este documento no acredita por sí solo permisos, backups, disponibilidad de versiones ni rollback ensayado. El control existente `tests/staging-profile-preservation.test.cjs` **no se cambia** ni se desactiva para aprobar un cambio de Worker como si fuera un PR solo de interfaz.
 
+## Estado de acceso verificado el 30/11/2026 (sin operación remota)
+
+Según la auditoría de Work registrada en los PR #85 y #74:
+
+- Worker de staging identificado: `uadav-api-staging`. Versión activa **`76e1b74c-5a83-4c47-8b10-0e25ca38e716` (100 %)** y versión previa **`7c82a474-a11d-4a7a-89bb-18a893a884b6` (Ready)**. Esta versión previa NO debe asumirse como destino de rollback de una prueba futura: antes de ensayar registrar nuevamente la versión activa inmediatamente anterior a la prueba.
+- Producción: Worker `uadav-api`; versiones vistas en panel `06032808` (activa) y `8b28e824` (previa), **solo prefijos**: faltan UUID completos. No realizar rollback de producción.
+- Bindings documentados: producción `DB` → `uadavstream`, `UADAV_DB` → `UADAV_STREAM_DB`; staging `DB` → `uadav-staging-db`, `UADAV_DB` → `uadav-staging-kv`, `DEMO_DB` → demo compartida con Pages staging. Verificar identificadores y cron antes de actuar.
+- **Bloqueo técnico de CLI**: OAuth autorizado por el operador, pero intento de recuperar el token bloqueado por política de red hacia `dash.cloudflare.com:443`; `wrangler@4.169.0 whoami` respondió `You are not authenticated`. No repetir OAuth automáticamente ni alegar `workers_scripts:write` efectivo sin prueba. Preferir revisar en el Dashboard de Work autenticado o pedir ajuste explícito del entorno de ejecución/red autorizado; nunca copiar tokens en comentarios o logs.
+- **Plantilla de staging obsoleta**: `wrangler.staging.toml.example` usa `main = "worker-demo-staging.js"`, que reexporta `releases/worker-staging-catalogo-20261119.js` (blob `40c605520ca712eab1e3e7b43769db4af9e3aa97`), mientras PR #85 valida `worker.js` (blob `6cbe3cacc143ec0f0ed5ef9a4ad915429e4f216b` al cierre de ese QA). Contiene IDs sin resolver y `DEMO_DB` distinto al binding confirmado, además de no reflejar los dos cron de staging. **No usar esa plantilla para publicar, ni señalar que staging ejecuta el código del PR**.
+- **Regla para candidato**: primero obtener el código y configuración efectivos de la versión de staging activa. Comparar con el código del PR y preparar una derivación *solo* del delta previsto, preservando rutas, cron, bindings y controles de staging. Sin equivalencia comprobada y ensayo de rollback: NO DESPLEGAR.
+- Datos históricos `artist_audience_*` de KV: los conteos reales siguen desconocidos. No inventariados ni migrados. No tocar datos reales para resolver este bloqueo.
+
 ## A. Evidencias existentes
 
 - Versión del código analizada: PR #85, HEAD **verificar nuevamente** antes del ensayo; `worker.js` de la rama, no asumir que coincide con el Worker desplegado en Cloudflare.
