@@ -16,6 +16,8 @@ on:
       - tests/artist-free-support-guards.test.cjs
       - tests/artist-chat-moderation-isolation.mjs
       - tests/artist-chat-decision-matrix.mjs
+      - tests/pr85-source-comparison.test.mjs
+      - scripts/verify-pr85-worker-source.mjs
       - tests/artist-support-form-cleanup.test.cjs
       - tests/artist-support-links-public.test.cjs
       - tests/radio-live-shortcuts.test.cjs
@@ -42,6 +44,8 @@ jobs:
           node-version: '22'
       - name: Verify profile actions and correct recent-history labels
         run: node --test tests/profile-clarity.test.cjs tests/profile-editorial-continue.test.cjs
+      - name: Verify fail-closed active Worker source comparison utility
+        run: node tests/pr85-source-comparison.test.mjs
       - name: Verify artist chat allow, review and reject decisions
         run: node tests/artist-chat-decision-matrix.mjs
       - name: Verify artist chat moderation fails closed
