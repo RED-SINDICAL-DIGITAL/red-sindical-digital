@@ -3901,7 +3901,7 @@ CREATE INDEX IF NOT EXISTS idx_pro_orders_artist ON pro_payment_orders(artist_id
       return list.map(x=>{const state=states.get(String(x.id));return state&&String(state.artist_id)===String(x.artist_id)?{...x,estado:state.state,actualizado:state.updated_at}:x});
     }
     function artistTokenKey(token){ return 'artist_access_' + String(token || '').replace(/[^A-Za-z0-9_-]/g,'').slice(0,120); }
-    function publicArtistFromItem(a){ const canSupport=a.pro_active===true&&(!a.pro_expires||Date.parse(a.pro_expires)>Date.now())&&a.claimed===true&&a.claim_status==='approved'&&a.support_enabled!==false; return ({
+    function publicArtistFromItem(a){ const verifiedOwner=a.claimed===true&&a.claim_status==='approved';const canSupport=verifiedOwner&&a.support_enabled!==false;const supportProviders=new Set(['kofi','cafecito','mercadopago','paypal']);const validSupportLink=x=>x&&x.active!==false&&supportProviders.has(String(x.provider||'').toLowerCase())&&/^https:\/\//i.test(String(x.url||''));return ({
       id:a.id||a.token||a.canal||a.nombre||a.nombre_artistico||'',
       nombre:a.nombre_artistico||a.nombre||'Artista',
       nombre_artistico:a.nombre_artistico||a.nombre||'Artista',
@@ -3934,10 +3934,10 @@ CREATE INDEX IF NOT EXISTS idx_pro_orders_artist ON pro_payment_orders(artist_id
       redes:a.redes||{},
       contenido:a.contenido||[],
       bolsa_activa:true,
-      support_enabled:canSupport&&((Array.isArray(a.support_links)&&a.support_links.some(x=>x&&/^https?:\/\//i.test(x.url||'')&&x.active!==false))||/^https?:\/\//i.test(a.donation_url||a.donacion_url||'')),
-      support_links:canSupport&&Array.isArray(a.support_links)?a.support_links.filter(x=>x&&x.url&&x.active!==false).slice(0,12):[],
-      audience_chat_enabled:a.pro_active===true && (!a.pro_expires||Date.parse(a.pro_expires)>Date.now()) && a.audience_chat_enabled===true,
-      presskit_enabled:a.pro_active===true && (!a.pro_expires||Date.parse(a.pro_expires)>Date.now()) && a.presskit_enabled!==false,
+      support_enabled:canSupport&&((Array.isArray(a.support_links)&&a.support_links.some(validSupportLink))||/^https:\/\//i.test(a.donation_url||a.donacion_url||'')),
+      support_links:canSupport&&Array.isArray(a.support_links)?a.support_links.filter(validSupportLink).slice(0,12):[],
+      audience_chat_enabled:verifiedOwner && a.audience_chat_enabled===true,
+      presskit_enabled:verifiedOwner && a.presskit_enabled!==false,
       marketplace_enabled:a.marketplace_enabled!==false,
       ticketing_enabled:a.pro_active===true && (!a.pro_expires||Date.parse(a.pro_expires)>Date.now()) && a.ticketing_enabled===true
     }); }
@@ -4449,7 +4449,7 @@ CREATE INDEX IF NOT EXISTS idx_pro_orders_artist ON pro_payment_orders(artist_id
       const a=arr[i];
       if(Object.prototype.hasOwnProperty.call(b,'profile_display')){try{b.profile_display=uadavProfileDisplay(b.profile_display,true)}catch{return json({error:'Opciones del perfil inválidas'},400)}}
       const allowed=['profile_display','nombre','nombre_artistico','rubro','ciudad','foto','bio','canal','twitch','kick','booking_url','donation_url','donacion_url','honorario_desde','disponibilidad','redes','web','support_enabled','support_links','audience_chat_enabled','presskit_enabled','marketplace_enabled','ticketing_enabled'];
-      const proNow=a.pro_active===true&&(!a.pro_expires||Date.parse(a.pro_expires)>Date.now()); const proFields=new Set(['support_enabled','support_links','audience_chat_enabled','presskit_enabled','ticketing_enabled']);
+      const proNow=a.pro_active===true&&(!a.pro_expires||Date.parse(a.pro_expires)>Date.now()); const proFields=new Set(['ticketing_enabled']);
       const patch=Object.fromEntries(allowed.filter(k=>Object.hasOwn(b,k)&&(!proFields.has(k)||proNow)).map(k=>[k,b[k]]));
       if(!hasD1())return json({error:'No podemos guardar tu borrador ahora. Intentá más tarde.'},503);
       const old=await uadavArtistDraft(env,access.artist_id,access.claim_id);
