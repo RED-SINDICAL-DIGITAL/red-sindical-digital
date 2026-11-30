@@ -30,6 +30,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+      - name: Verify profile actions and correct recent-history labels
+        run: node --test tests/profile-clarity.test.cjs tests/profile-editorial-continue.test.cjs
       - name: Verify Admin daily navigation keeps every operation
         run: node --test tests/admin-daily-navigation.test.cjs
       - name: Check shared visual shell contract
