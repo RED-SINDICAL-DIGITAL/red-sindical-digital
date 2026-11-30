@@ -31,7 +31,8 @@ try{
  assert.equal((await list()).data.length,1,'pending review must remain invisible');
  mode='reject';
  const denied=await post('Mensaje rechazado por la moderación');
- assert.equal(denied.status,422,JSON.stringify(denied.data));
+ assert.equal(denied.status,202,JSON.stringify(denied.data));
+ assert.equal(denied.data.moderation_pending,true,'provider rejection goes to human review, not public display');
  assert.equal((await list()).data.length,1);
  const rows=await DB.prepare('SELECT id,status FROM artist_audience_messages WHERE artist_id=?').bind(id).all();
  assert.equal(rows.results.length,1,'only allowed message can be stored as visible');
@@ -39,5 +40,5 @@ try{
  const hidden=await request('admin/artist-audience-chat','PUT',{id:allowed.data.item.id,status:'hidden'},env.ADMIN_KEY);
  assert.equal(hidden.status,200);
  assert.equal((await list()).data.length,0,'hidden content must never be returned');
- console.log('PASS: genuine Worker path -> allow, review, reject, public invisibility, D1-only visibility, admin hide.');
+ console.log('PASS: genuine Worker path -> allow, review, conservative review of provider rejection, public invisibility, D1-only visibility, admin hide.');
 }finally{globalThis.fetch=originalFetch;DB.close()}
