@@ -3,7 +3,11 @@ import hashlib
 import tempfile
 import unittest
 from pathlib import Path
-from scripts.verify_pr85_export_encoding import examine
+from importlib.util import spec_from_file_location, module_from_spec
+spec=spec_from_file_location("pr85_export", Path(__file__).resolve().parents[1]/"scripts"/"verify-pr85-export-encoding.py")
+module=module_from_spec(spec)
+spec.loader.exec_module(module)
+examine=module.examine
 
 class ExportFidelity(unittest.TestCase):
     def test_windows_1252_roundtrip_and_metadata(self):
