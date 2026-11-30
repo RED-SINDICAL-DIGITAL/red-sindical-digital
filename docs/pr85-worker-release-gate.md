@@ -14,6 +14,18 @@ Según la auditoría de Work registrada en los PR #85 y #74:
 - **Regla para candidato**: primero obtener el código y configuración efectivos de la versión de staging activa. Comparar con el código del PR y preparar una derivación *solo* del delta previsto, preservando rutas, cron, bindings y controles de staging. Sin equivalencia comprobada y ensayo de rollback: NO DESPLEGAR.
 - Datos históricos `artist_audience_*` de KV: los conteos reales siguen desconocidos. No inventariados ni migrados. No tocar datos reales para resolver este bloqueo.
 
+## Auditoría adicional en Cloudflare Dashboard (30/11/2026)
+
+**Lectura efectiva documentada por Work en PR #85 / #74:**
+
+- Versión activa de `uadav-api-staging` sin cambios: `76e1b74c-5a83-4c47-8b10-0e25ca38e716`, 100 % del tráfico.
+- Consulta de agregados D1 sobre **`uadav-staging-db`**: `SELECT status, COUNT(*) AS cantidad, MIN(created_at) AS primero, MAX(created_at) AS ultimo FROM artist_audience_messages GROUP BY status` → **cero grupos** en ese instante. No equivale a haber comprobado todos los almacenes o el estado futuro.
+- Búsqueda en **`uadav-staging-kv`** del prefijo `artist_audience_` → **No keys matched your search**, sin otra página disponible. No se leyeron mensajes ni se modificaron datos.
+- El editor Dashboard mostró el módulo `worker.js` de `Active Latest` y rutas de recuperación de acceso por correo. La selección completa indicaba 597.551 caracteres, pero la copia íntegra no pudo completarse por timeout. **No hay hash confiable del Worker activo** y no se puede deducir igualdad con `worker.js` del PR. Por eso **no producir ni desplegar un candidato a partir de suposiciones**.
+- Rollback: menú para versión previa observado en Dashboard; el procedimiento se ha identificado, **pero no se ejecutó** ni se acreditó que la nueva versión candidata preserve todos los bindings/cron. Antes de cualquier prueba, registrar nuevamente el ID y la distribución de tráfico activos y la posibilidad efectiva de volver a esa versión.
+
+**Consecuencia:** el inventario puntual del chat en staging no exige migración de registros existentes *en esos dos recursos y en ese momento*. No elimina la necesidad de validar moderación y retención en el entorno real ni habilita publicación. Quedan bloqueados: adquisición verificable del código/configuración efectivos de la versión activa, comparación y revisión del delta, permisos de despliegue, ensayo real del rollback y prueba funcional en staging con Turnstile auténtico.
+
 ## A. Evidencias existentes
 
 - Versión del código analizada: PR #85, HEAD **verificar nuevamente** antes del ensayo; `worker.js` de la rama, no asumir que coincide con el Worker desplegado en Cloudflare.
