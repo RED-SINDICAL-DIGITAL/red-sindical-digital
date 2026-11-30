@@ -3926,7 +3926,7 @@ CREATE INDEX IF NOT EXISTS idx_pro_orders_artist ON pro_payment_orders(artist_id
       estado:a.estado||'catalogo',
       afiliado_verificado:a.afiliado_verificado===true,
       donacion_activa:canSupport&&a.donacion_activa===true,
-      donation_url:canSupport?(a.donation_url||a.donacion_url||''):'',
+      donation_url:canSupport&&/^https:\/\//i.test(String(a.donation_url||a.donacion_url||''))?(a.donation_url||a.donacion_url):'',
       live_url:a.live_url||'',
       booking_url:a.booking_url||'',
       honorario_desde:a.honorario_desde||a.precio_desde||'',
