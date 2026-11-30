@@ -43,7 +43,7 @@ try{
  assert.equal((await call('public/share-link?kind=kit&id='+id)).status,200,'free artist has share preview');
  assert.equal((await call('../share/presskit?id='+id)).status,200);
  assert.equal((await call('admin/artist-plan','PUT',{artist_id:id,plan:'pro',pro_expires_at:new Date(Date.now()+86400000).toISOString(),ai_enabled:false},env.ADMIN_KEY)).status,200);
- const renewed=await call('artist/workspace');assert.equal(renewed.data.pro,true);assert.deepEqual(renewed.data.data,expired.data.data);assert.equal(renewed.data.revision,expired.data.revision);
+ const renewed=await call('artist/workspace');assert.equal(renewed.data.pro,true);assert.deepEqual(renewed.data.data,expired.data.data);assert.equal(renewed.data.revision,expired.data.revision+1,'free update correctly increments revision after legacy PRO expiration');
  const renewedSave=await call('artist/workspace','PUT',{revision:renewed.data.revision,data:renewed.data.data});assert.equal(renewedSave.status,200);assert.equal(renewedSave.data.revision,renewed.data.revision+1);
  assert.equal((await call('pro/payment-settings')).data.enabled,false);
  console.log('PASS: actual Worker + isolated SQLite: unclaimed writes denied, verified FREE artist writes allowed, revisions and private history preserved, admin controls protected, expiry does not remove free Press Kit; payments disabled.');
