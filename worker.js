@@ -2203,6 +2203,7 @@ CREATE INDEX IF NOT EXISTS idx_pro_orders_artist ON pro_payment_orders(artist_id
       if(path==='/api/bolsa_trabajo'&&(!b.titulo||!b.descripcion||!b.contacto))return json({error:'Título, descripción y contacto requeridos'},400);
       if(path==='/api/radio/requests'&&(!b.radio_id||!b.title&&!b.cancion))return json({error:'Radio y canción requeridas'},400);
       if(path==='/api/artist/audience-chat'&&(!b.artist_id||!b.message&&!b.mensaje))return json({error:'Artista y mensaje requeridos'},400);
+      if(path==='/api/artist/audience-chat'&&!(await uadavModerationConfig(env)).enabled)return json({error:'El chat está pausado hasta que se active la moderación.'},503);
       const permitted=['id_stream','alias','mensaje','tipo','reply_to','radio_id','listener_name','nombre','artist','title','cancion','dedication','dedicatoria','artist_id','message','titulo','categoria','subcategoria','organizador','productora','productora_id','fecha','fecha_inicio','fecha_fin','lugar','direccion','ciudad','provincia','pais','imagen','poster','portada','trailer','youtube_id','precio','precio_desde','precio_hasta','moneda','es_gratuito','link_compra','link_ticketera','ticketera','descripcion','descripcion_corta','contacto_email','email','contacto','whatsapp','instagram','facebook','web','galeria','funciones','destacado_solicitado','pago_referencia','rubro','empresa','modalidad','fecha_limite','remuneracion','requisitos','contratante_tipo','contacto_tipo'];const clean=Object.fromEntries(permitted.filter(k=>Object.hasOwn(b,k)).map(k=>[k,b[k]]));for(const k of ['token','artist_token','turnstile_token','account_id','moderation_artist_id'])delete clean[k];
       if(b.radio_operator_account_id){
         const identityResponse=await uadavAccountRoute(new Request(new URL('/api/account/identity',request.url),{headers:request.headers}),env,true),operatorIdentity=await identityResponse.json();
@@ -5027,22 +5028,23 @@ async function saveEntityVersion(type,id,data){
       if(request.method==='GET'){
         if(!artistId)return json({error:'artist_id requerido'},400);
         if(hasD1()){try{const st=await ensureD1Schema();if(st.ready){const r=await env.DB.prepare(`SELECT id,artist_id,alias,message,status,created_at FROM artist_audience_messages WHERE artist_id=? AND status='visible' ORDER BY created_at DESC LIMIT 80`).bind(artistId).all();return json((r.results||[]).reverse());}}catch{}}
-        return json((await getArray('artist_audience_'+artistId)).filter(x=>x.status!=='hidden').slice(-80));
+        return json({error:'El chat no está disponible sin almacenamiento moderable.'},503);
       }
       if(request.method==='POST'){
         const b=await request.json().catch(()=>({})); const id=String(b.artist_id||artistId||'').trim(); const alias=String(b.alias||'Espectador').trim().slice(0,60); const message=String(b.message||b.mensaje||'').trim().slice(0,800); if(!id||!message)return json({error:'artist_id y mensaje requeridos'},400);
         const artist=await artistFromD1(id)||(await allCanonicalArtists()).find(a=>String(publicArtistFromItem(a).id)===id); const p=artist?publicArtistFromItem(artist):null; if(!p||!p.audience_chat_enabled)return json({error:'Chat no disponible para este artista'},403);
         const ip=String(request.headers.get('CF-Connecting-IP')||'anon'); const rl='artist_chat_rl_'+id+'_'+ip; try{const n=Number(await env.UADAV_DB.get(rl)||0);if(n>=12)return json({error:'Demasiados mensajes. Intentá más tarde.'},429);await env.UADAV_DB.put(rl,String(n+1),{expirationTtl:600})}catch{}
         const item={id:makeId('MSG'),artist_id:id,alias,message,status:'visible',created_at:isoNow()};
-        let stored=false;if(hasD1()){const rr=await safeD1('artist_audience_insert',()=>env.DB.prepare(`INSERT INTO artist_audience_messages(id,artist_id,alias,message,status,created_at,data_json) VALUES(?,?,?,?,?,?,?)`).bind(item.id,id,alias,message,'visible',item.created_at,'{}').run());stored=rr.ok===true;}
-        if(!stored){const list=await getArray('artist_audience_'+id);list.push(item);await putJSON('artist_audience_'+id,list.slice(-300));}
+        if(!hasD1())return json({error:'El chat no está disponible temporalmente.'},503);
+        const rr=await safeD1('artist_audience_insert',()=>env.DB.prepare(`INSERT INTO artist_audience_messages(id,artist_id,alias,message,status,created_at,data_json) VALUES(?,?,?,?,?,?,?)`).bind(item.id,id,alias,message,'visible',item.created_at,'{}').run());
+        if(rr.ok!==true||Number(rr.result?.meta?.changes||0)!==1)return json({error:'No pudimos guardar el mensaje. Intentá más tarde.'},503);
         return json({success:true,item});
       }
     }
     if(path==='/api/admin/artist-audience-chat'){
       if(!isAdmin())return json({error:'No autorizado'},401); const b=request.method==='GET'?{}:await request.json().catch(()=>({})); const artistId=String(url.searchParams.get('artist_id')||b.artist_id||'').trim();
       if(request.method==='GET'){if(hasD1()){const q=artistId?`SELECT * FROM artist_audience_messages WHERE artist_id=? ORDER BY created_at DESC LIMIT 300`:`SELECT * FROM artist_audience_messages ORDER BY created_at DESC LIMIT 300`;const r=artistId?await env.DB.prepare(q).bind(artistId).all():await env.DB.prepare(q).all();return json(r.results||[]);}return json([]);}
-      if(request.method==='PUT'){const id=String(b.id||'');const status=String(b.status||'visible');if(hasD1())await env.DB.prepare(`UPDATE artist_audience_messages SET status=? WHERE id=?`).bind(status,id).run();return json({success:true});}
+      if(request.method==='PUT'){const id=String(b.id||'').trim(),status=String(b.status||'');if(!id||!['hidden','visible'].includes(status))return json({error:'Mensaje o estado inválido'},400);if(!hasD1())return json({error:'No se puede confirmar la moderación sin D1.'},503);let result;try{result=await env.DB.prepare('UPDATE artist_audience_messages SET status=? WHERE id=?').bind(status,id).run()}catch{return json({error:'No se pudo guardar la moderación.'},503)}if(Number(result?.meta?.changes||0)!==1)return json({error:'Mensaje no encontrado en el almacenamiento moderable.'},404);return json({success:true});}
     }
 
     if(path==='/api/marketplace/request' && request.method==='POST'){
