@@ -12,6 +12,8 @@ on:
       - radio-studio.html
       - artista.html
       - gestionar-artista.html
+      - worker.js
+      - tests/artist-free-support-guards.test.cjs
       - tests/artist-support-form-cleanup.test.cjs
       - tests/artist-support-links-public.test.cjs
       - tests/radio-live-shortcuts.test.cjs
@@ -38,6 +40,8 @@ jobs:
           node-version: '22'
       - name: Verify profile actions and correct recent-history labels
         run: node --test tests/profile-clarity.test.cjs tests/profile-editorial-continue.test.cjs
+      - name: Verify free artist support remains ownership-verified
+        run: node --test tests/artist-free-support-guards.test.cjs
       - name: Verify support form removes obsolete entries and preserves old records
         run: node --test tests/artist-support-form-cleanup.test.cjs
       - name: Verify configured artist support links stay safe and reachable
