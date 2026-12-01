@@ -9,7 +9,7 @@ try{
   const context=await browser.newContext({viewport:{width:viewport.width,height:viewport.height},serviceWorkers:'block'});
   let writes=0,privateReads=0;
   await context.route('**/*',route=>{
-   const r=route.request(),u=new URL(r.url);
+   const r=route.request(),u=new URL(r.url());
    if(r.method()!=='GET'){writes++;return route.abort()}
    if(u.origin===root&&!u.pathname.startsWith('/api/'))return route.continue();
    if(!u.pathname.includes('/api/'))return route.abort();
