@@ -3,7 +3,7 @@ globalThis.crypto ||= webcrypto;
 const {default:worker}=await import('data:text/javascript;base64,'+Buffer.from(await readFile(new URL('../worker.js',import.meta.url),'utf8')).toString('base64'));
 const DB=sqliteD1(),kv=new Map(),id='QA-KIT-PRIVACY',token='ART-kit-privacy-123456789';
 const env={DB,ADMIN_KEY:'local-kit-admin',UADAV_DB:{get:async k=>kv.get(k)||null,put:async(k,v)=>kv.set(k,v)}};
-kv.set('artistas',JSON.stringify([{id,nombre:'Ficticio',visible:true,presskit_enabled:true}]));kv.set('moderation_settings',JSON.stringify({enabled:false}));kv.set('artist_access_'+token,JSON.stringify({artist_id:id,expires:Date.now()+3600000}));
+kv.set('artistas',JSON.stringify([{id,nombre:'Ficticio',visible:true,claimed:true,claim_status:'approved',presskit_enabled:true}]));kv.set('moderation_settings',JSON.stringify({enabled:false}));kv.set('artist_access_'+token,JSON.stringify({artist_id:id,expires:Date.now()+3600000}));
 async function call(route,method='GET',body,auth=token){const r=await worker.fetch(new Request('https://isolated.example/api/'+route,{method,headers:{'Content-Type':'application/json',...(auth?{Authorization:'Bearer '+auth}:{})},...(body?{body:JSON.stringify(body)}:{})}),env,{});return {status:r.status,data:r.headers.get('Content-Type')?.includes('application/json')?await r.json():await r.text(),cache:r.headers.get('Cache-Control')};}
 try{
  await call('artist/plan?token='+token);

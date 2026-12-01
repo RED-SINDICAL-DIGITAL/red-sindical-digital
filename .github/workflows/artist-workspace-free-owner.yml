@@ -1,0 +1,29 @@
+name: Approved free artist workspace — isolated Worker contract
+on:
+  push:
+    branches:
+      - fix/artist-workspace-free-approved-20261201
+    paths:
+      - worker.js
+      - tests/artist-workspace-free-owner-contract.mjs
+      - .github/workflows/artist-workspace-free-owner.yml
+  pull_request:
+    paths:
+      - worker.js
+      - tests/artist-workspace-free-owner-contract.mjs
+      - .github/workflows/artist-workspace-free-owner.yml
+permissions:
+  contents: read
+jobs:
+  verified-owner:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Worker syntax
+        run: node --check worker.js
+      - name: Owner, FREE, revocation and private data (isolated SQLite)
+        run: node tests/artist-workspace-free-owner-contract.mjs
