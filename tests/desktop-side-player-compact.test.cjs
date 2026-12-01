@@ -9,6 +9,7 @@ test('desktop override is loaded last and remains isolated',()=>{
  assert.ok(app.indexOf('/uadav-desktop-player-compact.css')<app.indexOf('</head><body'));
  assert.match(css,/@media\s*\(min-width:1100px\)\s*and\s*\(max-width:1799px\)/);
  assert.match(css,/:not\(\.uadav-tv-mode\):not\(\.player-theater\)/);
+ assert.match(css,/:not\(\.player-focus\):not\(\.mobile-player-expanded\)/,'full-screen and focus modes must not inherit compact desktop width');
 });
 test('browser and dock reserve matching space without hiding controls',()=>{
  assert.match(css,/margin-right:350px!important/);
