@@ -1,26 +1,63 @@
 'use strict';
-const assert=require('node:assert/strict');
-const fs=require('node:fs');
-const path=require('node:path');
-const test=require('node:test');
-const app=fs.readFileSync(path.join(__dirname,'..','app.html'),'utf8');
-const live=fs.readFileSync(path.join(__dirname,'..','en-vivo.html'),'utf8');
-test('invalid radio does not close currently playing media',()=>{
- // Bound the extraction to the following event binding if functions are adjacent.
- const block=app.slice(app.indexOf('function playRadio(r={})'),app.indexOf("$('favMedia')?.addEventListener",app.indexOf('function playRadio(r={})')));
- assert.ok(block.startsWith('function playRadio(r={})'));
- assert.ok(block.includes("if(!/^https?:\\/\\//i.test(String(u).trim()))"));
- assert.ok(block.indexOf('if(!/^https?:')<block.indexOf('closeContent();'),'radio source must be validated before closing previous media');
- assert.ok(block.includes("ra.play().then("),'radio transport is preserved');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const vm = require('node:vm');
+const test = require('node:test');
+
+const app = fs.readFileSync(path.join(__dirname, '..', 'app.html'), 'utf8');
+const live = fs.readFileSync(path.join(__dirname, '..', 'en-vivo.html'), 'utf8');
+const helperStart = app.indexOf('function validRadioStreamURL(raw)');
+const playStart = app.indexOf('function playRadio(r={})', helperStart);
+const playEnd = app.indexOf(" $('favMedia')?.addEventListener", playStart);
+const actualPlayEnd = playEnd > -1 ? playEnd : app.indexOf("$('favMedia')?.addEventListener", playStart);
+assert.ok(helperStart > 0 && playStart > helperStart && actualPlayEnd > playStart, 'radio handoff source functions exist');
+const helperSource = app.slice(helperStart, playStart);
+const playSource = app.slice(playStart, actualPlayEnd);
+const validRadioStreamURL = vm.runInNewContext(helperSource + ';validRadioStreamURL', {URL});
+
+test('valid radio URL requires a real parsed hostname', () => {
+  for (const candidate of ['', 'https://', 'http://', 'https:///', 'https://?x=1', 'https://#test',
+    'mailto:radio@example.com', '/radio.mp3', 'ftp://radio.example.com/live', 'not-a-url',
+    'https://user:pass@radio.example.com/live']) {
+    assert.equal(validRadioStreamURL(candidate), false, 'must reject ' + candidate);
+  }
+  for (const candidate of ['https://radio.example.com/live', 'http://stream.example.org:8000/radio',
+    ' https://radio.example.com/live?format=mp3 ']) {
+    assert.equal(validRadioStreamURL(candidate), true, 'must accept ' + candidate);
+  }
 });
-test('live radio and videos continue using shell host',()=>{
- assert.ok(live.includes('h.playRadio(radio)'));
- assert.ok(live.includes('host?.playContent'));
- assert.ok(app.includes("d.type==='uadav:radio-play'"));
- assert.ok(app.includes("d.type==='uadav:content-play'"));
+
+test('invalid radio URL never interrupts current media or selects a silent radio', () => {
+  const calls = {close:0,play:0,selected:0,toast:0};
+  const radio = {src:'',muted:false,play(){calls.play++; return Promise.resolve()}, pause(){}, load(){}};
+  const field = {textContent:'',src:''};
+  const context = {
+    validRadioStreamURL, platformModules:{radio:true}, closeContent(){calls.close++},
+    toast(){calls.toast++}, saveRadioForReload(){}, ra:radio, rd:{classList:{add(){}}},
+    $(){return field}, window:{dispatchEvent(){calls.selected++}}, CustomEvent:class {},
+    emitRadioState(){}, currentRadio:null
+  };
+  const playRadio=vm.runInNewContext(playSource+';playRadio',context);
+  assert.equal(playRadio({stream_url:'https://'}),false);
+  assert.equal(calls.close,0);
+  assert.equal(calls.play,0);
+  assert.equal(calls.selected,0);
+  assert.equal(context.currentRadio,null);
+  assert.equal(calls.toast,1);
 });
-test('compact presentation remains isolated from player behavior',()=>{
- assert.ok(live.includes('id="uadav-live-compact-20261201"'));
- assert.ok(live.includes('id="liveRadios"'));
- assert.ok(live.includes('id="verified"'));
+
+test('valid radio handoff uses the existing player', () => {
+  assert.ok(playSource.indexOf('if(!validRadioStreamURL(u))') < playSource.indexOf('closeContent()'));
+  assert.ok(playSource.includes('ra.play().then('));
+  assert.ok(live.includes('h.playRadio(radio)'));
+  assert.ok(live.includes('host?.playContent'));
+  assert.ok(app.includes("d.type==='uadav:radio-play'"));
+  assert.ok(app.includes("d.type==='uadav:content-play'"));
+});
+
+test('compact live interface preserves both source sections', () => {
+  assert.ok(live.includes('id="uadav-live-compact-20261201"'));
+  assert.ok(live.includes('id="liveRadios"'));
+  assert.ok(live.includes('id="verified"'));
 });
