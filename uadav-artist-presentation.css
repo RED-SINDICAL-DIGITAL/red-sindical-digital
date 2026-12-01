@@ -160,13 +160,13 @@ body[data-page=artista] .tile-meta{overflow-wrap:anywhere}
 
 /* Narrow phones: three equal primary actions; the optional hiring CTA uses its own row. */
 @media screen and (max-width:700px){
- body[data-page="artista"] .hero-inner{padding-top:38px!important}
+ body[data-page="artista"] .hero-inner{padding-top:60px!important;padding-bottom:5px!important}
  body[data-page="artista"] .artist-avatar{width:56px!important;height:56px!important}
- body[data-page="artista"] .title{font-size:clamp(22px,6vw,31px)!important}
- body[data-page="artista"] .artist-bio-preview{display:-webkit-box!important;-webkit-box-orient:vertical!important;-webkit-line-clamp:1!important;overflow:hidden!important;line-height:1.4}
+ body[data-page="artista"] .title{font-size:clamp(21px,5.8vw,29px)!important}
+ body[data-page="artista"] .artist-bio-preview{display:-webkit-box!important;-webkit-box-orient:vertical!important;-webkit-line-clamp:1!important;overflow:hidden!important;line-height:1.4;margin-top:5px!important}
  body[data-page="artista"] .artist-actions{
   display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr));
-  gap:6px;align-items:stretch;
+  gap:6px;align-items:stretch;margin-top:4px!important;
  }
  body[data-page="artista"] .artist-actions>.btn{
   width:100%;min-width:0;min-height:42px;flex:none!important;
