@@ -1,6 +1,7 @@
 (function(g){'use strict';const base=()=>g.PLATFORM_API_BASE||g.UADAV_API_BASE||'https://uadav-api.uadavstream.workers.dev/api/',cache=new Map();
-async function published(id){if(cache.has(id))return cache.get(id);const p=(async()=>{const c=new AbortController(),t=setTimeout(()=>c.abort(),10000);try{const r=await fetch(base()+'public/presskit?artist_id='+encodeURIComponent(id),{cache:'no-store',signal:c.signal});if(!r.ok)return null;const d=await r.json();return d.kit?d:null}catch{return null}finally{clearTimeout(t)}})();cache.set(id,p);const result=await p;if(!result&&cache.get(id)===p)cache.delete(id);return result}
-async function showKit(el,id,enabled=true,current=()=>true){if(!el)return;el.hidden=true;el.removeAttribute('href');if(!id||!enabled)return;const d=await published(String(id));if(!el.isConnected||!current())return;if(d){el.href='/presskit.html?artist_id='+encodeURIComponent(id);el.hidden=false;el.textContent='Ver Press Kit'}}
+// Historical API only: no separate public Press Kit and no background kit requests.
+async function published(){return null}
+async function showKit(el){if(!el)return;el.hidden=true;el.removeAttribute('href')}
 async function showPublic(el,id,current=()=>true){if(!el)return;el.hidden=true;el.removeAttribute('href');if(!id)return;const c=new AbortController(),t=setTimeout(()=>c.abort(),10000);try{const r=await fetch(base()+'public/artista?id='+encodeURIComponent(id),{cache:'no-store',signal:c.signal});if(!r.ok)return;const a=await r.json();if(a?.id!==id||!current()||el.isConnected===false)return;el.href='/artista.html?id='+encodeURIComponent(id);el.hidden=false}catch{}finally{clearTimeout(t)}}
 g.UADAVArtistLinks={published,showKit,showPublic,refresh:account};
 let accountTurn=0;
