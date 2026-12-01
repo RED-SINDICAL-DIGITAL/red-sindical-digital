@@ -1,0 +1,35 @@
+name: Live and radio player guard
+on:
+  pull_request:
+    paths:
+      - 'app.html'
+      - 'en-vivo.html'
+      - 'tests/live-radio-keep-current-player.test.cjs'
+      - '.github/workflows/live-radio-player-guard.yml'
+permissions:
+  contents: read
+jobs:
+  live-radio-guard:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Playback handoff and live navigation regression
+        run: node --test tests/live-radio-keep-current-player.test.cjs
+      - name: Verify inline app and live scripts syntax
+        run: |
+          node <<'NODE'
+          const fs = require('node:fs');
+          const vm = require('node:vm');
+          for (const file of ['app.html', 'en-vivo.html']) {
+            const source = fs.readFileSync(file, 'utf8');
+            const scripts = [...source.matchAll(/<script\\b([^>]*)>([\\s\\S]*?)<\\/script>/gi)]
+              .filter(match => !/\\bsrc\\s*=/.test(match[1]));
+            for (const [index, match] of scripts.entries()) {
+              new vm.Script(match[2], { filename: file + ':inline-' + index });
+            }
+          }
+          NODE
