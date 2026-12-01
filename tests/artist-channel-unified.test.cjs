@@ -1,0 +1,30 @@
+'use strict';
+const {test}=require('node:test');
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+
+test('legacy presskit browser route redirects to public artist channel',()=>{
+  const src=fs.readFileSync('presskit.html','utf8');
+  assert.match(src,/location\.replace\(destination\)/);
+  assert.match(src,/\/artista\.html\?id=/);
+  assert.match(src,/\/artistas\.html/);
+  assert.match(src,/\^ART-/);
+});
+test('public artist channel no longer exposes a standalone Press Kit action',()=>{
+  const src=fs.readFileSync('artista.html','utf8');
+  assert.doesNotMatch(src,/id="artistPresskit"/);
+  assert.doesNotMatch(src,/UADAVArtistLinks\.showKit\(/);
+  assert.match(src,/id="shareArtist"/);
+});
+test('public share dialog canonicalizes all historical kit sharing to the artist channel',()=>{
+  const src=fs.readFileSync('uadav-share-v136.js','utf8');
+  assert.match(src,/function canonical\(kind,data=\{\}\)\{kind='artist'/);
+  assert.match(src,/function prepare\(kind,data\)\{kind='artist'/);
+  assert.match(src,/function open\(kind,data=\{\}\)\{kind='artist'/);
+});
+test('management shows channel and retains legacy kit flag without its UI',()=>{
+  const src=fs.readFileSync('gestionar-artista.html','utf8');
+  assert.match(src,/>Ver mi canal<\/a>/);
+  assert.doesNotMatch(src,/id="presskitEnabled"/);
+  assert.match(src,/presskit_enabled:artist\.presskit_enabled!==false/);
+});
