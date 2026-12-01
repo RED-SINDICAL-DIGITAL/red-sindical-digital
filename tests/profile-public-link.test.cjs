@@ -12,7 +12,7 @@ test('stale session, detached element or mismatched response cannot expose link'
 
 test('independent verified legacy artist enables tools while its private public link stays hidden',async()=>{
  const h=setup({uadav_artist_access_token_v1:'synthetic-artist'},async url=>url.includes('artista/access?')?{ok:true,json:async()=>({artist:{id:'ART-QA',nombre:'Private QA',visible:false}})}:{ok:false});
- await h.handlers.DOMContentLoaded();assert.equal(h.nodes.artistTools.hidden,false);assert.equal(h.nodes.artistTools.textContent,'Press Kit y herramientas');assert.equal(h.nodes.artistPublic.hidden,true);
+ await h.handlers.DOMContentLoaded();assert.equal(h.nodes.artistTools.hidden,false);assert.equal(h.nodes.artistTools.textContent,'Administrar mi artista');assert.equal(h.nodes.artistPublic.hidden,true);
 });
 test('failed or account-stale legacy access never enables tools',async()=>{
  const denied=setup({uadav_artist_access_token_v1:'synthetic-artist'},async()=>({ok:false}));await denied.handlers.DOMContentLoaded();assert.equal(denied.ctx.document.getElementById('artistTools').hidden,true);
@@ -23,6 +23,14 @@ test('temporary server failure never claims the saved artist access was revoked'
 test('explicit retry can recover a temporary failure without losing saved access',async()=>{let count=0;const h=setup({uadav_artist_access_token_v1:'synthetic-artist'},async url=>url.includes('artista/access?')?(++count===1?{ok:false,status:503}:{ok:true,json:async()=>({artist:{id:'ART-QA',nombre:'Recuperado'}})}):{ok:false,status:404});await h.handlers.DOMContentLoaded();await h.nodes.artistAccessRetry.onclick();assert.equal(count,2);assert.equal(h.nodes.artistAccessRetry.hidden,true);assert.equal(h.nodes.artistTools.hidden,false);assert.match(h.nodes.artistAccountStatus.textContent,/Recuperado/)});
 test('late legacy access failure cannot overwrite a different account status',async()=>{let reject;const h=setup({uadav_artist_access_token_v1:'synthetic-artist'},()=>new Promise((_,r)=>reject=r));const request=h.handlers.DOMContentLoaded();h.storage.set('uadav_account_access_v1','new-account');h.nodes.artistAccountStatus.textContent='Cuenta nueva';reject(new Error('Old failure'));await request;assert.equal(h.nodes.artistAccountStatus.textContent,'Cuenta nueva');assert.equal(h.nodes.artistAccessRetry.hidden,true)});
 test('network errors use plain recovery wording',async()=>{const h=setup({uadav_artist_access_token_v1:'synthetic-artist'},async()=>{throw new TypeError('Failed to fetch')});await h.handlers.DOMContentLoaded();assert.match(h.nodes.artistAccountStatus.textContent,/Volver a comprobar acceso/);assert.doesNotMatch(h.nodes.artistAccountStatus.textContent,/Failed to fetch/)});
-test('failed press kit lookup is not cached forever',async()=>{let calls=0;const h=setup({},async()=>++calls===1?{ok:false,status:503}:{ok:true,json:async()=>({kit:{name:'QA'}})});assert.equal(await h.ctx.UADAVArtistLinks.published('ART-QA'),null);assert.equal((await h.ctx.UADAVArtistLinks.published('ART-QA')).kit.name,'QA');assert.equal(calls,2)});
-test('disabled kit clears stale link and stale response cannot expose it',async()=>{const h=setup({},async()=>({ok:true,json:async()=>({kit:{name:'QA'}})}));const el={href:'/old',hidden:false,isConnected:true,removeAttribute(n){delete this[n]}};await h.ctx.UADAVArtistLinks.showKit(el,'ART-QA',false);assert.equal(el.hidden,true);assert.equal(el.href,undefined);await h.ctx.UADAVArtistLinks.showKit(el,'ART-QA',true,()=>false);assert.equal(el.hidden,true)});
-test('concurrent kit lookups share one request',async()=>{let finish,calls=0;const h=setup({},async()=>{calls++;return await new Promise(r=>finish=r)});const a=h.ctx.UADAVArtistLinks.published('ART-QA'),b=h.ctx.UADAVArtistLinks.published('ART-QA');finish({ok:true,json:async()=>({kit:{name:'QA'}})});await Promise.all([a,b]);assert.equal(calls,1)});
+test('retired kit helper never fetches or renders a separate Press Kit',async()=>{
+ let calls=0;
+ const h=setup({},async()=>{calls++;throw Error('Must not be called')});
+ assert.equal(await h.ctx.UADAVArtistLinks.published('ART-QA'),null);
+ assert.equal(await h.ctx.UADAVArtistLinks.published('ART-QA'),null);
+ const el={href:'/old',hidden:false,isConnected:true,removeAttribute(name){delete this[name]}};
+ await h.ctx.UADAVArtistLinks.showKit(el,'ART-QA',true);
+ assert.equal(el.hidden,true);
+ assert.equal(el.href,undefined);
+ assert.equal(calls,0);
+});
