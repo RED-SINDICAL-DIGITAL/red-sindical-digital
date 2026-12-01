@@ -61,3 +61,32 @@ test('compact live interface preserves both source sections', () => {
   assert.ok(live.includes('id="liveRadios"'));
   assert.ok(live.includes('id="verified"'));
 });
+
+test('clicking a live transmission card sends the selected item to the existing shell', () => {
+  const start=live.indexOf('function openItem(b)');
+  const end=live.indexOf('async function get(path)',start);
+  assert.ok(start>0&&end>start,'live card handler present');
+  let received=null;
+  const shell={playContent(item){received=item;return true}};
+  const parent={UADAVShellHost:shell};
+  const context={
+    window:{parent}, location:{origin:'https://uadavstream.com.ar'},
+    ytId:()=>'', encodeURIComponent, URL
+  };
+  vm.runInNewContext(live.slice(start,end)+';openItem',context)({
+    dataset:{
+      provider:'youtube',video:'abcdefghijk',
+      url:'https://www.youtube.com/watch?v=abcdefghijk',
+      title:'Señal de prueba',artist:'Artista de prueba',thumb:'/thumb.jpg'
+    }
+  });
+  assert.ok(received,'player receives the clicked live card');
+  assert.equal(received.video_id,'abcdefghijk');
+  assert.equal(received.title,'Señal de prueba');
+});
+
+test('radio cards have a direct click handler that delegates to the shared shell', () => {
+  assert.match(live,/querySelectorAll\('\[data-live-radio\]'\)\.forEach\(b=>b\.onclick=/);
+  assert.ok(live.includes('if(h?.playRadio){h.playRadio(radio);return}'));
+  assert.ok(live.includes("location.href='/radio.html?id='"));
+});
