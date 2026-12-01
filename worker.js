@@ -2203,6 +2203,7 @@ CREATE INDEX IF NOT EXISTS idx_pro_orders_artist ON pro_payment_orders(artist_id
       if(path==='/api/bolsa_trabajo'&&(!b.titulo||!b.descripcion||!b.contacto))return json({error:'Título, descripción y contacto requeridos'},400);
       if(path==='/api/radio/requests'&&(!b.radio_id||!b.title&&!b.cancion))return json({error:'Radio y canción requeridas'},400);
       if(path==='/api/artist/audience-chat'&&(!b.artist_id||!b.message&&!b.mensaje))return json({error:'Artista y mensaje requeridos'},400);
+      if(path==='/api/artist/audience-chat'&&!(await uadavModerationConfig(env)).enabled)return json({error:'El chat está pausado hasta que se active la moderación.'},503);
       const permitted=['id_stream','alias','mensaje','tipo','reply_to','radio_id','listener_name','nombre','artist','title','cancion','dedication','dedicatoria','artist_id','message','titulo','categoria','subcategoria','organizador','productora','productora_id','fecha','fecha_inicio','fecha_fin','lugar','direccion','ciudad','provincia','pais','imagen','poster','portada','trailer','youtube_id','precio','precio_desde','precio_hasta','moneda','es_gratuito','link_compra','link_ticketera','ticketera','descripcion','descripcion_corta','contacto_email','email','contacto','whatsapp','instagram','facebook','web','galeria','funciones','destacado_solicitado','pago_referencia','rubro','empresa','modalidad','fecha_limite','remuneracion','requisitos','contratante_tipo','contacto_tipo'];const clean=Object.fromEntries(permitted.filter(k=>Object.hasOwn(b,k)).map(k=>[k,b[k]]));for(const k of ['token','artist_token','turnstile_token','account_id','moderation_artist_id'])delete clean[k];
       if(b.radio_operator_account_id){
         const identityResponse=await uadavAccountRoute(new Request(new URL('/api/account/identity',request.url),{headers:request.headers}),env,true),operatorIdentity=await identityResponse.json();
@@ -3901,7 +3902,7 @@ CREATE INDEX IF NOT EXISTS idx_pro_orders_artist ON pro_payment_orders(artist_id
       return list.map(x=>{const state=states.get(String(x.id));return state&&String(state.artist_id)===String(x.artist_id)?{...x,estado:state.state,actualizado:state.updated_at}:x});
     }
     function artistTokenKey(token){ return 'artist_access_' + String(token || '').replace(/[^A-Za-z0-9_-]/g,'').slice(0,120); }
-    function publicArtistFromItem(a){ const canSupport=a.pro_active===true&&(!a.pro_expires||Date.parse(a.pro_expires)>Date.now())&&a.claimed===true&&a.claim_status==='approved'&&a.support_enabled!==false; return ({
+    function publicArtistFromItem(a){ const verifiedOwner=a.claimed===true&&a.claim_status==='approved';const canSupport=verifiedOwner&&a.support_enabled!==false;const supportHosts={kofi:['ko-fi.com'],cafecito:['cafecito.app'],mercadopago:['mercadopago.com.ar','mercadopago.com'],paypal:['paypal.me','paypal.com']};const verifiedPaymentUrl=(value,provider='')=>{try{const u=new URL(String(value||''));if(u.protocol!=='https:'||u.username||u.password||u.port)return false;const host=u.hostname.toLowerCase();const domains=provider?supportHosts[String(provider).toLowerCase()]||[]:Object.values(supportHosts).flat();return domains.some(d=>host===d||host.endsWith('.'+d))}catch{return false}};const validSupportLink=x=>x&&x.active!==false&&typeof x.provider==='string'&&Object.hasOwn(supportHosts,x.provider.toLowerCase())&&verifiedPaymentUrl(x.url,x.provider);return ({
       id:a.id||a.token||a.canal||a.nombre||a.nombre_artistico||'',
       nombre:a.nombre_artistico||a.nombre||'Artista',
       nombre_artistico:a.nombre_artistico||a.nombre||'Artista',
@@ -3926,7 +3927,7 @@ CREATE INDEX IF NOT EXISTS idx_pro_orders_artist ON pro_payment_orders(artist_id
       estado:a.estado||'catalogo',
       afiliado_verificado:a.afiliado_verificado===true,
       donacion_activa:canSupport&&a.donacion_activa===true,
-      donation_url:canSupport?(a.donation_url||a.donacion_url||''):'',
+      donation_url:canSupport&&verifiedPaymentUrl(a.donation_url||a.donacion_url||'')?(a.donation_url||a.donacion_url):'',
       live_url:a.live_url||'',
       booking_url:a.booking_url||'',
       honorario_desde:a.honorario_desde||a.precio_desde||'',
@@ -3934,10 +3935,10 @@ CREATE INDEX IF NOT EXISTS idx_pro_orders_artist ON pro_payment_orders(artist_id
       redes:a.redes||{},
       contenido:a.contenido||[],
       bolsa_activa:true,
-      support_enabled:canSupport&&((Array.isArray(a.support_links)&&a.support_links.some(x=>x&&/^https?:\/\//i.test(x.url||'')&&x.active!==false))||/^https?:\/\//i.test(a.donation_url||a.donacion_url||'')),
-      support_links:canSupport&&Array.isArray(a.support_links)?a.support_links.filter(x=>x&&x.url&&x.active!==false).slice(0,12):[],
-      audience_chat_enabled:a.pro_active===true && (!a.pro_expires||Date.parse(a.pro_expires)>Date.now()) && a.audience_chat_enabled===true,
-      presskit_enabled:a.pro_active===true && (!a.pro_expires||Date.parse(a.pro_expires)>Date.now()) && a.presskit_enabled!==false,
+      support_enabled:canSupport&&((Array.isArray(a.support_links)&&a.support_links.some(validSupportLink))||verifiedPaymentUrl(a.donation_url||a.donacion_url||'')),
+      support_links:canSupport&&Array.isArray(a.support_links)?a.support_links.filter(validSupportLink).slice(0,12):[],
+      audience_chat_enabled:verifiedOwner && a.audience_chat_enabled===true,
+      presskit_enabled:verifiedOwner && a.presskit_enabled!==false,
       marketplace_enabled:a.marketplace_enabled!==false,
       ticketing_enabled:a.pro_active===true && (!a.pro_expires||Date.parse(a.pro_expires)>Date.now()) && a.ticketing_enabled===true
     }); }
@@ -4157,9 +4158,7 @@ CREATE INDEX IF NOT EXISTS idx_pro_orders_artist ON pro_payment_orders(artist_id
       const artist=publicArtistFromItem(found);let kit=null;
       if(kind==='kit'){
         if(found.presskit_enabled===false||!hasD1())return json({error:'Presentación no disponible'},404,{'Cache-Control':'no-store'});
-        const plan=await env.DB.prepare('SELECT plan,pro_expires_at FROM artist_plan_state WHERE artist_id=?').bind(id).first();
-        const expires=plan?plan.pro_expires_at:found.pro_expires;
-        if(!(plan?plan.plan==='pro':found.pro_active===true)||(expires&&!(Date.parse(expires)>Date.now())))return json({error:'Presentación no disponible'},404,{'Cache-Control':'no-store'});
+        if(artist.presskit_enabled!==true)return json({error:'Presentación no disponible'},404,{'Cache-Control':'no-store'});
         try{const row=await env.DB.prepare('SELECT public_json FROM artist_workspaces WHERE artist_id=?').bind(id).first();const published=safeJSON(row?.public_json,null);if(published)kit=uadavPublicPresskit(published,id).kit}catch{}
         if(!kit)return json({error:'Presentación no publicada'},404,{'Cache-Control':'no-store'});
       }
@@ -4389,10 +4388,7 @@ CREATE INDEX IF NOT EXISTS idx_pro_orders_artist ON pro_payment_orders(artist_id
         const id=String(url.searchParams.get('artist_id')||'');
         const artist=(await allCanonicalArtists()).find(a=>String(publicArtistFromItem(a).id)===id);
         if(!artist||publicArtistFromItem(artist).visible===false||artist.presskit_enabled===false)return reply({error:'Presentación no disponible'},404);
-        const plan=await env.DB.prepare('SELECT plan,pro_expires_at FROM artist_plan_state WHERE artist_id=?').bind(id).first();
-        const expires=plan?plan.pro_expires_at:artist.pro_expires;
-        const active=(plan?plan.plan==='pro':artist.pro_active===true)&&(!expires||Date.parse(expires)>Date.now());
-        if(!active)return reply({error:'Presentación no disponible'},404);
+        if(publicArtistFromItem(artist).presskit_enabled!==true)return reply({error:'Presentación no disponible'},404);
         try{const row=await env.DB.prepare('SELECT public_json FROM artist_workspaces WHERE artist_id=?').bind(id).first();const published=safeJSON(row?.public_json,null);return published?reply(uadavPublicPresskit(published,id)):reply({error:'Presentación no publicada'},404)}catch{return reply({error:'Presentación no publicada'},404)}
       }
       const token=String(request.headers.get('Authorization')||'').replace(/^Bearer\s+/i,'');
@@ -4422,7 +4418,8 @@ CREATE INDEX IF NOT EXISTS idx_pro_orders_artist ON pro_payment_orders(artist_id
 
       if(request.method==='GET')return reply({artist_id:artistId,name:artist.nombre_artistico||artist.nombre||'',pro,presskit_enabled:artist.presskit_enabled!==false,revision:row?.revision||0,data:safeJSON(row?.data_json,{kit:{name:artist.nombre_artistico||artist.nombre||'',discipline:artist.rubro||'',city:artist.ciudad||'',bio:artist.bio||'',photo:artist.foto||'',trajectory:'',video:'',contact:''},shows:[],quotes:[],agenda:[],leads:[]}),published:!!row?.public_json});
       if(request.method!=='PUT')return reply({error:'Método no permitido'},405);
-      if(!pro)return reply({error:'Las herramientas de edición requieren Artista PRO vigente. Tus datos guardados siguen disponibles.'},403);
+      if(artist.claimed!==true||artist.claim_status!=='approved')return reply({error:'La edición profesional requiere un artista reclamado y aprobado.'},403);
+      // El permiso de edición depende del acceso de artista, el propietario activo y el reclamo aprobado; no de PRO.
       const rawBody=await request.text();if(rawBody.length>180000)return reply({error:'El espacio supera el tamaño permitido'},413);
       let b;try{b=JSON.parse(rawBody)}catch{return reply({error:'Datos inválidos'},400)}
       if(!Number.isInteger(b.revision)||b.revision!==(row?.revision||0))return reply({error:'El espacio cambió en otro dispositivo. Recargá antes de guardar.'},409);
@@ -4449,7 +4446,7 @@ CREATE INDEX IF NOT EXISTS idx_pro_orders_artist ON pro_payment_orders(artist_id
       const a=arr[i];
       if(Object.prototype.hasOwnProperty.call(b,'profile_display')){try{b.profile_display=uadavProfileDisplay(b.profile_display,true)}catch{return json({error:'Opciones del perfil inválidas'},400)}}
       const allowed=['profile_display','nombre','nombre_artistico','rubro','ciudad','foto','bio','canal','twitch','kick','booking_url','donation_url','donacion_url','honorario_desde','disponibilidad','redes','web','support_enabled','support_links','audience_chat_enabled','presskit_enabled','marketplace_enabled','ticketing_enabled'];
-      const proNow=a.pro_active===true&&(!a.pro_expires||Date.parse(a.pro_expires)>Date.now()); const proFields=new Set(['support_enabled','support_links','audience_chat_enabled','presskit_enabled','ticketing_enabled']);
+      const proNow=a.pro_active===true&&(!a.pro_expires||Date.parse(a.pro_expires)>Date.now()); const proFields=new Set(['ticketing_enabled']);
       const patch=Object.fromEntries(allowed.filter(k=>Object.hasOwn(b,k)&&(!proFields.has(k)||proNow)).map(k=>[k,b[k]]));
       if(!hasD1())return json({error:'No podemos guardar tu borrador ahora. Intentá más tarde.'},503);
       const old=await uadavArtistDraft(env,access.artist_id,access.claim_id);
@@ -5031,22 +5028,23 @@ async function saveEntityVersion(type,id,data){
       if(request.method==='GET'){
         if(!artistId)return json({error:'artist_id requerido'},400);
         if(hasD1()){try{const st=await ensureD1Schema();if(st.ready){const r=await env.DB.prepare(`SELECT id,artist_id,alias,message,status,created_at FROM artist_audience_messages WHERE artist_id=? AND status='visible' ORDER BY created_at DESC LIMIT 80`).bind(artistId).all();return json((r.results||[]).reverse());}}catch{}}
-        return json((await getArray('artist_audience_'+artistId)).filter(x=>x.status!=='hidden').slice(-80));
+        return json({error:'El chat no está disponible sin almacenamiento moderable.'},503);
       }
       if(request.method==='POST'){
         const b=await request.json().catch(()=>({})); const id=String(b.artist_id||artistId||'').trim(); const alias=String(b.alias||'Espectador').trim().slice(0,60); const message=String(b.message||b.mensaje||'').trim().slice(0,800); if(!id||!message)return json({error:'artist_id y mensaje requeridos'},400);
         const artist=await artistFromD1(id)||(await allCanonicalArtists()).find(a=>String(publicArtistFromItem(a).id)===id); const p=artist?publicArtistFromItem(artist):null; if(!p||!p.audience_chat_enabled)return json({error:'Chat no disponible para este artista'},403);
         const ip=String(request.headers.get('CF-Connecting-IP')||'anon'); const rl='artist_chat_rl_'+id+'_'+ip; try{const n=Number(await env.UADAV_DB.get(rl)||0);if(n>=12)return json({error:'Demasiados mensajes. Intentá más tarde.'},429);await env.UADAV_DB.put(rl,String(n+1),{expirationTtl:600})}catch{}
         const item={id:makeId('MSG'),artist_id:id,alias,message,status:'visible',created_at:isoNow()};
-        let stored=false;if(hasD1()){const rr=await safeD1('artist_audience_insert',()=>env.DB.prepare(`INSERT INTO artist_audience_messages(id,artist_id,alias,message,status,created_at,data_json) VALUES(?,?,?,?,?,?,?)`).bind(item.id,id,alias,message,'visible',item.created_at,'{}').run());stored=rr.ok===true;}
-        if(!stored){const list=await getArray('artist_audience_'+id);list.push(item);await putJSON('artist_audience_'+id,list.slice(-300));}
+        if(!hasD1())return json({error:'El chat no está disponible temporalmente.'},503);
+        const rr=await safeD1('artist_audience_insert',()=>env.DB.prepare(`INSERT INTO artist_audience_messages(id,artist_id,alias,message,status,created_at,data_json) VALUES(?,?,?,?,?,?,?)`).bind(item.id,id,alias,message,'visible',item.created_at,'{}').run());
+        if(rr.ok!==true||Number(rr.value?.meta?.changes||0)!==1)return json({error:'No pudimos guardar el mensaje. Intentá más tarde.'},503);
         return json({success:true,item});
       }
     }
     if(path==='/api/admin/artist-audience-chat'){
       if(!isAdmin())return json({error:'No autorizado'},401); const b=request.method==='GET'?{}:await request.json().catch(()=>({})); const artistId=String(url.searchParams.get('artist_id')||b.artist_id||'').trim();
       if(request.method==='GET'){if(hasD1()){const q=artistId?`SELECT * FROM artist_audience_messages WHERE artist_id=? ORDER BY created_at DESC LIMIT 300`:`SELECT * FROM artist_audience_messages ORDER BY created_at DESC LIMIT 300`;const r=artistId?await env.DB.prepare(q).bind(artistId).all():await env.DB.prepare(q).all();return json(r.results||[]);}return json([]);}
-      if(request.method==='PUT'){const id=String(b.id||'');const status=String(b.status||'visible');if(hasD1())await env.DB.prepare(`UPDATE artist_audience_messages SET status=? WHERE id=?`).bind(status,id).run();return json({success:true});}
+      if(request.method==='PUT'){const id=String(b.id||'').trim(),status=String(b.status||'');if(!id||!['hidden','visible'].includes(status))return json({error:'Mensaje o estado inválido'},400);if(!hasD1())return json({error:'No se puede confirmar la moderación sin D1.'},503);let result;try{result=await env.DB.prepare('UPDATE artist_audience_messages SET status=? WHERE id=?').bind(status,id).run()}catch{return json({error:'No se pudo guardar la moderación.'},503)}if(Number(result?.meta?.changes||0)!==1)return json({error:'Mensaje no encontrado en el almacenamiento moderable.'},404);return json({success:true});}
     }
 
     if(path==='/api/marketplace/request' && request.method==='POST'){

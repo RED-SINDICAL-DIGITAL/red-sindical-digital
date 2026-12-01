@@ -12,6 +12,14 @@ on:
       - radio-studio.html
       - artista.html
       - gestionar-artista.html
+      - worker.js
+      - tests/artist-free-support-guards.test.cjs
+      - tests/artist-chat-moderation-isolation.mjs
+      - tests/artist-chat-decision-matrix.mjs
+      - tests/pr85-source-comparison.test.mjs
+      - tests/pr85-export-encoding.test.py
+      - scripts/verify-pr85-export-encoding.py
+      - scripts/verify-pr85-worker-source.mjs
       - tests/artist-support-form-cleanup.test.cjs
       - tests/artist-support-links-public.test.cjs
       - tests/radio-live-shortcuts.test.cjs
@@ -38,6 +46,16 @@ jobs:
           node-version: '22'
       - name: Verify profile actions and correct recent-history labels
         run: node --test tests/profile-clarity.test.cjs tests/profile-editorial-continue.test.cjs
+      - name: Verify operator staging export encoding guard
+        run: python3 tests/pr85-export-encoding.test.py
+      - name: Verify fail-closed active Worker source comparison utility
+        run: node tests/pr85-source-comparison.test.mjs
+      - name: Verify artist chat allow, review and reject decisions
+        run: node tests/artist-chat-decision-matrix.mjs
+      - name: Verify artist chat moderation fails closed
+        run: node tests/artist-chat-moderation-isolation.mjs
+      - name: Verify free artist support remains ownership-verified
+        run: node --test tests/artist-free-support-guards.test.cjs
       - name: Verify support form removes obsolete entries and preserves old records
         run: node --test tests/artist-support-form-cleanup.test.cjs
       - name: Verify configured artist support links stay safe and reachable

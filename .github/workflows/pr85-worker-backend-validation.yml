@@ -1,0 +1,40 @@
+name: PR85 Worker backend validation (read-only)
+on:
+  pull_request:
+    paths:
+      - worker.js
+      - gestionar-artista.html
+      - tests/artist-free-support-guards.test.cjs
+      - tests/artist-chat-decision-matrix.mjs
+      - tests/artist-chat-moderation-isolation.mjs
+      - tests/artist-pro-integration.mjs
+      - tests/presskit-publication-privacy.mjs
+      - tests/artist-support-form-cleanup.test.cjs
+      - .github/workflows/pr85-worker-backend-validation.yml
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  backend-contracts:
+    name: Backend permission and moderation contracts
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Check Worker syntax
+        run: node --check worker.js
+      - name: Check approved free artist, provider allowlist and owner gates
+        run: node --test tests/artist-free-support-guards.test.cjs
+      - name: Check audience chat moderation isolation
+        run: node tests/artist-chat-moderation-isolation.mjs
+      - name: Check chat decision matrix
+        run: node tests/artist-chat-decision-matrix.mjs
+      - name: Check Press Kit privacy
+        run: node tests/presskit-publication-privacy.mjs
+      - name: Check PRO behavior and ticketing isolation
+        run: node tests/artist-pro-integration.mjs
+      - name: Check support editing form
+        run: node --test tests/artist-support-form-cleanup.test.cjs
