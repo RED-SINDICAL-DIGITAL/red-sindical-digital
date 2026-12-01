@@ -1,0 +1,30 @@
+name: Artist featured desktop layout — regression
+on:
+  push:
+    branches:
+      - polish/artist-featured-layout-20261201
+    paths:
+      - 'artista.html'
+      - 'uadav-artist-presentation.css'
+      - 'tests/artist-featured-layout.test.cjs'
+      - '.github/workflows/artist-featured-layout.yml'
+  pull_request:
+    paths:
+      - 'artista.html'
+      - 'uadav-artist-presentation.css'
+      - 'tests/artist-featured-layout.test.cjs'
+      - '.github/workflows/artist-featured-layout.yml'
+permissions:
+  contents: read
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test tests/artist-featured-layout.test.cjs
+      - name: Artist HTML inline JS syntax
+        run: node --input-type=commonjs -e "const fs=require('node:fs'),vm=require('node:vm');const s=fs.readFileSync('artista.html','utf8');const scripts=[...s.matchAll(/<script\\b([^>]*)>([\\s\\S]*?)<\\/script>/gi)].filter(x=>! /\\bsrc\\s*=/.test(x[1]));scripts.forEach((x,i)=>new vm.Script(x[2],{filename:'artista.html:inline'+i}));"
