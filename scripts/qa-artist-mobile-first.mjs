@@ -46,9 +46,12 @@ try{
      const el=document.getElementById(id);return !!el&&el.getBoundingClientRect().width>0
     }),
     titleVisible:title.getBoundingClientRect().width>0,
+    slices:Object.fromEntries(['.top','.hero-inner','.artist-head','.title','.meta','.artist-bio-preview','.artist-bio-more','.artist-actions','.tabs-wrap'].map(sel=>{const e=document.querySelector(sel);return [sel,e?Math.round(e.getBoundingClientRect().height):null]})),
     overflow:document.documentElement.scrollWidth>window.innerWidth+3
    };
   });
+  await page.screenshot({path:out+'/'+viewport.name+'.png',fullPage:true});
+  console.log('LAYOUT',viewport.name,JSON.stringify(info));
   if(info.overflow||!info.actionsVisible||!info.titleVisible)throw Error('Mobile channel visibility/overflow '+viewport.name+' '+JSON.stringify(info));
   if(viewport.width<=700){
    if(info.heroHeight>420||info.contentTop>515)throw Error('Hero pushes media below fold '+viewport.name+' '+JSON.stringify(info));
