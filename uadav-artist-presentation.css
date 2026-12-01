@@ -66,3 +66,23 @@ body[data-page=artista] .tile-meta{overflow-wrap:anywhere}
 }
 @media(max-width:350px){body[data-page=artistas] .search button{padding:10px 11px;font-size:12px}}
 @media(prefers-reduced-motion:reduce){body[data-page=artista] .rail,body[data-page=artista] .tabs,body[data-page=artistas] .categories{scroll-behavior:auto;scroll-snap-type:none}}
+
+/* Artist channel refinement — desktop featured media, scoped to public artist page.
+   Keep touch rails and TV behavior unchanged. */
+@media (min-width:1025px) and (pointer:fine){
+ body[data-page=artista] .main{padding-bottom:36px}
+ body[data-page=artista] #tab-inicio>.artist-featured{margin-top:18px;max-width:100%}
+ body[data-page=artista] #tab-inicio>.artist-featured>.rail{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;overflow:visible!important}
+ body[data-page=artista] #tab-inicio>.artist-featured[data-feature-count="1"]>.rail{grid-template-columns:minmax(0,min(100%,430px))}
+ body[data-page=artista] #tab-inicio>.artist-featured[data-feature-count="2"]>.rail{grid-template-columns:repeat(2,minmax(0,1fr))}
+ body[data-page=artista] #tab-inicio>.artist-featured .tile{min-width:0;width:100%;max-width:none;flex:none}
+ body[data-page=artista] #tab-inicio>.artist-featured .tile button{height:100%}
+ body[data-page=artista] #tab-inicio>.artist-featured .tile-media{aspect-ratio:16/9}
+ body[data-page=artista] #tab-inicio>.artist-featured .tile-body{min-height:74px}
+}
+@media (min-width:1025px) and (max-width:1200px) and (pointer:fine){
+ body[data-page=artista] #tab-inicio>.artist-featured>.rail{gap:12px}
+}
+@media (max-width:1024px){
+ body[data-page=artista] .main{padding-bottom:42px}
+}
