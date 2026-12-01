@@ -1,0 +1,27 @@
+/* Desktop side-player density only. Keep mobile, TV and theater untouched.
+   Designed after QA of PR #92 and the 1366px production screenshot. */
+@media (min-width:1100px) and (max-width:1799px) {
+  body[data-page="app"]:not(.uadav-tv-mode):not(.player-theater):not(.player-focus):not(.mobile-player-expanded).has-side-player #viewWrap {
+    margin-right:350px!important;
+    /* Preserve the established top and bottom offsets. */
+  }
+  body[data-page="app"]:not(.uadav-tv-mode):not(.player-theater):not(.player-focus):not(.mobile-player-expanded) #mediaDock.active:is(.expanded,.mini) {
+    width:320px!important;
+    right:12px!important;
+  }
+  body[data-page="app"]:not(.uadav-tv-mode):not(.player-theater):not(.player-focus):not(.mobile-player-expanded).unified-radio:not(.radio-side-collapsed) #viewWrap {
+    margin-right:350px!important;
+  }
+  body[data-page="app"]:not(.uadav-tv-mode):not(.player-theater):not(.player-focus):not(.mobile-player-expanded).unified-radio #radioNowSide {
+    width:320px!important;
+    right:12px!important;
+  }
+  body[data-page="app"]:not(.uadav-tv-mode):not(.player-theater):not(.player-focus):not(.mobile-player-expanded) #mediaDock.active .mediaCopy {
+    padding:12px 14px!important;
+  }
+  body[data-page="app"]:not(.uadav-tv-mode):not(.player-theater):not(.player-focus):not(.mobile-player-expanded) #mediaDock.active .tools button,
+  body[data-page="app"]:not(.uadav-tv-mode):not(.player-theater):not(.player-focus):not(.mobile-player-expanded) #radioNowSide .radio-side-tools button {
+    min-width:40px;
+    min-height:40px;
+  }
+}
