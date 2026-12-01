@@ -86,3 +86,74 @@ body[data-page=artista] .tile-meta{overflow-wrap:anywhere}
 @media (max-width:1024px){
  body[data-page=artista] .main{padding-bottom:42px}
 }
+
+/* Mobile-first channel 2026: content above the fold, one primary action row.
+   Changes limited to the artist profile, not the directory, player or TV. */
+@media screen and (max-width:700px){
+ body[data-page="artista"] .hero,
+ body[data-page="artista"] .hero-inner{min-height:0!important}
+ body[data-page="artista"] .hero-inner{
+  width:calc(100% - 28px)!important;
+  padding:60px 0 16px!important;
+ }
+ body[data-page="artista"] .top{padding:9px 14px!important}
+ body[data-page="artista"] .top-back>.brand{display:none}
+ body[data-page="artista"] .top-back>.btn{min-height:36px;padding:7px 12px;font-size:12px}
+ body[data-page="artista"] .artist-head{display:flex;align-items:center;gap:12px}
+ body[data-page="artista"] .artist-avatar{width:64px!important;height:64px!important;border-width:2px!important}
+ body[data-page="artista"] .artist-head>div{min-width:0;flex:1}
+ body[data-page="artista"] .eyebrow{font-size:10px;letter-spacing:.08em}
+ body[data-page="artista"] .title{
+  font-size:clamp(24px,6.4vw,34px)!important;line-height:1.08;
+  letter-spacing:-.035em;margin:5px 0 7px;
+ }
+ body[data-page="artista"] .meta{gap:5px}
+ body[data-page="artista"] .meta .pill{font-size:10px;padding:4px 7px}
+ body[data-page="artista"] .artist-bio-preview{
+  margin:10px 0 0;font-size:12px;line-height:1.45;
+  -webkit-line-clamp:2;max-width:none;
+ }
+ body[data-page="artista"] .artist-bio-more{padding:5px 0;font-size:12px}
+ body[data-page="artista"] .artist-actions{
+  display:flex;flex-wrap:wrap;gap:7px;margin-top:10px;
+ }
+ body[data-page="artista"] .artist-actions>.btn{
+  flex:1 1 88px;min-width:0;min-height:42px;
+  padding:9px 8px;font-size:12px;line-height:1.2;
+  white-space:normal;text-align:center;
+ }
+ body[data-page="artista"] .artist-actions>a[href*="contratar-artista"]{flex:1 1 100%}
+ body[data-page="artista"] .tabs-wrap{position:relative;top:auto}
+ body[data-page="artista"] .tabs{
+  width:100%!important;padding:0 10px!important;gap:0!important;
+ }
+ body[data-page="artista"] .tabs .tab{
+  padding:10px 12px;font-size:12px;min-height:43px;
+ }
+ body[data-page="artista"] .main{
+  width:calc(100% - 24px)!important;
+  padding-top:8px!important;padding-bottom:24px!important;
+ }
+ body[data-page="artista"] #tab-inicio>.artist-featured{margin-top:6px}
+ body[data-page="artista"] #tab-inicio>.artist-featured .heading h2{font-size:19px!important}
+ body[data-page="artista"] #tab-inicio>.artist-featured .heading p{margin-bottom:9px}
+ body[data-page="artista"] .main #tab-inicio>.artist-featured>.rail{
+  display:flex!important;gap:10px;overflow-x:auto!important;
+  overflow-y:hidden;scroll-snap-type:x mandatory;
+  padding:2px 2px 10px;
+ }
+ body[data-page="artista"] .main #tab-inicio>.artist-featured .tile{
+  width:min(78vw,300px)!important;flex:0 0 min(78vw,300px)!important;
+  min-width:0;scroll-snap-align:start;
+ }
+ body[data-page="artista"] .main #tab-inicio>.artist-featured .tile-media{aspect-ratio:16/9}
+ body[data-page="artista"] .main #tab-inicio>.artist-featured .tile-body{min-height:66px;padding:10px}
+ body[data-page="artista"] .main #tab-inicio>.artist-featured .tile-title{
+  font-size:12px;line-height:1.35;-webkit-line-clamp:2;
+ }
+ body[data-page="artista"] #tab-inicio>#allArtistVideos{margin-top:6px}
+}
+@media screen and (max-width:350px){
+ body[data-page="artista"] .title{font-size:23px!important}
+ body[data-page="artista"] .artist-actions>.btn{font-size:11px;padding:8px 6px}
+}
