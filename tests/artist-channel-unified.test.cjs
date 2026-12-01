@@ -73,3 +73,10 @@ test('legacy artist link helpers never query or show a second Press Kit',()=>{
  assert.match(src,/async function published\(\)\{return null\}/);
  assert.match(src,/async function showKit\(el\)/);
 });
+
+test('social labels require the matching provider host, not just any HTTPS URL',()=>{
+ const src=fs.readFileSync('artista.html','utf8');
+ assert.match(src,/const domains=\{youtube:/);
+ assert.match(src,/u\.hostname===host\|\|u\.hostname\.endsWith/);
+ assert.match(src,/if\(hosts\.length&&/);
+});
