@@ -37,15 +37,15 @@ jobs:
 
   real-click-chromium:
     runs-on: ubuntu-latest
+    container:
+      image: mcr.microsoft.com/playwright:v1.56.1-noble
     timeout-minutes: 12
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Install isolated Chromium automation
-        run: |
-          npm install --no-save --no-package-lock playwright@1.56.1
-          npx playwright install --with-deps chromium
+      - name: Use bundled Chromium from official Playwright container
+        run: npm install --no-save --no-package-lock playwright@1.56.1
       - name: 'Real clicks: live, invalid radio, valid radio, persistent navigation'
         run: node tests/live-radio-real-click.chromium.cjs
