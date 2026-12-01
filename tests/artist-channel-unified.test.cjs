@@ -43,3 +43,14 @@ test('account shows administer artist and hides old Press Kit entry',()=>{
  assert.match(src,/tools\.textContent='Administrar mi artista'/);
  assert.match(src,/kitLink\.hidden=true/);
 });
+
+test('artist channel shows only public social links over HTTPS',()=>{
+ const src=fs.readFileSync('artista.html','utf8');
+ assert.match(src,/function publicSocialLinks\(a\)/);
+ assert.match(src,/a\.redes/);
+ assert.match(src,/u\.protocol!=='https:'/);
+ assert.match(src,/u\.username\|\|u\.password/);
+ assert.match(src,/rel="noopener noreferrer nofollow"/);
+ assert.match(src,/Redes y canales oficiales/);
+ assert.match(src,/!socialsHtml/);
+});
