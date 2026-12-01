@@ -66,3 +66,10 @@ test('private workspace edits require approved ownership, never a PRO purchase',
  assert.match(src,/artist\/workspace/);
  assert.match(src,/revision:data|revision,data,publication/);
 });
+
+test('legacy artist link helpers never query or show a second Press Kit',()=>{
+ const src=fs.readFileSync('uadav-artist-links-v128.js','utf8');
+ assert.doesNotMatch(src,/public\/presskit\?/);
+ assert.match(src,/async function published\(\)\{return null\}/);
+ assert.match(src,/async function showKit\(el\)/);
+});
