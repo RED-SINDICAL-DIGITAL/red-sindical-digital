@@ -1,0 +1,48 @@
+name: Artist mobile-first QA
+on:
+  push:
+    branches:
+      - polish/artist-mobile-first-20261201
+    paths:
+      - 'uadav-artist-presentation.css'
+      - 'artista.html'
+      - 'tests/artist-mobile-first.test.cjs'
+      - 'scripts/qa-artist-mobile-first.mjs'
+      - '.github/workflows/artist-mobile-first-qa.yml'
+  pull_request:
+    paths:
+      - 'uadav-artist-presentation.css'
+      - 'artista.html'
+      - 'tests/artist-mobile-first.test.cjs'
+      - 'scripts/qa-artist-mobile-first.mjs'
+      - '.github/workflows/artist-mobile-first-qa.yml'
+permissions:
+  contents: read
+jobs:
+  synthetic-mobile:
+    runs-on: ubuntu-24.04
+    container:
+      image: mcr.microsoft.com/playwright:v1.58.2-noble
+      options: --ipc=host
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Source boundaries and active controls
+        run: node --test tests/artist-mobile-first.test.cjs
+      - name: Browser runtime
+        run: npm install --no-save --no-package-lock playwright@1.58.2
+      - name: Mobile first fold and rails with synthetic artist
+        run: |
+          python3 -m http.server 8765 --bind 127.0.0.1 >/tmp/artist-mobile-qa.log 2>&1 &
+          node scripts/qa-artist-mobile-first.mjs
+      - name: Upload screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: artist-mobile-first-qa
+          path: artifacts/artist-mobile-first/*.png
+          if-no-files-found: ignore
+          retention-days: 7
