@@ -1,0 +1,43 @@
+name: Artist channel unification — source-only validation
+on:
+  push:
+    branches:
+      - feature/artist-channel-only-20261201
+    paths:
+      - 'artista.html'
+      - 'presskit.html'
+      - 'gestionar-artista.html'
+      - 'mi-espacio-artista.html'
+      - 'uadav-share-v136.js'
+      - 'uadav-artist-links-v128.js'
+      - 'tests/artist-channel-unified.test.cjs'
+      - '.github/workflows/artist-channel-unification.yml'
+  pull_request:
+    paths:
+      - 'artista.html'
+      - 'presskit.html'
+      - 'gestionar-artista.html'
+      - 'mi-espacio-artista.html'
+      - 'uadav-share-v136.js'
+      - 'uadav-artist-links-v128.js'
+      - 'tests/artist-channel-unified.test.cjs'
+      - '.github/workflows/artist-channel-unification.yml'
+permissions:
+  contents: read
+jobs:
+  contracts:
+    name: Source and artist ownership checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Source assertions
+        run: node --test tests/artist-channel-unified.test.cjs
+      - name: JavaScript syntax
+        run: |
+          node --check uadav-share-v136.js
+          node --check uadav-artist-links-v128.js
+          node --input-type=commonjs -e "const fs=require('node:fs'),vm=require('node:vm');for(const f of ['artista.html','presskit.html','gestionar-artista.html','mi-espacio-artista.html']){const html=fs.readFileSync(f,'utf8');const found=[...html.matchAll(/<script\\b([^>]*)>([\\s\\S]*?)<\\/script>/gi)].filter(x=>! /\\bsrc\\s*=/.test(x[1]));for(let i=0;i<found.length;i++)new vm.Script(found[i][2],{filename:f+':inline'+i});console.log(f+': '+found.length+' inline scripts valid')}"
