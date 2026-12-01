@@ -11,8 +11,8 @@ test('desktop override is loaded last and remains isolated',()=>{
  assert.match(css,/:not\(\.uadav-tv-mode\):not\(\.player-theater\)/);
 });
 test('browser and dock reserve matching space without hiding controls',()=>{
- assert.match(css,/margin-right:322px!important/);
- assert.match(css,/width:292px!important/);
+ assert.match(css,/margin-right:350px!important/);
+ assert.match(css,/width:320px!important/);
  assert.ok(css.includes('#mediaDock.active:is(.expanded,.mini)'));
  assert.ok(css.includes('#radioNowSide'));
  assert.ok(!/\bdisplay\s*:\s*none\b/.test(css),'controls must remain available');
