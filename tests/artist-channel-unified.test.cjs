@@ -28,3 +28,18 @@ test('management shows channel and retains legacy kit flag without its UI',()=>{
   assert.doesNotMatch(src,/id="presskitEnabled"/);
   assert.match(src,/presskit_enabled:artist\.presskit_enabled!==false/);
 });
+
+test('old workspace navigation is archived while private history remains reachable',()=>{
+ const workspace=fs.readFileSync('mi-espacio-artista.html','utf8');
+ const manage=fs.readFileSync('gestionar-artista.html','utf8');
+ assert.match(workspace,/let state,tab='shows'/);
+ assert.doesNotMatch(workspace,/\['kit','Mi presentación'\]/);
+ assert.match(workspace,/quotes:\{title:'Propuestas y presupuestos'/);
+ assert.match(workspace,/agenda:\{title:'Mi agenda'/);
+ assert.match(manage,/Mis registros privados anteriores/);
+});
+test('account shows administer artist and hides old Press Kit entry',()=>{
+ const src=fs.readFileSync('uadav-artist-links-v128.js','utf8');
+ assert.match(src,/tools\.textContent='Administrar mi artista'/);
+ assert.match(src,/kitLink\.hidden=true/);
+});
