@@ -1,0 +1,36 @@
+name: Mobile section simplicity checks
+on:
+  push:
+    branches:
+      - polish/mobile-discovery-profile-events-work-20261201
+    paths:
+      - 'index-v117.html'
+      - 'usuario.html'
+      - 'cartelera.html'
+      - 'trabajo.html'
+      - 'tests/mobile-section-simplicity.test.cjs'
+      - '.github/workflows/mobile-section-simplicity.yml'
+  pull_request:
+    paths:
+      - 'index-v117.html'
+      - 'usuario.html'
+      - 'cartelera.html'
+      - 'trabajo.html'
+      - 'tests/mobile-section-simplicity.test.cjs'
+      - '.github/workflows/mobile-section-simplicity.yml'
+permissions:
+  contents: read
+jobs:
+  contracts:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Mobile navigation and preservation contracts
+        run: node --test tests/mobile-section-simplicity.test.cjs
+      - name: Inline script syntax
+        run: |
+          node --input-type=commonjs -e "const fs=require('node:fs'),vm=require('node:vm');for(const file of ['index-v117.html','usuario.html','cartelera.html','trabajo.html']){const html=fs.readFileSync(file,'utf8');for(const [i,x] of [...html.matchAll(/<script\\b([^>]*)>([\\s\\S]*?)<\\/script>/gi)].filter(x=>! /\\bsrc\\s*=/.test(x[1])).entries())new vm.Script(x[2],{filename:file+':'+i})}"
