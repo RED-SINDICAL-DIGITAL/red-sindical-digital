@@ -28,7 +28,10 @@ try{
   });
   const page=await context.newPage();
   await page.goto(base+'/presskit.html?artist_id=ART-QA123',{waitUntil:'domcontentloaded'});
-  await page.waitForURL('**/artista.html?id=ART-QA123',{timeout:15000});
+  // UADAV's default shell transparently wraps artist pages; verify actual destination.
+  await page.waitForURL(url=>url.pathname==='/app.html'&&url.searchParams.get('view')==='/artista.html?id=ART-QA123',{timeout:15000});
+  // Standalone mode tests the channel itself without unrelated shell requests.
+  await page.goto(base+'/artista.html?standalone=1&id=ART-QA123',{waitUntil:'domcontentloaded'});
   await page.locator('#shareArtist').waitFor({state:'visible',timeout:16000});
   if(await page.getByText('Press Kit',{exact:true}).count())throw Error('Retired Press Kit still exposed');
   if(await page.getByRole('button',{name:/Compartir/}).count()!==1)throw Error('Missing or duplicated share action');
@@ -43,7 +46,7 @@ try{
   await page.screenshot({path:out+'/channel-'+size.name+'.png',fullPage:true});
   // Invalid historical link must stay same-origin at public artist directory.
   await page.goto(base+'/presskit.html?artist_id=javascript%3Aalert(1)',{waitUntil:'domcontentloaded'});
-  await page.waitForURL('**/artistas.html',{timeout:12000});
+  await page.waitForURL(url=>url.pathname==='/app.html'&&url.searchParams.get('view')==='/artistas.html',{timeout:12000});
   await context.close();
   console.log('PASS isolated artist profile channel',size.name);
  }
