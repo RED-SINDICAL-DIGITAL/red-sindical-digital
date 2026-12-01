@@ -2,7 +2,7 @@ name: Artist channel unification — source-only validation
 on:
   push:
     branches:
-      - audit/artist-free-support-backend-20261130
+      - feature/artist-channel-only-20261201
     paths:
       - 'artista.html'
       - 'presskit.html'
