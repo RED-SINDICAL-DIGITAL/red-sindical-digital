@@ -54,3 +54,15 @@ test('artist channel shows only public social links over HTTPS',()=>{
  assert.match(src,/Redes y canales oficiales/);
  assert.match(src,/!socialsHtml/);
 });
+
+test('private workspace edits require approved ownership, never a PRO purchase',()=>{
+ const src=fs.readFileSync('mi-espacio-artista.html','utf8');
+ assert.match(src,/function canEditWorkspace\(\)/);
+ assert.match(src,/profileForKit\?\.claimed===true/);
+ assert.match(src,/profileForKit\?\.claim_status==='approved'/);
+ assert.match(src,/state\?\.artist_id===profileForKit\?\.id/);
+ assert.doesNotMatch(src,/state\.pro(?:\b|[?!])/);
+ assert.match(src,/if\(!canEditWorkspace\(\)\)return/);
+ assert.match(src,/artist\/workspace/);
+ assert.match(src,/revision:data|revision,data,publication/);
+});
