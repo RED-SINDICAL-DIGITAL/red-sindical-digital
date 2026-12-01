@@ -1,0 +1,47 @@
+name: PR86 focused artist channel browser QA
+on:
+  push:
+    branches:
+      - feature/artist-channel-only-20261201
+    paths:
+      - 'artista.html'
+      - 'presskit.html'
+      - 'uadav-share-v136.js'
+      - 'uadav-artist-links-v128.js'
+      - 'scripts/qa-unified-artist-channel.mjs'
+      - '.github/workflows/artist-channel-browser-qa.yml'
+  pull_request:
+    paths:
+      - 'artista.html'
+      - 'presskit.html'
+      - 'uadav-share-v136.js'
+      - 'uadav-artist-links-v128.js'
+      - 'scripts/qa-unified-artist-channel.mjs'
+      - '.github/workflows/artist-channel-browser-qa.yml'
+permissions:
+  contents: read
+jobs:
+  synthetic-browser:
+    runs-on: ubuntu-24.04
+    container:
+      image: mcr.microsoft.com/playwright:v1.58.2-noble
+      options: --ipc=host
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-save --no-package-lock playwright@1.58.2
+      - name: Local isolated profiles and legacy redirects
+        run: |
+          python3 -m http.server 8765 --bind 127.0.0.1 > /tmp/uadav-artist-qa.log 2>&1 &
+          node scripts/qa-unified-artist-channel.mjs
+      - name: Save screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: pr86-artist-channel-mobile-desktop
+          path: artifacts/artist-channel-qa/*.png
+          if-no-files-found: ignore
+          retention-days: 7
