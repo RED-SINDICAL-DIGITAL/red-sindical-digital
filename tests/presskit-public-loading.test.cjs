@@ -1,15 +1,37 @@
-const {test}=require('node:test'),assert=require('node:assert/strict'),vm=require('node:vm'),fs=require('node:fs');
+const {test}=require('node:test');
+const assert=require('node:assert/strict');
+const vm=require('node:vm');
+const fs=require('node:fs');
 const source=fs.readFileSync('presskit.html','utf8').match(/<script>\s*([\s\S]*?)<\/script>/)[1];
-function setup(fetcher,share={prepare(){},open(){}}){
- const nodes=Object.fromEntries(['profile','app','status','retry','print','share'].map(id=>[id,{hidden:false,disabled:false,innerHTML:'',textContent:'',querySelectorAll(){return []}}]));
- const ctx={URLSearchParams,AbortController,setTimeout,clearTimeout,location:{search:'?artist_id=ART-TEST'},document:{getElementById:id=>nodes[id]},fetch:fetcher,UADAVPressKit:{render:d=>'PUBLIC:'+d.kit.name},UADAVShare:share,print(){}};ctx.window=ctx;
- vm.runInNewContext(source,ctx);return {ctx,nodes,settle:()=>new Promise(r=>setImmediate(r))};
+function visit(search){
+ let destination='',reads=0,called=0,created=0,rendered=null;
+ const notice={replaceChildren(node){rendered=node}};
+ const document={getElementById(id){reads++;assert.equal(id,'notice');return notice},createElement(tag){created++;assert.equal(tag,'a');return {href:'',textContent:''}}};
+ const location={search,replace(url){called++;destination=url}};
+ const ctx={URLSearchParams,encodeURIComponent,location,document};
+ vm.runInNewContext(source,ctx);
+ return {destination,called,reads,created,rendered};
 }
-const good=()=>({artist_id:'ART-TEST',kit:{name:'Artista',bio:'Propuesta'}});
-const response=d=>({ok:true,json:async()=>d});
-test('matching public kit enables print and share',async()=>{const h=setup(async()=>response(good()));await h.settle();assert.equal(h.nodes.app.innerHTML,'PUBLIC:Artista');assert.equal(h.nodes.print.hidden,false);assert.equal(h.nodes.share.hidden,false)});
-test('another artist and incomplete data never render or enable actions',async()=>{for(const d of [null,{}, {...good(),artist_id:'OTHER'}, {...good(),kit:{name:'Artista'}}]){const h=setup(async()=>response(d));await h.settle();assert.equal(h.nodes.app.innerHTML,'');assert.equal(h.nodes.print.hidden,true);assert.equal(h.nodes.share.hidden,true);assert.equal(h.nodes.retry.hidden,false)}});
-test('failed reload removes stale content and handlers and permits retry',async()=>{let fail=false;const h=setup(async()=>{if(fail)throw Error('Sin conexión');return response(good())});await h.settle();fail=true;await h.nodes.retry.onclick();assert.equal(h.nodes.app.innerHTML,'');assert.equal(h.nodes.print.onclick,null);assert.equal(h.nodes.share.onclick,null);assert.equal(h.nodes.retry.disabled,false);fail=false;await h.nodes.retry.onclick();assert.equal(h.nodes.app.innerHTML,'PUBLIC:Artista')});
-test('missing optional share module does not break presentation or printing',async()=>{const h=setup(async()=>response(good()),null);await h.settle();assert.equal(h.nodes.app.innerHTML,'PUBLIC:Artista');assert.equal(h.nodes.print.hidden,false);assert.equal(h.nodes.share.hidden,true);assert.equal(h.nodes.status.textContent,'')});
-test('share preview failure does not turn a valid presentation into a load error',async()=>{const h=setup(async()=>response(good()),{prepare(){throw Error('preview unavailable')},open(){}});await h.settle();assert.equal(h.nodes.status.textContent,'');assert.equal(h.nodes.print.hidden,false);assert.equal(h.nodes.share.hidden,false)});
-test('concurrent reload does not duplicate the pending request',async()=>{let resolve,count=0;const h=setup(()=>{count++;return new Promise(r=>resolve=r)});await h.nodes.retry.onclick();assert.equal(count,1);resolve(response(good()));await h.settle();assert.equal(h.nodes.print.hidden,false)});
+test('historical artist link opens the same public channel without a second kit page',()=>{
+ const r=visit('?artist_id=ART-TEST_123');
+ assert.equal(r.destination,'/artista.html?id=ART-TEST_123');
+ assert.equal(r.called,1);
+ assert.equal(r.rendered.href,r.destination);
+ assert.match(r.rendered.textContent,/perfil artístico/i);
+});
+test('legacy id query also works and URI encoding stays safe',()=>{
+ const r=visit('?id=ART-ABC123');
+ assert.equal(r.destination,'/artista.html?id=ART-ABC123');
+});
+test('missing and unsafe artist IDs navigate only to directory',()=>{
+ for(const search of ['', '?artist_id=javascript:alert(1)', '?artist_id=https%3A%2F%2Fexample.org','?artist_id=OTHER', '?artist_id=ART-%3Cscript%3E']){
+  const r=visit(search);
+  assert.equal(r.destination,'/artistas.html',search);
+  assert.equal(r.called,1);
+ }
+});
+test('legacy route does not load private data or remote kit endpoints',()=>{
+ assert.doesNotMatch(source,/fetch\s*\(/);
+ assert.doesNotMatch(source,/public\/presskit/);
+ assert.doesNotMatch(source,/innerHTML\s*=/);
+});
