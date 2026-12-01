@@ -10,7 +10,7 @@
 
 ## Evidencia CI
 
-- PR86: fuente, QA de Chromium en tamaños móviles/escritorio, integración de plataforma, QA visual general y preservación de Worker: SUCCESS sobre `bf824a94`.
+- PR86: fuente, QA de Chromium en tamaños móviles/escritorio, integración de plataforma, QA visual general y preservación de Worker: SUCCESS sobre `62213aeb`.
 - PR87: integración general [#46667943186](https://github.com/RED-SINDICAL-DIGITAL/red-sindical-digital/actions/runs/46667943186), contrato aislado de artista gratuito [#46667943454](https://github.com/RED-SINDICAL-DIGITAL/red-sindical-digital/actions/runs/46667943454) y contratos de trabajo [#46667943123](https://github.com/RED-SINDICAL-DIGITAL/red-sindical-digital/actions/runs/46667943123): SUCCESS sobre `4e61da39`.
 
 ## Orden y controles de Work
@@ -30,3 +30,11 @@
 - Sin restauración acreditada y permisos efectivos, nada de publicar.
 - El objetivo funcional es **un artista, un perfil, un canal y un enlace**, sin módulo Press Kit, sin PRO ni Ticket, con datos privados conservados.
 - No repetir auditorías históricas ni OAuth/CI ya aprobados. Solo controles relativos a la promoción real.
+
+## Nueva verificación desde Chat — 01/12/2026
+
+- GitHub PR #86 sigue Draft, SHA `62213aeb12e852142797d4751461910a7c67d208`; **cinco flujos Actions SUCCESS** asociados exactamente a ese SHA, sin cambio de `worker.js` respecto de `main`.
+- GitHub PR #87 sigue Draft, SHA `4e61da3908b485ec64f653219a72bd7aaa60bcea`; **tres flujos Actions SUCCESS** asociados exactamente a ese SHA.
+- En el navegador vinculado del usuario había una pestaña de Cloudflare `uadav-api` y otra del Admin de producción; sólo se logró leer el Admin: declara API V11.7 y D1 OK. Esto **no acredita permisos de Cloudflare, fuente exacta activa, hosting ni rollback**. Un intento de leer la pestaña Cloudflare resultó en error de sesión de navegador; no se realizó ninguna acción.
+- La metadata GitHub de la rama `main` declara `homepage=https://red-sindical-digital.github.io/red-sindical-digital/` y `has_pages=true`. **No asumir que el dominio personalizado se sirve desde Cloudflare Pages** ni que GitHub Pages es necesariamente el sitio activo: verificar DNS y origen real en Work.
+- Sigue vigente el veto a publicación sin cotejo de código Cloudflare y respaldo/reversión probados. Nada de copiar `worker.js` de `main` por encima de la producción existente.
