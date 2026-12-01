@@ -64,7 +64,7 @@ test('private workspace edits require approved ownership, never a PRO purchase',
  assert.doesNotMatch(src,/state\.pro(?:\b|[?!])/);
  assert.match(src,/if\(!canEditWorkspace\(\)\)return/);
  assert.match(src,/artist\/workspace/);
- assert.match(src,/revision:data|revision,data,publication/);
+ assert.match(src,/body:JSON\.stringify\(\{revision,data\}\)/);
 });
 
 test('legacy artist link helpers never query or show a second Press Kit',()=>{
