@@ -1,0 +1,30 @@
+name: Retired landing route — frontend guard
+on:
+  push:
+    branches:
+      - fix/home-retired-landing-request-20261201
+    paths:
+      - 'index-v117.html'
+      - 'tests/home-retired-landing.test.cjs'
+      - '.github/workflows/home-retired-landing.yml'
+  pull_request:
+    paths:
+      - 'index-v117.html'
+      - 'tests/home-retired-landing.test.cjs'
+      - '.github/workflows/home-retired-landing.yml'
+permissions:
+  contents: read
+jobs:
+  route:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Current landing configuration and no obsolete request
+        run: node --test tests/home-retired-landing.test.cjs
+      - name: Inline home scripts syntax
+        run: |
+          node --input-type=commonjs -e "const fs=require('node:fs'),vm=require('node:vm');const src=fs.readFileSync('index-v117.html','utf8');for(const [i,m] of [...src.matchAll(/<script\\b([^>]*)>([\\s\\S]*?)<\\/script>/gi)].filter(m=>!/\\bsrc\\s*=/.test(m[1])).entries())new vm.Script(m[2],{filename:'index-v117.html:'+i})"
