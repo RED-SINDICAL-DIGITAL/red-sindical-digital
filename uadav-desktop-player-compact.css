@@ -2,18 +2,18 @@
    Designed after QA of PR #92 and the 1366px production screenshot. */
 @media (min-width:1100px) and (max-width:1799px) {
   body[data-page="app"]:not(.uadav-tv-mode):not(.player-theater).has-side-player #viewWrap {
-    margin-right:322px!important;
+    margin-right:350px!important;
     /* Preserve the established top and bottom offsets. */
   }
   body[data-page="app"]:not(.uadav-tv-mode):not(.player-theater) #mediaDock.active:is(.expanded,.mini) {
-    width:292px!important;
+    width:320px!important;
     right:12px!important;
   }
   body[data-page="app"]:not(.uadav-tv-mode):not(.player-theater).unified-radio:not(.radio-side-collapsed) #viewWrap {
-    margin-right:322px!important;
+    margin-right:350px!important;
   }
   body[data-page="app"]:not(.uadav-tv-mode):not(.player-theater).unified-radio #radioNowSide {
-    width:292px!important;
+    width:320px!important;
     right:12px!important;
   }
   body[data-page="app"]:not(.uadav-tv-mode):not(.player-theater) #mediaDock.active .mediaCopy {
