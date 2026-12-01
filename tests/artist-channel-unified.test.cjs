@@ -80,3 +80,16 @@ test('social labels require the matching provider host, not just any HTTPS URL',
  assert.match(src,/u\.hostname===host\|\|u\.hostname\.endsWith/);
  assert.match(src,/if\(hosts\.length&&/);
 });
+
+test('private archive cannot publish a removed Press Kit and preserves revisions',()=>{
+ const src=fs.readFileSync('mi-espacio-artista.html','utf8');
+ assert.doesNotMatch(src,/function previewKit\(/);
+ assert.doesNotMatch(src,/UADAVPressKit\.render/);
+ assert.doesNotMatch(src,/function kitPublicActionsAvailable\(/);
+ assert.doesNotMatch(src,/UADAVProBenefits\.mount/);
+ assert.doesNotMatch(src,/pendingPublication/);
+ assert.doesNotMatch(src,/function collectKit\(/);
+ assert.match(src,/body:JSON\.stringify\(\{revision,data\}\)/);
+ assert.doesNotMatch(src,/body:JSON\.stringify\(\{revision,data,publication\}\)/);
+ assert.match(src,/r\.revision!==revision\+1/);
+});
