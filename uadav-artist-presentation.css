@@ -160,7 +160,7 @@ body[data-page=artista] .tile-meta{overflow-wrap:anywhere}
 
 /* Narrow phones: three equal primary actions; the optional hiring CTA uses its own row. */
 @media screen and (max-width:700px){
- body[data-page="artista"] .hero-inner{padding-top:46px!important}
+ body[data-page="artista"] .hero-inner{padding-top:38px!important}
  body[data-page="artista"] .artist-avatar{width:56px!important;height:56px!important}
  body[data-page="artista"] .title{font-size:clamp(22px,6vw,31px)!important}
  body[data-page="artista"] .artist-bio-preview{display:-webkit-box!important;-webkit-box-orient:vertical!important;-webkit-line-clamp:1!important;overflow:hidden!important;line-height:1.4}
