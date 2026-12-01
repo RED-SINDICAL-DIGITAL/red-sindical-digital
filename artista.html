@@ -68,6 +68,7 @@ function publicSocialLinks(a){
  // The only source is the already-public artist profile. Never read the private workspace.
  const socials=a.redes&&typeof a.redes==='object'&&!Array.isArray(a.redes)?a.redes:{};
  const labels={youtube:'YouTube',instagram:'Instagram',facebook:'Facebook',tiktok:'TikTok',twitch:'Twitch',kick:'Kick',spotify:'Spotify',soundcloud:'SoundCloud',web:'Sitio web',website:'Sitio web'};
+ const domains={youtube:['youtube.com','youtu.be'],instagram:['instagram.com'],facebook:['facebook.com','fb.com'],tiktok:['tiktok.com'],twitch:['twitch.tv'],kick:['kick.com'],spotify:['spotify.com'],soundcloud:['soundcloud.com']};
  const links=[];const seen=new Set();
  for(const [key,label] of Object.entries(labels)){
   const value=socials[key];
@@ -75,6 +76,8 @@ function publicSocialLinks(a){
   try{
    const u=new URL(value);
    if(u.protocol!=='https:'||u.username||u.password||!u.hostname||u.href.length>2048)continue;
+   const hosts=domains[key]||[];
+   if(hosts.length&&!hosts.some(host=>u.hostname===host||u.hostname.endsWith('.'+host)))continue;
    if(seen.has(u.href))continue;
    seen.add(u.href);
    links.push('<a class="btn" target="_blank" rel="noopener noreferrer nofollow" href="'+esc(u.href)+'">'+label+'</a>');
