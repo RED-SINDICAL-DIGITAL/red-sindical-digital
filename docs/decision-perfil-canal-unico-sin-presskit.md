@@ -29,3 +29,15 @@
 ## Alcance y estado
 
 **Especificación aprobada, pendiente de implementación y pruebas.** Este documento NO despliega código, modifica Cloudflare ni certifica que la interfaz ya cambió. Preparar cambios en PR, probar en aislamiento y staging, y llevar a producción con versión de retorno y datos preservados. Mantener la versión productiva actual intacta hasta ese cierre.
+
+## Implementación de interfaz y pruebas (01/12/2026)
+
+- `artista.html`: ya no muestra Press Kit aparte; incluye redes oficiales obtenidas exclusivamente del perfil público, URLs HTTPS sin credenciales y dominios que coinciden con el proveedor anunciado.
+- `uadav-share-v136.js`: las llamadas históricas para compartir un kit convergen en compartir el perfil.
+- `presskit.html`: redirección de enlaces antiguos hacia el canal; nunca renderiza contenidos antiguos.
+- `uadav-artist-links-v128.js`: las funciones antiguas `published/showKit` quedan como adaptadores sin consulta a la API del kit ni presentación de botón.
+- `gestionar-artista.html`: editor principal y enlace «Ver mi canal». El enlace a datos privados anteriores queda secundario, sin navegación pública adicional.
+- `mi-espacio-artista.html`: sólo presenta pestañas de registros históricos privados (shows, presupuestos, agenda, seguimientos). Su edición requiere titular reclamado/aprobado y coincidencia de ID con la sesión; **el backend de `artist/workspace` mantiene en D1 los controles de token, propietario activo y revisión concurrente**. No depende de un pago PRO. No está permitida la publicación pública del antiguo kit desde esta navegación.
+- `tests/artist-channel-unified.test.cjs` + CI source-only `.github/workflows/artist-channel-unification.yml`: **ejecución GitHub Actions #46554347755: SUCCESS**. Incluye sintaxis JS embebida en HTML y verificaciones de interfaz. Esto **no sustituye QA interactivo con sesiones y permisos reales**.
+
+**Transición pendiente antes de publicar frontend:** pruebas navegadas de titular aprobado/revocado y perfiles editoriales, comparación con el Pages actualmente desplegado y publicación reversible de Pages; revisar entradas periféricas y retirar código inalcanzable de PRO/Press Kit en forma separada de cualquier migración de D1. No cambiar el Worker productivo activo `2cbe250c` mediante estas tareas. El endpoint antiguo permanece sólo para compatibilidad histórica hasta revisar consumidores.
