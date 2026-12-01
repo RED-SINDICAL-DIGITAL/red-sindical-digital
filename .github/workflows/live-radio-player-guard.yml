@@ -26,8 +26,8 @@ jobs:
           const vm = require('node:vm');
           for (const file of ['app.html', 'en-vivo.html']) {
             const source = fs.readFileSync(file, 'utf8');
-            const scripts = [...source.matchAll(/<script\\b([^>]*)>([\\s\\S]*?)<\\/script>/gi)]
-              .filter(match => !/\\bsrc\\s*=/.test(match[1]));
+            const scripts = [...source.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)]
+              .filter(match => !/\bsrc\s*=/.test(match[1]));
             for (const [index, match] of scripts.entries()) {
               new vm.Script(match[2], { filename: file + ':inline-' + index });
             }
