@@ -10,7 +10,7 @@ test('format links keep their correct source modules and scroll targets',()=>{
  assert.match(html,/<section id="transmisiones"[^>]*data-module="iptv"/);
  assert.match(html,/<section id="radios"[^>]*data-module="radio"/);
  assert.match(html, /\.live-formats\{position:sticky;top:0/);
- assert.match(html, /scroll-margin-top:76px/);
+ assert.match(html, /scroll-margin-top:88px/);
 });
 test('module visibility is reversible, not permanently hidden by inline CSS',()=>{
  const marker="document.querySelectorAll('[data-module]').forEach(el=>{";
