@@ -1,0 +1,36 @@
+'use strict';
+const assert=require('node:assert/strict');
+const test=require('node:test');
+const fs=require('node:fs');
+const vm=require('node:vm');
+const html=fs.readFileSync('en-vivo.html','utf8');
+test('format links keep their correct source modules and scroll targets',()=>{
+ assert.match(html,/<a[^>]*data-module="iptv"[^>]*href="#transmisiones"/);
+ assert.match(html,/<a[^>]*href="#radios"[^>]*data-module="radio"/);
+ assert.match(html,/<section id="transmisiones"[^>]*data-module="iptv"/);
+ assert.match(html,/<section id="radios"[^>]*data-module="radio"/);
+ assert.match(html, /\.live-formats\{position:sticky;top:0/);
+ assert.match(html, /scroll-margin-top:76px/);
+});
+test('module visibility is reversible, not permanently hidden by inline CSS',()=>{
+ const marker="document.querySelectorAll('[data-module]').forEach(el=>{";
+ const first=html.indexOf(marker);
+ assert.ok(first>-1);
+ const snippet=html.slice(first,html.indexOf(';\n  const paths=',first));
+ assert.ok(snippet.includes("el.style.display=off?'none':''"));
+ const modules={iptv:false,radio:true};
+ const nodes=[{dataset:{module:'iptv'},hidden:false,style:{display:''}},{dataset:{module:'radio'},hidden:false,style:{display:''}}];
+ const run=vm.runInNewContext('(modules,document)=>{'+snippet+'}',{});
+ const doc={querySelectorAll:()=>nodes};
+ run(modules,doc);
+ assert.equal(nodes[0].hidden,true);
+ assert.equal(nodes[0].style.display,'none');
+ assert.equal(nodes[1].hidden,false);
+ modules.iptv=true;
+ modules.radio=false;
+ run(modules,doc);
+ assert.equal(nodes[0].hidden,false);
+ assert.equal(nodes[0].style.display,'');
+ assert.equal(nodes[1].hidden,true);
+ assert.equal(nodes[1].style.display,'none');
+});
