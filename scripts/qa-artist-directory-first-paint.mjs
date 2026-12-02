@@ -25,9 +25,18 @@ try{
    if(path==='landing_config')return route.fulfill({status:200,contentType:'application/json',headers:{'Access-Control-Allow-Origin':'*'},body:JSON.stringify({popular_music_enabled:true})});
    return route.fulfill({status:200,contentType:'application/json',headers:{'Access-Control-Allow-Origin':'*'},body:'[]'});
   });
-  const page=await context.newPage();
+  const page=await context.newPage(),pageErrors=[];
+  page.on('pageerror',error=>pageErrors.push(String(error)));
   await page.goto(BASE+'/artistas.html',{waitUntil:'domcontentloaded'});
-  await page.locator('#grid a.card').first().waitFor({state:'visible',timeout:5000});
+  try{await page.locator('#grid a.card').first().waitFor({state:'visible',timeout:5000})}
+  catch(error){
+   const state=await page.evaluate(()=>({grid:document.querySelector('#grid')?.innerHTML,
+    notice:document.querySelector('#catalogNotice')?.innerText,
+    scripts:[...document.scripts].map(x=>x.src||'inline').slice(-14),
+    popular:!!window.UADAVPopularArtists,discovery:!!window.UADAVArtistDiscovery,
+    regions:!!window.UADAVArtistRegions}));
+   throw Error('First paint missing '+JSON.stringify({state,pageErrors,catalogCalls,catalogResolved})+'; '+String(error.message).slice(0,140));
+  }
   assert.equal(catalogResolved,0,'editorial preview must appear before the first API response');
   assert.match(await page.locator('#catalogNotice').innerText(),/destacados/i);
   await page.getByText('Artista Prueba Directorio',{exact:true}).first().waitFor({state:'visible',timeout:12000});
