@@ -138,7 +138,8 @@ function showDirectoryImmediately(){
    }
   }
  }catch{}
- if(cat||activeGenre||activeProvince||!window.UADAVPopularArtists)return false;
+ if(!window.UADAVPopularArtists)return false;
+ if(cat||activeGenre||activeProvince)return false;
  const featured=UADAVPopularArtists.merge([]).filter(a=>a.editorial_seed===true);
  if(!featured.length)return false;
  render(featured);
@@ -147,7 +148,7 @@ function showDirectoryImmediately(){
  if(notice){notice.hidden=false;notice.firstChild.textContent='Mostrando artistas destacados mientras se carga el directorio. ';if(button)button.hidden=true}
  return true;
 }
-function load(){if(catalogPromise)return catalogPromise;if(!$('q').value.trim()&&!visibleArtists.length&&!showDirectoryImmediately())directoryState('Cargando artistas…',true);catalogPromise=(async()=>{let rows;const snapshotKey='uadav_artist_directory_snapshot_v1:'+ (typeof API==='string'?API:'');const optionsPromise=api('landing_config').catch(()=>({}));try{
+function load(){if(catalogPromise)return catalogPromise;if(!$('q').value.trim()&&!catalogReady&&!showDirectoryImmediately())directoryState('Cargando artistas…',true);catalogPromise=(async()=>{let rows;const snapshotKey='uadav_artist_directory_snapshot_v1:'+ (typeof API==='string'?API:'');const optionsPromise=api('landing_config').catch(()=>({}));try{
   if(typeof location!=='undefined'&&location.hostname==='integration-staging-preserve.uadav-stream-staging.pages.dev'){
    try{
     const response=await fetch('/directorio/artistas',{cache:'no-store',signal:AbortSignal.timeout(10000)});
