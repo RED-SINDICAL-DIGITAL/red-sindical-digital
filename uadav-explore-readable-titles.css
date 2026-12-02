@@ -1,0 +1,24 @@
+/* Explorar: make longer music/video titles legible without changing card actions. */
+body[data-page="index-v117"] .card .meta b {
+  display:-webkit-box;
+  -webkit-box-orient:vertical;
+  -webkit-line-clamp:2;
+  line-clamp:2;
+  white-space:normal;
+  overflow:hidden;
+  overflow-wrap:anywhere;
+  line-height:1.35;
+  min-height:2.7em;
+}
+body[data-page="index-v117"] .card .meta span {
+  line-height:1.45;
+  min-height:1.45em;
+}
+body[data-page="index-v117"] .homeCardOpen:focus-visible,
+body[data-page="index-v117"] .saveCard:focus-visible {
+  outline:3px solid #9fc3ff;
+  outline-offset:2px;
+}
+@media (prefers-reduced-motion:reduce){
+  body[data-page="index-v117"] .card {transition:none!important}
+}
