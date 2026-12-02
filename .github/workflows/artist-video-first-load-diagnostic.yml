@@ -1,0 +1,39 @@
+name: Artist video first-load diagnostic
+on:
+  pull_request:
+    paths:
+      - 'scripts/qa-artist-video-first-load.mjs'
+      - 'tests/artist-video-first-load-diagnostic.test.mjs'
+      - 'docs/artist-video-first-load-baseline-20261202.md'
+      - '.github/workflows/artist-video-first-load-diagnostic.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  contracts:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Verify diagnostic does not alter catalog or mistake failures for speed
+        run: node --test tests/artist-video-first-load-diagnostic.test.mjs
+  public-readonly-sample:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Single GET of known public artist channel, record latency without body content
+        run: node scripts/qa-artist-video-first-load.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: artist-first-load-probe
+          path: artifacts/artist-channel-performance/probe.json
+          if-no-files-found: warn
+          retention-days: 7
