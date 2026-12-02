@@ -27,7 +27,7 @@ try{
   });
   const page=await context.newPage(),pageErrors=[];
   page.on('pageerror',error=>pageErrors.push(String(error)));
-  await page.goto(BASE+'/artistas.html',{waitUntil:'domcontentloaded'});
+  await page.goto(BASE+'/artistas.html?standalone=1',{waitUntil:'domcontentloaded'});
   try{await page.locator('#grid a.card').first().waitFor({state:'visible',timeout:5000})}
   catch(error){
    const state=await page.evaluate(()=>({grid:document.querySelector('#grid')?.innerHTML,
