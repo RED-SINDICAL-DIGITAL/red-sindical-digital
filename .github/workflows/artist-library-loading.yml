@@ -9,6 +9,7 @@ on:
       - 'tests/artist-library-loading.test.cjs'
       - 'scripts/qa-artist-library-loading.mjs'
       - 'scripts/qa-artist-channel-parallel.mjs'
+      - 'scripts/qa-artist-handle-prefetch.mjs'
       - 'scripts/qa-artist-channel-live-benchmark.mjs'
       - 'scripts/qa-artist-channel-controlled-benchmark.mjs'
       - '.github/workflows/artist-library-loading.yml'
@@ -19,6 +20,7 @@ on:
       - 'tests/artist-library-loading.test.cjs'
       - 'scripts/qa-artist-library-loading.mjs'
       - 'scripts/qa-artist-channel-parallel.mjs'
+      - 'scripts/qa-artist-handle-prefetch.mjs'
       - 'scripts/qa-artist-channel-live-benchmark.mjs'
       - 'scripts/qa-artist-channel-controlled-benchmark.mjs'
       - '.github/workflows/artist-library-loading.yml'
@@ -50,6 +52,10 @@ jobs:
         run: |
           python3 -m http.server 8765 --bind 127.0.0.1 >/tmp/artist-library-qa-parallel.log 2>&1 &
           node scripts/qa-artist-channel-parallel.mjs
+      - name: Browser QA for @handle canonical video prefetch
+        run: |
+          python3 -m http.server 8765 --bind 127.0.0.1 >/tmp/artist-handle-qa.log 2>&1 &
+          node scripts/qa-artist-handle-prefetch.mjs
       - name: Read-only live speed observations (production vs preview)
         continue-on-error: true
         run: node scripts/qa-artist-channel-live-benchmark.mjs
