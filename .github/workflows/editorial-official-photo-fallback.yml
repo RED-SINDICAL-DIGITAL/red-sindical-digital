@@ -1,0 +1,32 @@
+name: Editorial official photo fallback
+on:
+  pull_request:
+    paths:
+      - 'uadav-popular-artists.js'
+      - 'tests/editorial-official-photo-fallback.test.cjs'
+      - 'tests/editorial-official-photo-fallback.chromium.cjs'
+      - '.github/workflows/editorial-official-photo-fallback.yml'
+permissions:
+  contents: read
+jobs:
+  photo-contracts:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test tests/editorial-official-photo-fallback.test.cjs
+  photo-browser:
+    runs-on: ubuntu-latest
+    container:
+      image: mcr.microsoft.com/playwright:v1.56.1-noble
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-save --no-package-lock playwright@1.56.1
+      - run: node tests/editorial-official-photo-fallback.chromium.cjs
