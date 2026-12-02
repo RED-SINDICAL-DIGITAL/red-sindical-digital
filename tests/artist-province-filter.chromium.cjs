@@ -32,7 +32,7 @@ async function main(){
    assert.equal(await province.locator('option').count(),25);
    assert.ok((await page.locator('#grid a.card').count())>=4,'synthetic catalog may include real editorial seeds');
    await province.selectOption('Santa Fe');
-   await page.waitForFunction(()=>document.querySelectorAll('#grid a.card').length===2);
+   await page.waitForFunction(()=>{const text=document.getElementById('grid')?.innerText||'';return text.includes('Artista Rock Santa Fe')&&text.includes('Soledad Pastorutti')&&text.includes('Los Palmeras')&&!text.includes('Artista Pop Córdoba')&&!text.includes('Artista Sin Provincia')});
    assert.match((await page.locator('#grid').innerText()),/Rock Santa Fe/);
    assert.doesNotMatch((await page.locator('#grid').innerText()),/Sin Provincia|Pop Córdoba/);
    await page.locator('[data-cat="musica"]').click();
