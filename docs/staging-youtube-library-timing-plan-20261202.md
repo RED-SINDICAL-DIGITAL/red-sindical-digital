@@ -30,6 +30,19 @@ En staging la respuesta se marca `Cache-Control: no-store` para impedir que un c
 - No forzar una falla de caché alterando la clave ni eliminando entradas reales. Usar vencimientos naturales o datos sintéticos de staging.
 - Restaurar el Worker staging original y desactivar el flag; volver a verificar la versión activa.
 
+
+## Medición tras despliegue autorizado
+
+Una vez acreditada la restauración y activado el flag en **staging únicamente**, configurar localmente `UADAV_STAGING_LIBRARY_URL` con el URL HTTPS **verificado** del endpoint del Worker staging (con `id=UCHdmFPerxgEUdLeDNO2F_NA&kind=videos`). No usar ni adivinar el dominio productivo.
+
+Ejecutar:
+
+```bash
+node scripts/qa-staging-youtube-library-timings.mjs
+```
+
+El script realiza exactamente tres GET espaciados un segundo, se niega a usar un dominio sin el segmento `staging` y falla si faltan los encabezados internos. Guarda `artifacts/staging-youtube-performance/samples.json`, sin volcar los contenidos de videos. Si los tres resultados son `kv`, corresponden a caché caliente; **no limpiar ni alterar KV** para fabricar una respuesta fría. Registrar la próxima lectura natural tras el vencimiento del TTL de 600 segundos para comparar.
+
 ## Alcance y límite
 La instrumentación está en un PR **sin integrar ni desplegar**. Los tests de GitHub prueban que los encabezados salen solo en modo staging y que el comportamiento productivo conserva la política de caché anterior. Hasta contar con permisos efectivos de Cloudflare y staging accesible, **no se dispone de tiempos internos reales**. No se deben inferir resultados de la prueba sintética.
 
