@@ -141,7 +141,8 @@ function showDirectoryImmediately(){
  return false;
 }
 function showEditorialPreview(options){
- if(catalogReady||visibleArtists.length||$('q').value.trim()||cat||activeGenre||activeProvince||options?.popular_music_enabled===false||!window.UADAVPopularArtists)return;
+ if(catalogReady||typeof visibleArtists==='undefined'||visibleArtists.length||$('q').value.trim()||!window.UADAVPopularArtists)return;
+ if(cat||activeGenre||activeProvince||options?.popular_music_enabled===false)return;
  const featured=UADAVPopularArtists.merge([],options).filter(a=>a.editorial_seed===true);
  if(!featured.length)return;
  render(featured);
