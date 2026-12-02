@@ -54,6 +54,27 @@ try {
   await page.locator('#tab-videos .tile').first().waitFor({state:'visible',timeout:15000});
   await page.waitForFunction(()=>document.querySelector('#youtube-videos-controls')?.getAttribute('aria-busy')==='false');
   assert.equal(videoCalls,2,'retry must issue a single additional video request');
+  // Persist a synthetic favorite separately from the public profile's follow list.
+  await page.evaluate(()=>localStorage.setItem('uadav_favorites_v1',JSON.stringify([{id:'synthetic-favorite',title:'Guardado de prueba'}])));
+  const follow=page.locator('#followArtist');
+  await follow.waitFor({state:'visible',timeout:12000});
+  await follow.click();
+  await page.waitForFunction(()=>document.getElementById('followArtist')?.getAttribute('aria-pressed')==='true');
+  const before=await page.evaluate(()=>({
+    followed:JSON.parse(localStorage.getItem('uadav_following_v1')||'[]').some(x=>x.id==='ART-QA123'),
+    favorites:JSON.parse(localStorage.getItem('uadav_favorites_v1')||'[]').map(x=>x.id)
+  }));
+  assert.equal(before.followed,true,'synthetic artist should be followed');
+  assert.deepEqual(before.favorites,['synthetic-favorite'],'existing favorites must be preserved');
+  await page.reload({waitUntil:'domcontentloaded'});
+  await page.locator('#followArtist[aria-pressed="true"]').waitFor({state:'visible',timeout:15000});
+  const after=await page.evaluate(()=>({
+    followed:JSON.parse(localStorage.getItem('uadav_following_v1')||'[]').some(x=>x.id==='ART-QA123'),
+    favorites:JSON.parse(localStorage.getItem('uadav_favorites_v1')||'[]').map(x=>x.id)
+  }));
+  assert.equal(after.followed,true,'following state must survive page reload');
+  assert.deepEqual(after.favorites,['synthetic-favorite'],'favorites must survive profile reload');
+
   assert.equal(writes,0,'no writes allowed');
   assert.equal(privateReads,0,'no private API reads allowed');
   await page.screenshot({path:out+'/'+viewport.name+'-loaded.png',fullPage:true});
