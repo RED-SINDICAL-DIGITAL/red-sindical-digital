@@ -4,6 +4,7 @@ on:
     paths:
       - 'scripts/qa-artist-video-first-load.mjs'
       - 'tests/artist-video-first-load-diagnostic.test.mjs'
+      - 'docs/artist-video-first-load-baseline-20261202.md'
       - '.github/workflows/artist-video-first-load-diagnostic.yml'
   workflow_dispatch:
 permissions:
