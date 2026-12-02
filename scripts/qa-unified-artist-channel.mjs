@@ -35,6 +35,8 @@ try{
   await page.locator('#shareArtist').waitFor({state:'visible',timeout:16000});
   if(await page.getByText('Press Kit',{exact:true}).count())throw Error('Retired Press Kit still exposed');
   if(await page.getByRole('button',{name:/Compartir/}).count()!==1)throw Error('Missing or duplicated share action');
+  const beforeAbout=await page.evaluate(()=>({url:location.href,title:document.querySelector('h1.title')?.textContent,aboutHidden:document.querySelector('[data-tab=about]')?.hidden,bio:document.querySelector('.artist-bio-preview')?.textContent,excerpt:document.getElementById('app')?.textContent.slice(0,320)}));
+  if(beforeAbout.aboutHidden)throw Error('About tab hidden unexpectedly: '+JSON.stringify(beforeAbout));
   await page.locator('[data-tab=about]').click();
   const about=page.locator('#tab-about');
   await about.waitFor({state:'visible'});
