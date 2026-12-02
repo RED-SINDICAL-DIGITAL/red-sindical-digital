@@ -10,6 +10,7 @@ on:
       - 'scripts/qa-artist-library-loading.mjs'
       - 'scripts/qa-artist-channel-parallel.mjs'
       - 'scripts/qa-artist-handle-prefetch.mjs'
+      - 'scripts/qa-artist-handle-controlled-benchmark.mjs'
       - 'scripts/qa-artist-channel-live-benchmark.mjs'
       - 'scripts/qa-artist-channel-controlled-benchmark.mjs'
       - '.github/workflows/artist-library-loading.yml'
@@ -21,6 +22,7 @@ on:
       - 'scripts/qa-artist-library-loading.mjs'
       - 'scripts/qa-artist-channel-parallel.mjs'
       - 'scripts/qa-artist-handle-prefetch.mjs'
+      - 'scripts/qa-artist-handle-controlled-benchmark.mjs'
       - 'scripts/qa-artist-channel-live-benchmark.mjs'
       - 'scripts/qa-artist-channel-controlled-benchmark.mjs'
       - '.github/workflows/artist-library-loading.yml'
@@ -62,6 +64,17 @@ jobs:
       - name: Controlled A/B timing with identical channel responses
         continue-on-error: true
         run: node scripts/qa-artist-channel-controlled-benchmark.mjs
+      - name: Controlled @handle browser timing across public frontend builds
+        continue-on-error: true
+        run: node scripts/qa-artist-handle-controlled-benchmark.mjs
+      - name: Upload @handle benchmark results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: artist-handle-controlled-benchmark
+          path: artifacts/artist-handle-speed/results.json
+          if-no-files-found: ignore
+          retention-days: 7
       - name: Upload live observations
         if: always()
         uses: actions/upload-artifact@v4
