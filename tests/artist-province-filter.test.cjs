@@ -1,0 +1,38 @@
+'use strict';
+const test=require('node:test');
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const vm=require('node:vm');
+const sandbox={};sandbox.globalThis=sandbox;
+vm.runInNewContext(fs.readFileSync('uadav-artist-regions.js','utf8'),sandbox);
+const regions=sandbox.UADAVArtistRegions;
+const page=fs.readFileSync('artistas.html','utf8');
+const memory=fs.readFileSync('uadav-artist-discovery-v133.js','utf8');
+test('provinces are explicit, Argentina-wide and non-geolocating',()=>{
+ assert.equal(regions.provinces.length,24);
+ assert.equal(regions.canonical('caba'),'Ciudad Autónoma de Buenos Aires');
+ assert.equal(regions.canonical('Cordoba'),'Córdoba');
+ assert.equal(regions.canonical('Santa Fe'),'Santa Fe');
+ assert.equal(regions.canonical('Rosario'),'');
+ assert.equal(regions.artistProvince({ciudad:'Rosario'}),'');
+ assert.equal(regions.artistProvince({location:'Rosario, Santa Fe'}),'');
+ assert.equal(regions.artistProvince({provincia:'Santa Fe'}),'Santa Fe');
+ assert.equal(regions.artistProvince({ubicacion:{provincia:'Córdoba'}}),'Córdoba');
+ assert.equal(regions.matches({ciudad:'Rosario'},'Santa Fe'),false);
+ assert.equal(regions.matches({ciudad:'Rosario'},''),true);
+ assert.equal(regions.matches({provincia:'Santa Fe'},'Santa Fe'),true);
+ assert.equal(regions.matches({provincia:'Córdoba'},'Santa Fe'),false);
+});
+test('same artist directory retains genre, query, channel search and return state',()=>{
+ assert.match(page,/id="artistProvince"/);
+ assert.match(page,/UADAVArtistRegions\.matches\(artist,activeProvince\)/);
+ assert.match(page,/categoryMatches\)\.filter\(artist/);
+ assert.match(page,/params\.set\('provincia',activeProvince\)/);
+ assert.match(page,/uadav_artist_preferred_province_v1/);
+ assert.match(page,/id="musicGenre"/);
+ assert.match(page,/youtube\/channel_library/);
+ assert.match(page,/public\/discover-artist/);
+ assert.match(memory,/provincia:String\(a\.provincia\|\|a\.province\|\|''\)/);
+ assert.match(memory,/genero:String\(a\.genero\|\|a\.genre\|\|''\)/);
+ assert.doesNotMatch(page,/navigator\.geolocation|navigator\.permissions|navigator\.language/);
+});
