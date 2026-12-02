@@ -1,0 +1,22 @@
+name: Staging YouTube library timings (source only)
+on:
+  pull_request:
+    paths:
+      - 'worker.js'
+      - 'tests/staging-youtube-library-timings.test.cjs'
+      - '.github/workflows/staging-youtube-library-timings.yml'
+permissions:
+  contents: read
+jobs:
+  staging-diagnostics-contract:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Worker JavaScript syntax
+        run: node --check worker.js
+      - name: Exercise KV cache, provider and production isolation
+        run: node --test tests/staging-youtube-library-timings.test.cjs
