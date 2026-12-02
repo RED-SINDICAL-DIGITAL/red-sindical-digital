@@ -10,6 +10,7 @@ on:
       - 'scripts/qa-artist-library-loading.mjs'
       - 'scripts/qa-artist-channel-parallel.mjs'
       - 'scripts/qa-artist-channel-live-benchmark.mjs'
+      - 'scripts/qa-artist-channel-controlled-benchmark.mjs'
       - '.github/workflows/artist-library-loading.yml'
   pull_request:
     paths:
@@ -19,6 +20,7 @@ on:
       - 'scripts/qa-artist-library-loading.mjs'
       - 'scripts/qa-artist-channel-parallel.mjs'
       - 'scripts/qa-artist-channel-live-benchmark.mjs'
+      - 'scripts/qa-artist-channel-controlled-benchmark.mjs'
       - '.github/workflows/artist-library-loading.yml'
 permissions:
   contents: read
@@ -51,12 +53,17 @@ jobs:
       - name: Read-only live speed observations (production vs preview)
         continue-on-error: true
         run: node scripts/qa-artist-channel-live-benchmark.mjs
+      - name: Controlled A/B timing with identical channel responses
+        continue-on-error: true
+        run: node scripts/qa-artist-channel-controlled-benchmark.mjs
       - name: Upload live observations
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: artist-channel-speed-live
-          path: artifacts/artist-channel-speed/results.json
+          path: |
+            artifacts/artist-channel-speed/results.json
+            artifacts/artist-channel-speed/controlled.json
           if-no-files-found: ignore
           retention-days: 7
       - name: Upload QA screenshots
