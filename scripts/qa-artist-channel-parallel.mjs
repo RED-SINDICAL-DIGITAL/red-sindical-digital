@@ -47,6 +47,7 @@ try{
   assert.equal(videoRequests,1,'one initial video request');
   releaseInfo();
   await page.locator('#shareArtist').waitFor({state:'visible',timeout:12000});
+  await page.locator('[data-tab="videos"]').click();
   await page.locator('#tab-videos .tile').first().waitFor({state:'visible',timeout:15000});
   // Profile must reuse the already populated cache and issue no second video request.
   await page.waitForTimeout(300);
