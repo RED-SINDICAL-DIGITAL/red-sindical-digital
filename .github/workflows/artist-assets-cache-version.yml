@@ -1,0 +1,21 @@
+name: Artist asset cache versions
+on:
+  pull_request:
+    paths:
+      - 'artistas.html'
+      - 'artista.html'
+      - 'index-v117.html'
+      - 'tests/artist-assets-cache-version.test.cjs'
+      - '.github/workflows/artist-assets-cache-version.yml'
+permissions:
+  contents: read
+jobs:
+  assets:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test tests/artist-assets-cache-version.test.cjs
