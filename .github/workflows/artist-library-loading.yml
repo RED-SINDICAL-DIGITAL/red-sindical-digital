@@ -1,5 +1,13 @@
 name: Artist library loading UX
 on:
+  push:
+    branches:
+      - improve/artist-library-loading-20261202
+    paths:
+      - 'uadav-artist-library-v136.js'
+      - 'artista.html'
+      - 'tests/artist-library-loading.test.cjs'
+      - '.github/workflows/artist-library-loading.yml'
   pull_request:
     paths:
       - 'uadav-artist-library-v136.js'
