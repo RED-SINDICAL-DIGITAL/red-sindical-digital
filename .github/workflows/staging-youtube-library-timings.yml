@@ -4,6 +4,8 @@ on:
     paths:
       - 'worker.js'
       - 'tests/staging-youtube-library-timings.test.cjs'
+      - 'scripts/qa-staging-youtube-library-timings.mjs'
+      - 'tests/staging-youtube-library-timings-probe.test.cjs'
       - '.github/workflows/staging-youtube-library-timings.yml'
 permissions:
   contents: read
@@ -19,4 +21,4 @@ jobs:
       - name: Worker JavaScript syntax
         run: node --check worker.js
       - name: Exercise KV cache, provider and production isolation
-        run: node --test tests/staging-youtube-library-timings.test.cjs
+        run: node --test tests/staging-youtube-library-timings.test.cjs tests/staging-youtube-library-timings-probe.test.cjs
