@@ -1,0 +1,37 @@
+/* Explorar: more visible destinations with less scrolling on touch screens.
+   Pure presentation: all world buttons, routes and Admin visibility remain intact. */
+@media (max-width:700px) {
+ body[data-page="index-v117"] #worldsSection .worlds.rail {
+   display:grid;
+   grid-template-columns:none!important;
+   grid-template-rows:repeat(2,minmax(110px,auto));
+   grid-auto-flow:column;
+   grid-auto-columns:minmax(144px,44vw);
+   column-gap:10px;
+   row-gap:10px;
+   overflow-x:auto;
+   overflow-y:hidden;
+   overscroll-behavior-inline:contain;
+   scroll-snap-type:x proximity;
+   padding:3px 3px 12px;
+   -webkit-overflow-scrolling:touch;
+ }
+ body[data-page="index-v117"] #worldsSection .world {
+   min-width:0;
+   width:100%;
+   min-height:110px!important;
+   padding:15px;
+   scroll-snap-align:start;
+ }
+ body[data-page="index-v117"] #worldsSection .world b {
+   font-size:clamp(15px,4.5vw,18px);
+   overflow-wrap:anywhere;
+ }
+ body[data-page="index-v117"] #worldsSection .world:focus-visible {
+   outline:3px solid #9fc3ff;
+   outline-offset:-3px;
+ }
+}
+@media(prefers-reduced-motion:reduce){
+ body[data-page="index-v117"] #worldsSection .world {transition:none!important}
+}

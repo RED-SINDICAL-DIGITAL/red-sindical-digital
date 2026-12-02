@@ -1,0 +1,36 @@
+name: Explore worlds two row layout
+on:
+  pull_request:
+    paths:
+      - 'index-v117.html'
+      - 'uadav-explore-worlds-two-row.css'
+      - 'tests/explore-worlds-two-row.test.cjs'
+      - 'tests/explore-worlds-two-row.chromium.cjs'
+      - '.github/workflows/explore-worlds-two-row.yml'
+permissions:
+  contents: read
+jobs:
+  world-routes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Preserve all worlds and accessible routes
+        run: node --test tests/explore-worlds-two-row.test.cjs
+  worlds-chromium:
+    runs-on: ubuntu-latest
+    container:
+      image: mcr.microsoft.com/playwright:v1.56.1-noble
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install browser client
+        run: npm install --no-save --no-package-lock playwright@1.56.1
+      - name: Real mobile and desktop category layout
+        run: node tests/explore-worlds-two-row.chromium.cjs
