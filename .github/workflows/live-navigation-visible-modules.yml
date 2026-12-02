@@ -1,0 +1,22 @@
+name: En vivo navigation and module visibility
+on:
+  pull_request:
+    paths:
+      - 'en-vivo.html'
+      - 'tests/live-navigation-visible-modules.test.cjs'
+      - '.github/workflows/live-navigation-visible-modules.yml'
+permissions:
+  contents: read
+jobs:
+  live-navigation:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Verify visible format navigation and reversible module toggle
+        run: node --test tests/live-navigation-visible-modules.test.cjs
+      - name: Preserve previous live loading and Admin visibility rules
+        run: node --test tests/live-modules-loading.test.cjs tests/admin-live-visibility.test.cjs
