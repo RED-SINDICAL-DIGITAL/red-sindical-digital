@@ -1,0 +1,29 @@
+/* Artist channel: compact readable profile and stable card presentation. */
+body[data-page="artista"] .artist-avatar-placeholder {
+  display:grid;place-items:center;flex-shrink:0;
+  background:linear-gradient(140deg,#173c56,#081524);
+  border:2px solid #5cbcd344;color:#c6edfa;
+  font-size:clamp(22px,3vw,40px);font-weight:800;letter-spacing:-.05em;
+}
+body[data-page="artista"] :is(.tile-title,.tile-meta){overflow-wrap:anywhere}
+body[data-page="artista"] .tile-title {
+  display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;
+  line-clamp:2;overflow:hidden;line-height:1.4;min-height:2.8em;
+}
+body[data-page="artista"] .tile-media{aspect-ratio:16/9;background:#0e1a28}
+body[data-page="artista"] .tile-media img{width:100%;height:100%;object-fit:cover}
+body[data-page="artista"] .artist-lookup-status {
+  padding:18px 20px;border:1px solid #ffffff18;border-radius:14px;
+  background:linear-gradient(125deg,#101e2b,#0b111b);color:#c8d7e3;
+}
+body[data-page="artista"] .artist-lookup-status h2{margin:0 0 6px;font-size:clamp(19px,2vw,23px);color:#f1faff}
+body[data-page="artista"] .artist-lookup-status p{margin:0;font-size:13px;line-height:1.55}
+body[data-page="artista"] .artist-actions .btn:focus-visible,
+body[data-page="artista"] .tile button:focus-visible{outline:3px solid #81ddff;outline-offset:2px}
+@media(max-width:700px){
+ body[data-page="artista"] .artist-lookup-status{padding:14px}
+ body[data-page="artista"] .artist-avatar-placeholder{font-size:20px}
+}
+@media(prefers-reduced-motion:reduce){
+ body[data-page="artista"] .tile{transition:none!important;transform:none!important}
+}
