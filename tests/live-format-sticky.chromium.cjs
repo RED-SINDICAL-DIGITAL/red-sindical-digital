@@ -29,6 +29,7 @@ async function run(){
      document.getElementById('liveRadios').innerHTML='<button class="card" type="button">Radio de prueba</button>';
      document.getElementById('transmisiones').hidden=false;
      document.getElementById('transmisiones').style.display='';
+     const spacer=document.createElement('div');spacer.style.height='1500px';spacer.setAttribute('aria-hidden','true');document.querySelector('main').appendChild(spacer);
    });
    await page.locator('.live-formats a[href="#radios"]').click();
    await page.waitForFunction(()=>location.hash==='#radios');
@@ -37,6 +38,7 @@ async function run(){
     const radios=document.getElementById('radios').getBoundingClientRect();
     return {top:nav.top,bottom:nav.bottom,radioTop:radios.top,screen:innerWidth};
    });
+   assert.ok(await page.evaluate(()=>scrollY>0),'format click must cause real vertical scrolling at '+width);
    assert.ok(dims.top>=-1&&dims.top<100,'formats stay reachable at '+width+': '+JSON.stringify(dims));
    assert.ok(dims.radioTop>=dims.bottom-2,'radios anchor not hidden behind formats at '+width+': '+JSON.stringify(dims));
    assert.equal(await page.locator('.live-formats a:visible').count(),2);
