@@ -120,7 +120,34 @@ function artistRows(data){
  return valid;
 }
 function directoryState(message,busy=false){directoryPending=true;$('grid').setAttribute('aria-busy',String(busy));$('grid').innerHTML='<div class="empty" role="status">'+esc(message)+'</div>';$('count').textContent='';const more=$('artistMore');if(more)more.hidden=true}
-function load(){if(catalogPromise)return catalogPromise;if(!$('q').value.trim())directoryState('Cargando artistas…',true);catalogPromise=(async()=>{let rows;const snapshotKey='uadav_artist_directory_snapshot_v1:'+ (typeof API==='string'?API:'');try{
+// Display previously verified public artists immediately, then revalidate in the background.
+// The editorial seed is explicitly labeled as a preview, never the complete directory.
+function showDirectoryImmediately(){
+ if($('q').value.trim())return false;
+ const notice=$('catalogNotice'),button=notice?.querySelector('button');
+ const key='uadav_artist_directory_snapshot_v1:'+ (typeof API==='string'?API:'');
+ try{
+  const saved=JSON.parse(sessionStorage.getItem(key)||'null');
+  const age=Date.now()-Number(saved?.time);
+  if(age>=0&&age<3600000){
+   const cached=artistRows(saved?.artists);
+   if(cached.length){
+    all=cached;catalogReady=true;render(all);
+    if(notice){notice.hidden=false;notice.firstChild.textContent='Mostrando la última lista guardada mientras se actualiza. ';if(button){button.hidden=false;button.onclick=()=>load()}}
+    return true;
+   }
+  }
+ }catch{}
+ if(cat||activeGenre||activeProvince||!window.UADAVPopularArtists)return false;
+ const featured=UADAVPopularArtists.merge([]).filter(a=>a.editorial_seed===true);
+ if(!featured.length)return false;
+ render(featured);
+ $('sectionTitle').textContent='Artistas para descubrir';
+ $('count').textContent='';
+ if(notice){notice.hidden=false;notice.firstChild.textContent='Mostrando artistas destacados mientras se carga el directorio. ';if(button)button.hidden=true}
+ return true;
+}
+function load(){if(catalogPromise)return catalogPromise;if(!$('q').value.trim()&&!visibleArtists.length&&!showDirectoryImmediately())directoryState('Cargando artistas…',true);catalogPromise=(async()=>{let rows;const snapshotKey='uadav_artist_directory_snapshot_v1:'+ (typeof API==='string'?API:'');const optionsPromise=api('landing_config').catch(()=>({}));try{
   if(typeof location!=='undefined'&&location.hostname==='integration-staging-preserve.uadav-stream-staging.pages.dev'){
    try{
     const response=await fetch('/directorio/artistas',{cache:'no-store',signal:AbortSignal.timeout(10000)});
@@ -138,7 +165,7 @@ function load(){if(catalogPromise)return catalogPromise;if(!$('q').value.trim())
   notice.querySelector('button').onclick=()=>load();
   return;
  }
- if(!$('q').value.trim()){directoryState('No pudimos cargar los artistas. Volvé a intentar en un momento.');const retry=document.createElement('button');retry.type='button';retry.id='retryArtists';retry.className='chip';retry.textContent='Reintentar carga';retry.onclick=()=>load();$('grid').append(retry)}return}let options={};try{options=await api('landing_config')}catch{}const catalog=window.UADAVPopularArtists?UADAVPopularArtists.merge(rows,options?.data||options):rows,positions=new Map(catalog.map((a,i)=>[UADAVArtistDiscovery.identity(a),i]));all=UADAVArtistDiscovery.merge(catalog).sort((a,b)=>(positions.get(UADAVArtistDiscovery.identity(a))??Number.MAX_SAFE_INTEGER)-(positions.get(UADAVArtistDiscovery.identity(b))??Number.MAX_SAFE_INTEGER));catalogReady=true;
+ if(!$('q').value.trim()){directoryState('No pudimos cargar los artistas. Volvé a intentar en un momento.');const retry=document.createElement('button');retry.type='button';retry.id='retryArtists';retry.className='chip';retry.textContent='Reintentar carga';retry.onclick=()=>load();$('grid').append(retry)}return}const options=await optionsPromise;const catalog=window.UADAVPopularArtists?UADAVPopularArtists.merge(rows,options?.data||options):rows,positions=new Map(catalog.map((a,i)=>[UADAVArtistDiscovery.identity(a),i]));all=UADAVArtistDiscovery.merge(catalog).sort((a,b)=>(positions.get(UADAVArtistDiscovery.identity(a))??Number.MAX_SAFE_INTEGER)-(positions.get(UADAVArtistDiscovery.identity(b))??Number.MAX_SAFE_INTEGER));catalogReady=true;
  const notice=$('catalogNotice');if(notice)notice.hidden=true;
  try{sessionStorage.setItem(snapshotKey,JSON.stringify({time:Date.now(),artists:all}))}catch{}
  if(!$('q').value.trim())render(all.filter(categoryMatches))})().finally(()=>{catalogPromise=null});return catalogPromise}
