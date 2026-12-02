@@ -22,7 +22,14 @@ async function run(){
     return route.abort();
    });
    await page.goto(ORIGIN+'/en-vivo.html',{waitUntil:'domcontentloaded'});
-   await page.locator('#liveRadios .card').first().waitFor({state:'visible'});
+   // Layout fixture: API loading/visibility is tested separately by live-modules-loading.test.cjs.
+   await page.evaluate(()=>{
+     const section=document.getElementById('radios');
+     section.hidden=false;section.style.display='';
+     document.getElementById('liveRadios').innerHTML='<button class="card" type="button">Radio de prueba</button>';
+     document.getElementById('transmisiones').hidden=false;
+     document.getElementById('transmisiones').style.display='';
+   });
    await page.locator('.live-formats a[href="#radios"]').click();
    await page.waitForFunction(()=>location.hash==='#radios');
    const dims=await page.evaluate(()=>{
