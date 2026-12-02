@@ -1,0 +1,23 @@
+name: Regional editorial discovery seeds
+on:
+  pull_request:
+    paths:
+      - 'uadav-popular-artists.js'
+      - 'uadav-artist-discovery-v133.js'
+      - 'uadav-artist-regions.js'
+      - 'docs/popular-music-seed.md'
+      - 'tests/regional-editorial-artists.test.cjs'
+      - '.github/workflows/regional-editorial-artists.yml'
+permissions:
+  contents: read
+jobs:
+  regional-catalog:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Verify sourcing, regional filters, Admin controls and catalog priority
+        run: node --test tests/regional-editorial-artists.test.cjs tests/artist-province-filter.test.cjs
