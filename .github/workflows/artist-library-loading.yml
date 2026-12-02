@@ -1,0 +1,22 @@
+name: Artist library loading UX
+on:
+  pull_request:
+    paths:
+      - 'uadav-artist-library-v136.js'
+      - 'tests/artist-library-loading.test.cjs'
+      - '.github/workflows/artist-library-loading.yml'
+permissions:
+  contents: read
+jobs:
+  test-artist-loading:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Check artist library syntax
+        run: node --check uadav-artist-library-v136.js
+      - name: Validate loading and retry states
+        run: node --test tests/artist-library-loading.test.cjs
