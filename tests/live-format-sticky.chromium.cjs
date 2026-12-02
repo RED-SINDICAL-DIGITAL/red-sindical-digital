@@ -18,6 +18,8 @@ async function run(){
      const result=path.endsWith('/config')?{modules:{radio:true,iptv:true}}:path.includes('radios')?[{nombre:'Radio QA',id:'test',stream_url:'https://station.example.org/live'}]:path.includes('senales_oficiales')?[{title:'Canal QA',url:'https://www.youtube.com/watch?v=abcdefghijk',activa:true}]:[];
      return route.fulfill({status:200,contentType:'application/json',body:JSON.stringify(result)});
     }
+    // The live page auto-embeds itself into the app shell; isolate this view's layout.
+    if(new URL(url).pathname==='/uadav-app-bridge-v104.js')return route.abort();
     if(url.startsWith(ORIGIN))return route.continue();
     return route.abort();
    });
