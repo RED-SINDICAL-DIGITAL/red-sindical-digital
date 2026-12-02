@@ -1,0 +1,37 @@
+name: Explore readable titles
+on:
+  pull_request:
+    paths:
+      - 'index-v117.html'
+      - 'uadav-explore-readable-titles.css'
+      - 'tests/explore-readable-titles.test.cjs'
+      - 'tests/explore-readable-titles.chromium.cjs'
+      - '.github/workflows/explore-readable-titles.yml'
+permissions:
+  contents: read
+jobs:
+  readable-card-guard:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Verify Home card readability and actions
+        run: node --test tests/explore-readable-titles.test.cjs
+
+  browser-card-layout:
+    runs-on: ubuntu-latest
+    container:
+      image: mcr.microsoft.com/playwright:v1.56.1-noble
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install Chromium driver
+        run: npm install --no-save --no-package-lock playwright@1.56.1
+      - name: Validate two-line card labels and favorite buttons
+        run: node tests/explore-readable-titles.chromium.cjs
