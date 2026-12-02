@@ -7,19 +7,24 @@ on:
       - 'uadav-artist-library-v136.js'
       - 'artista.html'
       - 'tests/artist-library-loading.test.cjs'
+      - 'scripts/qa-artist-library-loading.mjs'
       - '.github/workflows/artist-library-loading.yml'
   pull_request:
     paths:
       - 'uadav-artist-library-v136.js'
       - 'artista.html'
       - 'tests/artist-library-loading.test.cjs'
+      - 'scripts/qa-artist-library-loading.mjs'
       - '.github/workflows/artist-library-loading.yml'
 permissions:
   contents: read
 jobs:
   test-artist-loading:
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
+    runs-on: ubuntu-24.04
+    container:
+      image: mcr.microsoft.com/playwright:v1.58.2-noble
+      options: --ipc=host
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -29,3 +34,17 @@ jobs:
         run: node --check uadav-artist-library-v136.js
       - name: Validate loading and retry states
         run: node --test tests/artist-library-loading.test.cjs
+      - name: Browser runtime
+        run: npm install --no-save --no-package-lock playwright@1.58.2
+      - name: Verify skeleton, retry and recovery in mobile and desktop
+        run: |
+          python3 -m http.server 8765 --bind 127.0.0.1 >/tmp/artist-library-qa.log 2>&1 &
+          node scripts/qa-artist-library-loading.mjs
+      - name: Upload QA screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: artist-library-loading-browser
+          path: artifacts/artist-library-loading/*.png
+          if-no-files-found: ignore
+          retention-days: 7
