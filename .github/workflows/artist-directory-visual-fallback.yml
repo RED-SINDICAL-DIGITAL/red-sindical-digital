@@ -1,0 +1,32 @@
+name: Artist directory visual fallback
+on:
+  pull_request:
+    paths:
+      - 'artistas.html'
+      - 'tests/artist-directory-visual-fallback.test.cjs'
+      - 'tests/artist-directory-visual-fallback.chromium.cjs'
+      - '.github/workflows/artist-directory-visual-fallback.yml'
+permissions:
+  contents: read
+jobs:
+  contracts:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test tests/artist-directory-visual-fallback.test.cjs
+  browser:
+    runs-on: ubuntu-latest
+    container:
+      image: mcr.microsoft.com/playwright:v1.56.1-noble
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-save --no-package-lock playwright@1.56.1
+      - run: node tests/artist-directory-visual-fallback.chromium.cjs
