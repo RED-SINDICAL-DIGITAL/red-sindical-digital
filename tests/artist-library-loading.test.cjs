@@ -36,3 +36,10 @@ test('errors preserve retry and show no stale loading placeholders',()=>{
  assert.match(el.innerHTML,/Reintentar/);
  assert.doesNotMatch(el.innerHTML,/youtube-loading-grid/);
 });
+
+test('artist landing shows placeholders only for enabled discovered video channels',()=>{
+ const html=fs.readFileSync('artista.html','utf8');
+ assert.match(html,/a\.discovered&&a\.youtube_auto_content!==false&&display\.videos&&channelReference\(a\)/);
+ assert.match(html,/artist-lookup-skeleton/);
+ assert.match(source,/initialLoading\.style\.display=state\.loading&&!state\.hasItems\?'grid':'none'/);
+});
