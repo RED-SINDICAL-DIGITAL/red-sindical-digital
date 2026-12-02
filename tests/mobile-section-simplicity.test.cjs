@@ -8,7 +8,12 @@ test('all four screens have narrow, page-scoped CSS and preserve responsive cont
   assert.match(src[file],/id="mobile-simple-(explore|profile|events|work)-2026"/);
   assert.match(src[file],/@media\s*\(max-width:700px\)/);
   assert.match(src[file],/min-height:44px/);
-  assert.match(src[file],/<\/style><\/head>/);
+  if(file==='index-v117.html') {
+   assert.match(src[file],/<link rel="stylesheet" href="\/uadav-explore-readable-titles\.css\?v=20261202-1"><\/head>/);
+   const extra=fs.readFileSync('uadav-explore-readable-titles.css','utf8');
+   assert.match(extra,/body\[data-page="index-v117"\]/);
+   assert.doesNotMatch(extra,/display\s*:\s*none/);
+  } else assert.match(src[file],/<\/style><\/head>/);
  }
 });
 test('work opens with actionable routes and no standalone Press Kit product',()=>{
