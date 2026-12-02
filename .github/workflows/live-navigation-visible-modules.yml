@@ -1,0 +1,38 @@
+name: En vivo navigation and module visibility
+on:
+  pull_request:
+    paths:
+      - 'en-vivo.html'
+      - 'tests/live-navigation-visible-modules.test.cjs'
+      - 'tests/live-format-sticky.chromium.cjs'
+      - '.github/workflows/live-navigation-visible-modules.yml'
+permissions:
+  contents: read
+jobs:
+  live-navigation:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Verify visible format navigation and reversible module toggle
+        run: node --test tests/live-navigation-visible-modules.test.cjs
+      - name: Preserve previous live loading and Admin visibility rules
+        run: node --test tests/live-modules-loading.test.cjs tests/admin-live-visibility.test.cjs
+
+  format-navigation-chromium:
+    runs-on: ubuntu-latest
+    container:
+      image: mcr.microsoft.com/playwright:v1.56.1-noble
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install matching Chromium client
+        run: npm install --no-save --no-package-lock playwright@1.56.1
+      - name: Verify format tabs remain visible at 320, 393, 768 and 1365 px
+        run: node tests/live-format-sticky.chromium.cjs
