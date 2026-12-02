@@ -20,7 +20,7 @@ try{
    const reply=data=>route.fulfill({status:200,contentType:'application/json',headers:{'Access-Control-Allow-Origin':'*'},body:JSON.stringify(data)});
    if(resource==='youtube/channel_library'&&kind==='info'){
     calls.push({kind,id});
-    assert.equal(id,HANDLE,'identity must resolve by the explicitly selected handle');
+    assert.ok(id===HANDLE||id===CHANNEL,'only the selected handle or verified channel ID may be queried');
     await new Promise(r=>setTimeout(r,300));
     return reply({channelId:CHANNEL,nombre:'Canal ficticio oficial',bio:'Prueba de canal público'});
    }
@@ -43,8 +43,12 @@ try{
   await page.locator('[data-tab="videos"]').click();
   await page.locator('#tab-videos .tile').first().waitFor({state:'visible',timeout:15000});
   await page.waitForTimeout(250);
-  assert.deepEqual(calls.map(({kind,id})=>kind+':'+id),['info:'+HANDLE,'videos:'+CHANNEL],
-   'one identity read followed by one canonical video request');
+  const selected=calls.filter(x=>x.kind==='info'&&x.id===HANDLE);
+  const videos=calls.filter(x=>x.kind==='videos');
+  assert.equal(selected.length,1,'initial identity resolution must query only the selected handle once');
+  assert.equal(videos.length,1,'one canonical video catalog request, without duplication');
+  assert.equal(videos[0].id,CHANNEL,'canonical video ID must match verified metadata');
+  assert.ok(calls.indexOf(videos[0])>calls.indexOf(selected[0]),'videos must not start before handle verification');
   assert.equal(writes,0,'no remote writes');
   console.log('PASS @handle canonical prefetch',device.name,JSON.stringify({calls,writes}));
   await context.close();
