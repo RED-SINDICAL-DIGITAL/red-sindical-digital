@@ -31,9 +31,9 @@ async function run(){
    assert.equal(await photo.count(),1);
    await photo.locator('img').waitFor({state:'hidden',timeout:6000});
    assert.equal(await photo.locator('.artist-directory-initials').innerText(),'AC');
+   const svg=await photo.locator('.artist-directory-avatar').evaluate(el=>({width:el.getBoundingClientRect().width,height:el.getBoundingClientRect().height}));
    await page.locator('#q').fill('Los Ejemplos');
    await page.waitForFunction(()=>document.querySelector('#grid')?.textContent.includes('Los Ejemplos - Topic'));
-   const svg=await photo.locator('.artist-directory-avatar').evaluate(el=>({width:el.getBoundingClientRect().width,height:el.getBoundingClientRect().height}));
    assert.ok(svg.width>=60&&svg.height>=60);
    console.log('PASS DIRECTORY Fallback '+width);
    await page.close();
