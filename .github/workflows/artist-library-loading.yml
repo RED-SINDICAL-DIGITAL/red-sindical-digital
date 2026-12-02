@@ -8,6 +8,7 @@ on:
       - 'artista.html'
       - 'tests/artist-library-loading.test.cjs'
       - 'scripts/qa-artist-library-loading.mjs'
+      - 'scripts/qa-artist-channel-parallel.mjs'
       - '.github/workflows/artist-library-loading.yml'
   pull_request:
     paths:
@@ -15,6 +16,7 @@ on:
       - 'artista.html'
       - 'tests/artist-library-loading.test.cjs'
       - 'scripts/qa-artist-library-loading.mjs'
+      - 'scripts/qa-artist-channel-parallel.mjs'
       - '.github/workflows/artist-library-loading.yml'
 permissions:
   contents: read
@@ -40,6 +42,10 @@ jobs:
         run: |
           python3 -m http.server 8765 --bind 127.0.0.1 >/tmp/artist-library-qa.log 2>&1 &
           node scripts/qa-artist-library-loading.mjs
+      - name: Verify video request overlaps channel metadata without duplication
+        run: |
+          python3 -m http.server 8765 --bind 127.0.0.1 >/tmp/artist-library-qa-parallel.log 2>&1 &
+          node scripts/qa-artist-channel-parallel.mjs
       - name: Upload QA screenshots
         if: always()
         uses: actions/upload-artifact@v4
