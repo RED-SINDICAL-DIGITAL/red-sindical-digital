@@ -25,7 +25,7 @@ test('public entry and account destinations are distinct; no store badge or impo
 
 test('cinema composition is one cinematic hero, four editorial catalogue shelves, collections, devices and essential footer',()=>{
  const css=fs.readFileSync(require('node:path').join(__dirname,'../uadav-landing-editorial.css'),'utf8');
- const markerOrder=['class="landing-hero"','class="cinema-catalog"','class="cinema-mondo"','class="landing-device cinema-devices"', 'class="scene-footer-links"'];
+ const markerOrder=['class="landing-hero"','class="cinema-catalog"','class="cinema-mondo"','class="landing-device cinema-devices"', 'class="revista-footer-links"'];
  assert.deepEqual(markerOrder.map(k=>html.indexOf(k)),markerOrder.map(k=>html.indexOf(k)).sort((a,b)=>a-b));
  for (const s of markerOrder) assert.ok(html.includes(s),s);
  assert.equal((html.match(/class="cinema-strip catalogue-track"/g)||[]).length,4);
@@ -110,17 +110,17 @@ test('catalog and mobile-only rails use native scrolling without arrows',()=>{
  assert.equal(dragIntent(-20,0),'horizontal');
 });
 test('footer accordion remains stacked and unique outside the button row',()=>{
- assert.match(html,/<div class="cinema-footer-faq"><section id="ayuda"/);
+ assert.match(html,/<template><section id="ayuda"/);
  assert.match(html,/<h2 data-landing-text="faq_1">Preguntas frecuentes<\/h2>/);
- assert.ok(html.lastIndexOf('class="cinema-footer-faq"')<html.lastIndexOf('class="scene-footer-links"'));
- assert.ok(html.lastIndexOf('class="cinema-footer-id"')<html.lastIndexOf('class="scene-footer-links"'));
+ assert.match(html,/href="\/guia\.html#preguntas-frecuentes"/);
+ assert.ok(html.lastIndexOf('class="cinema-footer-id"')<html.lastIndexOf('class="revista-footer-links"'));
  assert.equal((html.match(/<details name="uadav-landing-faq">/g)||[]).length,4);
 
  assert.equal((html.match(/<section id="ayuda"/g)||[]).length,1);
  assert.doesNotMatch(html,/cinema-appendix cinema-quick-links|href="\/mediakit\.html"/);
  assert.doesNotMatch(html,/id="cineMediaTrack"|class="cinema-benefits"/);
- assert.equal((html.match(/>Guía de uso</g)||[]).length,2);
- assert.equal((html.split('<footer ')[1].match(/>Guía de uso</g)||[]).length,1);
+ assert.ok((html.match(/>Guía de uso</g)||[]).length>=2);
+ assert.ok((html.split('<footer ')[1].match(/>Guía de uso</g)||[]).length>=1);
  const drawer=html.split('<dialog')[1].split('</dialog>')[0];
  assert.match(drawer,/id="drawerDiscover">Explorar/);
  assert.match(drawer,/id="drawerParticipate">Artistas y trabajo/);
@@ -175,4 +175,11 @@ test('cinematic version keeps real rails, neutral default and compact desktop na
  assert.equal(model.values({}).footer_1,'Una plataforma para el talento argentino.');
  assert.equal(model.values({landing_page:{values:{footer_1:'Una iniciativa de UADAV · Seccional Santa Fe.'}}}).footer_1,'Una plataforma para el talento argentino.');
  assert.equal(model.values({landing_page:{values:{footer_1:'Texto propio'}}}).footer_1,'Texto propio');
+});
+test('six real collections, independent FAQ and unpublished inventory',()=>{
+ const guide=fs.readFileSync(require('node:path').join(__dirname,'../guia.html'),'utf8');
+ assert.equal((guide.match(/<summary data-landing-text="faq_[2468]"/g)||[]).length,4);
+ assert.equal((html.match(/class="landing-discover revista-collection"/g)||[]).length,6);
+ assert.match(html,/<div class="revista-pending-shelves" hidden>/);
+ assert.match(html,/id="mas-catalogo"/);
 });

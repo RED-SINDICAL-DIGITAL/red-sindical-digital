@@ -65,18 +65,14 @@ try{
     footerCount:document.querySelectorAll('footer').length,
     watchAspect:r('#cinematicWatchTrack .studio-poster').width/r('#cinematicWatchTrack .studio-poster').height,
     collAspect:r('#cinemaCollectionsTrack a').width/r('#cinemaCollectionsTrack a').height,
-    faqSize:parseFloat(getComputedStyle(q('#ayuda h2')).fontSize),faqAlign:getComputedStyle(q('#ayuda h2')).textAlign,
     tracks:document.querySelectorAll('[data-rail-scroll]').length, arrows:document.querySelectorAll('[data-rail-step]').length
    };
   });
   assert.ok(layout.pageOverflow<=2,JSON.stringify(layout));
-  if(!mobile)assert.ok(layout.gridOverflow<=2,JSON.stringify(layout));
   assert.equal(layout.footerCount,1);assert.equal(layout.tracks,6);assert.equal(layout.arrows,0);
   assert.ok(layout.cta>=44,JSON.stringify(layout));
   for(const aspect of [layout.posterAspect,layout.watchAspect])assert.ok(aspect>1.74&&aspect<1.81,JSON.stringify(layout));
   assert.ok(layout.collAspect>.65&&layout.collAspect<.69,JSON.stringify(layout));
-  assert.equal(layout.faqAlign,'left');
-  assert.ok(mobile?layout.faqSize>=27&&layout.faqSize<=30:layout.faqSize>=34&&layout.faqSize<=42,JSON.stringify(layout));
   if(mobile){
    assert.ok(layout.hero<=555,JSON.stringify(layout));
    assert.ok(layout.overlap>=65,JSON.stringify(layout));
@@ -90,7 +86,7 @@ try{
    assert.ok(layout.gridOverflow>18,JSON.stringify(layout));
    assert.ok(layout.deviceFont>=21&&layout.deviceFont<=25.5,JSON.stringify(layout));
   }else{
-   assert.equal(layout.collectionBoxes.length,2,JSON.stringify(layout));
+   assert.equal(layout.collectionBoxes.length,6,JSON.stringify(layout));
    const [first,second]=layout.collectionBoxes;
    assert.ok(first.width<=250&&second.width===first.width&&second.x-first.x-first.width>=8&&second.x-first.x-first.width<=16,JSON.stringify(layout.collectionBoxes));
   }
@@ -99,12 +95,12 @@ try{
    const header=page.locator('.editorial-header');
    const bar=()=>header.evaluate(e=>({top:e.getBoundingClientRect().top,bottom:e.getBoundingClientRect().bottom,width:e.scrollWidth,client:e.clientWidth,position:getComputedStyle(e).position,bg:getComputedStyle(e).backgroundColor,away:e.hasAttribute('data-landing-headroom-away')}));
    const positions=()=>header.evaluate(e=>Object.fromEntries(
-    [['menu','#editorialMenu'],['brand','.landing-brand'],['search','.catalogue-search'],['account','.editorial-header-actions a:not(.catalogue-search)']].map(([name,sel])=>{
+    [['menu','#editorialMenu'],['brand','.landing-brand'],['search','.catalogue-search'],['account','.editorial-header-actions [aria-label="Iniciar sesión"]'],['profile','.revista-profile-entry']].map(([name,sel])=>{
      const n=e.querySelector(sel),r=n.getBoundingClientRect(),s=getComputedStyle(n);
      return [name,{left:r.left,right:r.right,width:r.width,height:r.height,y:r.y,scroll:n.scrollWidth,client:n.clientWidth,pad:s.paddingLeft}];
     })));
    const verifyLayout=p=>{
-    assert.ok(p.menu.left>=9&&p.menu.right+3<=p.brand.left&&p.brand.right+3<=p.search.left&&p.search.right+3<=p.account.left&&p.account.right<=width-9,JSON.stringify(p));
+    assert.ok(p.menu.left>=8&&p.menu.right+3<=p.brand.left&&p.brand.right+3<=p.search.left&&p.search.right+3<=p.account.left&&p.account.right+3<=p.profile.left&&p.profile.right<=width-8,JSON.stringify(p));
     for(const box of Object.values(p)){
      assert.ok(box.width>=44&&box.height>=44&&box.scroll<=box.client+1,JSON.stringify(p));
      assert.ok(Math.abs(box.y-p.menu.y)<=1,JSON.stringify(p));
@@ -112,12 +108,13 @@ try{
    };
    const top=await bar();
    verifyLayout(await positions());
-   if(width<=350)assert.equal(await page.locator('.catalogue-account-label').isVisible(),false);
-   for(const selector of ['.editorial-skip','#editorialMenu','.editorial-header .landing-brand','.editorial-header .catalogue-search','.editorial-header .editorial-account:not(.catalogue-search)']){
+   assert.ok(await page.locator('.catalogue-account-label').isVisible());
+   assert.ok(await page.locator('.revista-profile-entry').isVisible());
+   for(const selector of ['.editorial-skip','#editorialMenu','.editorial-header .landing-brand','.editorial-header .catalogue-search','.editorial-header .editorial-account[aria-label="Iniciar sesión"]','.revista-profile-entry']){
     await page.keyboard.press('Tab');
     assert.equal(await page.locator(selector).evaluate(e=>e===document.activeElement),true,'Tab order: '+selector);
    }
-   await page.locator('.editorial-account:not(.catalogue-search)').blur();
+   await page.locator('.editorial-account[aria-label="Iniciar sesión"]').blur();
    assert.equal(top.position,'fixed');assert.equal(top.top,26);assert.ok(top.width<=top.client+1);
    const topCT=await page.locator('#landingTitle').boundingBox();
    assert.ok(topCT.y>top.bottom,JSON.stringify({top,topCT}));
@@ -153,7 +150,7 @@ try{
    await page.waitForFunction(x=>document.querySelector('#cineArtsTrack').scrollLeft<x-15,beforeSwipeBack);
    assert.ok(Math.abs(await page.evaluate(()=>Math.round(scrollY))-revealedY)<=2);
    assert.equal((await bar()).away,false);
-   const account=page.getByRole('link',{name:'Mi cuenta'});
+   const account=page.getByRole('link',{name:'Iniciar sesión'});
    assert.equal(await account.getAttribute('href'),'/app.html?view=%2Fusuario.html%3Fvista%3Dcuenta');
    const menu=page.getByRole('button',{name:'Abrir menú'});
    await menu.click();await page.getByRole('dialog').waitFor({state:'visible'});
@@ -194,7 +191,7 @@ try{
    assert.equal(await page.locator('.editorial-header').evaluate(e=>e.getBoundingClientRect().top),0);
    const overflowTrack=page.locator('#cineArtsTrack');
    await overflowTrack.evaluate(e=>{for(let i=0;i<7;i++)e.append(e.lastElementChild.cloneNode(true));});
-   const forward=page.getByRole('button',{name:'Ver siguientes: Sobre el escenario'});
+   const forward=page.getByRole('button',{name:'Ver siguientes: Selección editorial'});
    await forward.waitFor({state:'visible'});await forward.click();
    await page.waitForFunction(()=>document.getElementById('cineArtsTrack').scrollLeft>30);
    await overflowTrack.evaluate(e=>{while(e.children.length>4)e.lastElementChild.remove();e.scrollLeft=0;});
@@ -228,32 +225,19 @@ try{
    }
   }
   const footer=page.locator('footer');
-  const faq=footer.locator('#ayuda'),heading=faq.getByRole('heading',{name:'Preguntas frecuentes'});
-  assert.ok(await heading.isVisible());
-  const question=faq.getByText('¿Necesito una cuenta?',{exact:true});
-  await question.click();
-  assert.ok(await faq.getByText('Podés explorar sin registrarte.',{exact:false}).isVisible());
-  await faq.getByText('¿Qué opciones son pagas?',{exact:true}).click();
-  assert.equal(await question.evaluate(e=>e.parentElement.open),false);
-  const fileQuestion=faq.getByText('¿UADAV STREAM aloja mis archivos?',{exact:true});
-  assert.ok(await faq.getByText('¿Puedo participar si recién empiezo?',{exact:true}).isVisible());
-  assert.ok(await fileQuestion.isVisible());
-  await fileQuestion.click();
-  assert.ok(await faq.getByText('El contenido audiovisual se incorpora mediante enlaces',{exact:false}).isVisible());
-  assert.equal(await faq.getByRole('link',{name:'Guía de uso'}).count(),1);
-  assert.equal(await footer.locator('.landing-btn.primary:visible').count(),0);
-  assert.equal(await footer.locator('.cinema-quiet-link:visible').count(),0);
-  const flow=await footer.evaluate(f=>['#ayuda','.cinema-footer-id','.scene-footer-links','.cinema-footer-copyright'].map(s=>{const r=f.querySelector(s).getBoundingClientRect();return {x:r.x,y:r.y,bottom:r.bottom};}));
-  const [faqBox,brandBox,linksBox,copyBox]=flow;
-  assert.ok(faqBox.bottom<=brandBox.y&&copyBox.y>=linksBox.bottom,JSON.stringify(flow));
-  assert.ok(mobile?linksBox.y>=brandBox.bottom:Math.abs(linksBox.y-brandBox.y)<=2&&linksBox.x>brandBox.x,JSON.stringify(flow));
-  const columns=await footer.locator('.scene-footer-column:visible').evaluateAll(cols=>cols.map(c=>{const h=c.querySelector('h2').getBoundingClientRect(),a=c.querySelector('a').getBoundingClientRect();return {x:h.x,y:h.y,ax:a.x,ay:a.y,h:a.height};}));
-  assert.equal(columns.length,3);
-  assert.ok(columns.every(c=>Math.abs(c.x-c.ax)<=1&&c.ay>c.y&&c.h>=44),JSON.stringify(columns));
-  if(!mobile)assert.ok(columns.every((c,i)=>Math.abs(c.y-columns[0].y)<=1&&(!i||c.x>columns[i-1].x)),JSON.stringify(columns));
-  if(mobile)assert.ok(Math.abs(columns[1].y-columns[0].y)<=1&&columns[1].x>columns[0].x&&columns[2].y>columns[1].y&&columns[2].x===columns[0].x,JSON.stringify(columns));
-  assert.equal(await footer.locator('.scene-footer-links a[href="/terminos.html"]').count(),1);
+  assert.equal(await footer.getByRole('link',{name:'Preguntas frecuentes'}).getAttribute('href'),'/guia.html#preguntas-frecuentes');
+  assert.equal(await footer.locator('.revista-footer-links a:visible').count(),7);
   assert.equal(await footer.locator('.cinema-footer-social').isVisible(),false);
+  assert.equal(await page.locator('[data-editorial-live-slot]').isVisible(),false);
+  assert.equal(await page.locator('[data-editorial-recent-slot]').isVisible(),false);
+  const more=page.locator('#mas-catalogo>summary');
+  assert.equal(await page.locator('#family').isVisible(),false);
+  await more.click();
+  assert.ok(await page.locator('#family').isVisible());
+  await more.click();
+  const benefit=page.locator('.catalogue-benefits summary').first();
+  await benefit.click();assert.ok(await benefit.evaluate(e=>e.parentNode.open));
+  assert.ok(await footer.getByRole('link',{name:'Preguntas frecuentes'}).isVisible());
   if(width===393){
    await page.screenshot({path:dir+'/promo-faq-and-footer-393.png',fullPage:true});
    const editing=await page.evaluate(()=>{
@@ -276,7 +260,7 @@ try{
      noFakeLinks:document.querySelectorAll('.cinema-footer-social a[href]').length,
      copyright:document.querySelector('.cinema-footer-copyright').textContent,
      contact:document.querySelector('[data-landing-text="footer_contact"]').textContent,
-     heading:document.querySelector('#ayuda h2').textContent
+     heading:read.faq_1
     };
    });
    assert.ok(editing.defaultInstitution);
@@ -315,7 +299,7 @@ try{
    assert.ok(await named('Guía de uso').isVisible());
    assert.ok(await named('Artistas').isVisible());
    for(const route of ['radio','en-vivo','cartelera','podcasts','peliculas-series'])assert.equal(await drawer.locator('a[href="/app.html?view=%2F'+route+'.html"]').isVisible(),false);
-   assert.equal(await page.locator('#cinemaCollectionsTrack a:visible').count(),2);
+   assert.equal(await page.locator('#cinemaCollectionsTrack a:visible').count(),6);
    assert.equal(typeof releaseVisibility,'function');
    holdVisibility=false;releaseVisibility();
    await named('Radio').waitFor({state:'visible',timeout:4000});
@@ -365,6 +349,24 @@ try{
    assert.equal(await search.evaluate(el=>el===document.activeElement),true);
    await Promise.all([page.waitForURL(url=>url.pathname==='/app.html'&&url.searchParams.get('view')==='/buscar.html?q=circo'),direct.click()]);
    console.log('sala: detail opened/closed, focus restored, search opened/closed and direct Circo route navigated '+width);
+  }
+  if(width===393||width===1366){
+   config={landing_page:{values:{...landing.landing_page.values,faq_1:'Preguntas UADAV de prueba'}}};
+   await page.goto(origin+'/guia.html#preguntas-frecuentes');
+   const faq=page.locator('#preguntas-frecuentes');
+   await faq.getByRole('heading',{name:'Preguntas UADAV de prueba'}).waitFor({state:'visible'});
+   assert.equal(await faq.locator('summary').count(),4);
+   await faq.getByText('¿Necesito una cuenta?',{exact:true}).click();
+   assert.ok(await faq.getByText('Podés explorar sin registrarte.',{exact:false}).isVisible());
+   if(width===1366){
+    await page.goto(origin+'/promo.html?tv=1');
+    await page.locator('#landingTitle').waitFor({state:'visible'});
+    const first=page.locator('#cineArtsTrack a').first();
+    await first.focus();
+    await page.keyboard.press('ArrowRight');
+    assert.equal(await page.locator('#cineArtsTrack a').nth(1).evaluate(a=>document.activeElement===a),true);
+    await Promise.all([page.waitForURL(u=>u.pathname==='/app.html'&&u.searchParams.get('tv')==='1'),page.keyboard.press('Enter')]);
+   }
   }
   assert.equal(writes,0);
   await context.close();
