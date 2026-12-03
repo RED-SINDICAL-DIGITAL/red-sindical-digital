@@ -1,0 +1,19 @@
+name: Publication forms simplicity
+on:
+  pull_request:
+    paths:
+      - publicar-evento.html
+      - bolsa-trabajo.html
+      - tests/publication-forms-simplicity.test.cjs
+      - .github/workflows/publication-forms-simplicity.yml
+permissions:
+  contents: read
+jobs:
+  publication-forms:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test tests/publication-forms-simplicity.test.cjs
