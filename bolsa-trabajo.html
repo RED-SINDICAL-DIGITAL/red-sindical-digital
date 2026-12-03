@@ -147,7 +147,7 @@ async function fetchJobs(pref,version){try{
 }catch(err){
   if(version!==jobsVersion)return;
   if(Array.isArray(window.__jobs)){
-    jobsRefreshFailed=true;
+    jobsPreview=true;jobsRefreshFailed=true;
     renderJobs();
     return false;
   }
