@@ -15,8 +15,11 @@ test('desktop and mobile reuse the same navigation routes and accessible SVG ico
  for(const route of ['/index-v117.html','en-vivo.html','cartelera.html','bolsa-trabajo.html']){
   assert.ok(desktop.includes(route),route);assert.ok(mobile.includes(route),route);
  }
- assert.equal((desktop.match(/<svg /g)||[]).length,4);
- assert.equal((mobile.match(/<svg /g)||[]).length,5);
+ for(const [markup,routes] of [[desktop,['/index-v117.html','/artistas.html','/en-vivo.html','/cartelera.html','/bolsa-trabajo.html']],[mobile,['/index-v117.html','/en-vivo.html','/cartelera.html','/bolsa-trabajo.html','/usuario.html']]]){
+  const buttons=[...markup.matchAll(/<button\b([^>]*)>([\s\S]*?)<\/button>/g)];
+  assert.deepEqual(buttons.map(x=>x[1].match(/data-route="([^"]+)"/)?.[1]),routes);
+  for(const button of buttons)assert.match(button[2],/<svg\b[^>]*\baria-hidden="true"/);
+ }
 });
 test('retired profile override is absent and the maintained native CSS is embedded once',()=>{
  const html=read('usuario.html'),css=read('design/uadav-profile-native-v3.css');
