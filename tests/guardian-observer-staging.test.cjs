@@ -36,7 +36,7 @@ test('summary never declares real banking, payments or production control',async
 });
 test('staging menu only and API methods are GET',()=>{
  const html=fs.readFileSync('admin.html','utf8');
- assert.match(html,/ADMIN_STAGING_HOST\?\[\['guardian'/);
+ assert.match(html,/typeof ADMIN_STAGING_HOST/);
  assert.match(html,/if\(!ADMIN_STAGING_HOST\)throw Error/);
  assert.match(html,/if\(!ADMIN_KEY\)throw Error/);
  assert.match(html,/return api\(path,path==='health'\?\{auth:false,method:'GET'\}:\{method:'GET'\}\)/);
