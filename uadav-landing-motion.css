@@ -12,6 +12,14 @@ body[data-page=promo] .landing-motion-control{
  position:absolute;z-index:4;right:16px;top:92px;min-height:44px;
  border:1px solid #a1c6df75;border-radius:22px;padding:8px 14px;background:#08121ed9;
  color:#f7fbff;font:600 13px system-ui;cursor:pointer;
+ opacity:0;pointer-events:none;
+}
+body[data-page=promo] .landing-motion-control:focus,
+body[data-page=promo] .landing-hero[data-motion-control-open] .landing-motion-control{
+ opacity:1;pointer-events:auto;
+}
+@media(hover:hover) and (pointer:fine){
+ body[data-page=promo] .landing-hero:hover .landing-motion-control{opacity:1;pointer-events:auto}
 }
 body[data-page=promo] .landing-motion-control:focus-visible{outline:2px solid #92ddff;outline-offset:3px}
 body[data-page=promo] .landing-hero-video[hidden],
@@ -19,3 +27,5 @@ body[data-page=promo] .landing-motion-control[hidden]{display:none!important}
 @media(max-width:650px){
  body[data-page=promo] .landing-motion-control{top:82px;bottom:auto;right:18px}
 }
+/* Keep the existing commercial contact, not the unfinished kit, on this landing. */
+body[data-page=promo] #publicSiteFooter a[href="/mediakit.html"]{display:none}

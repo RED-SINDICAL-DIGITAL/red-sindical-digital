@@ -23,6 +23,16 @@
   }
   function refresh(){const next=safeSource(video.dataset.configuredSource||demo,win.location.origin);if(next!==source){source=next;failed=false;playingTime++;video.hidden=true;video.pause();video.removeAttribute('src');video.load();}sync();}
   button.addEventListener('click',()=>{manual=video.paused;sync();});
+  hero.addEventListener('click',event=>{
+   if(button.hidden||event.target.closest('a,button,input,select,textarea,label,summary,[role="button"],[contenteditable]'))return;
+   hero.toggleAttribute('data-motion-control-open');
+  });
+  doc.addEventListener('click',event=>{
+   if(!hero.contains(event.target))hero.removeAttribute('data-motion-control-open');
+  });
+  hero.addEventListener('keydown',event=>{
+   if(event.key==='Escape')hero.removeAttribute('data-motion-control-open');
+  });
   video.addEventListener('playing',()=>{video.hidden=false;toggleLabel();});
   video.addEventListener('pause',toggleLabel);
   video.addEventListener('error',()=>{if(video.getAttribute('src')){failed=true;sync();}});
