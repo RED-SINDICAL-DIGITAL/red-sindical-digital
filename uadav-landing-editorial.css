@@ -529,8 +529,8 @@ body.cinema-landing[data-page=promo] .cinema-footer{display:block;background:#07
 }
 .cinema-landing .cinema-footer .cinema-faq-list > details:first-child{border-top:0;}
 .cinema-landing .cinema-footer .cinema-faq-list > details > summary{min-height:44px;}
-.cinema-landing .cinema-faq-list summary::after{content:"+";font-size:18px;color:#8fe6fc;}
-.cinema-landing .cinema-faq-list details[open] > summary::after{content:"−";}
+.cinema-landing .cinema-footer .cinema-faq-list details > summary::after{content:"+";font-size:18px;color:#8fe6fc;}
+.cinema-landing .cinema-footer .cinema-faq-list details[open] > summary::after{content:"−";}
 .cinema-landing .cinema-footer .cinema-footer-id{margin-top:6px;}
 .cinema-landing .cinema-footer .cinema-footer-legal{width:100%;margin:0;padding-top:9px;}
 .cinema-landing .cinema-footer-social{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 13px;}
