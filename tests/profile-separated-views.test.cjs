@@ -27,7 +27,7 @@ test('jobs subview opens its own content and provides back navigation',()=>{
  assert.match(html,/href="\/usuario\.html" aria-label="Volver a Mi Perfil"/);
 });
 test('artist subview shows only artist management and retains auth hooks',()=>{
- const a=simulate('?vista=artista');assert.equal(a.body.dataset.profileView,'artista');assert.equal(a.title.textContent,'Mi artista');assert.equal(a.panel.classList.contains('is-collapsed'),false);
+ const a=simulate('?vista=artista');assert.equal(a.body.dataset.profileView,'artista');assert.equal(a.title.textContent,'Mi perfil artístico');assert.equal(a.panel.classList.contains('is-collapsed'),false);
  assert.match(css,/\[data-profile-view="artista"\] \.grid>:not\(#mi-artista\)/);
  assert.match(css,/\[data-profile-view="artista"\] \.profile-settings/);
  for(const id of ['linkedArtists','artistProfile','artistAccessRetry','artistInquiries','artistKit'])assert(html.includes('id="'+id+'"'),id);

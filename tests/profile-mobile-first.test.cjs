@@ -13,10 +13,15 @@ function navigate(search,hash=''){
 }
 test('main profile is compact and exposes common actions without opening security',()=>{
  const x=navigate('');assert.equal(x.body.dataset.profileView,'home');assert.equal(x.settings.open,false);
- for(const label of ['Mis trabajos','Mi artista','Favoritos','Publicar evento','Publicar oferta','Explorar artistas']){
+ for(const label of ['Mis trabajos','Mi perfil artístico','Gestionar mi radio','Favoritos','Publicar evento','Publicar oferta','Explorar artistas']){
    assert(html.includes(label),label);
  }
  assert.match(html,/body\[data-page="usuario"\]\[data-profile-view="home"\] \.profile-settings\{display:none\}/);
+});
+test('the clearer personal artist label still opens the same personal artist subview',()=>{
+ const x=navigate('?vista=artista');assert.equal(x.body.dataset.profileView,'artista');
+ assert.match(x.title,/Mi perfil artístico/);
+ assert.match(html,/href="\/usuario\.html\?vista=artista"/);
 });
 test('account security view uses the same recovery and device controls',()=>{
  const x=navigate('?vista=cuenta');assert.equal(x.body.dataset.profileView,'account');assert.equal(x.settings.open,true);

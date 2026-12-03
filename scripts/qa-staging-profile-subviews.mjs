@@ -17,6 +17,14 @@ try{
    await page.goto(base+'/app.html?view=%2Fusuario.html',{waitUntil:'domcontentloaded'});
    const frame=page.frameLocator('#view');
    await frame.locator('#profileNativeHome').waitFor({state:'visible',timeout:16000});
+   const artisticLink=frame.getByRole('link',{name:/Mi perfil artístico/});
+   await artisticLink.waitFor({state:'visible'});
+   if(await artisticLink.getAttribute('href')!=='/usuario.html?vista=artista')failures.push(viewport.name+': artistic profile destination changed');
+   await frame.getByRole('link',{name:'Gestionar mi radio: abrir Radio Studio',exact:true}).waitFor({state:'visible'});
+   const history=frame.locator('.profile-continue');
+   await history.getByRole('heading',{name:'Tu historial reciente',exact:true}).waitFor({state:'visible'});
+   if(await history.locator('.profile-eyebrow').count())failures.push(viewport.name+': duplicated history heading');
+   console.log('PASS clear profile labels and preserved target links at '+viewport.width);
    const studioShortcut=frame.locator('a.profile-radio-shortcut[href="/radio-studio.html"]');
    await studioShortcut.waitFor({state:'visible',timeout:10000});
    const studioAccessible=await studioShortcut.evaluate(node=>{
