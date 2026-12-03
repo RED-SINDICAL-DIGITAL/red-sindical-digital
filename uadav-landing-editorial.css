@@ -122,3 +122,12 @@ body.cinema-landing[data-page=promo] .landing-actions{justify-content:center;gap
  .cinema-landing .cinema-appendix [data-landing-block]{flex:1 1 42%}
 }
 @media(prefers-reduced-motion:reduce){.cinema-landing *{scroll-behavior:auto!important}.cinema-thumb-art,.cinema-landing .landing-btn{transition:none}}
+
+/* Center every solo hero control; keep decorative motion controls off the poster until requested. */
+body.cinema-landing[data-page=promo] .landing-hero .landing-hero-bottom{justify-content:center;justify-items:center}
+body.cinema-landing[data-page=promo] .landing-hero .landing-footnote{width:100%;max-width:none;text-align:center;margin-inline:auto}
+body.cinema-landing[data-page=promo] .landing-hero:not([data-motion-control-open]) .landing-motion-control:not(:focus){opacity:0;pointer-events:none}
+body.cinema-landing[data-page=promo] .cinema-devices h2{max-width:840px;white-space:pre-line}
+.cinema-landing .cinema-extra .cinema-thumb-art{background-size:400% 400%;background-position:var(--x) var(--y)}
+.cinema-landing .cinema-faq-gate>summary{place-self:center;font-weight:720;padding-inline:8px}
+.cinema-landing .cinema-faq-gate[open]>summary{place-self:start;margin-bottom:6px}

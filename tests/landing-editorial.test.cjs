@@ -29,7 +29,7 @@ test('cinema composition is a fullscreen hero, two horizontal rails, oversized d
  assert.deepEqual(markerOrder.map(k=>html.indexOf(k)),markerOrder.map(k=>html.indexOf(k)).sort((a,b)=>a-b));
  for (const s of markerOrder) assert.ok(html.includes(s),s);
  assert.equal((html.match(/class="cinema-strip"/g)||[]).length,2);
- assert.equal((html.match(/class="cinema-thumb"/g)||[]).length,12);
+ assert.equal((html.match(/class="cinema-thumb"/g)||[]).length,16);
  for (const frame of ['cinema-tv','cinema-laptop','cinema-phone'])assert.ok(html.includes(frame),frame);
  assert.match(html,/src="\/assets\/comercial\/uadav-stream\.webp"/);
  assert.match(html,/data-landing-link="hero_5_url"/);
