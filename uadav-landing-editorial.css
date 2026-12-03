@@ -439,3 +439,21 @@ body.cinema-landing[data-page=promo] .cinema-footer{display:block;background:#07
 @media(max-width:640px) and (prefers-reduced-motion:reduce){
  body.cinema-landing[data-page=promo] .editorial-header[data-landing-headroom]{transition:none;}
 }
+
+/* Mobile: put Menu, the wordmark, and account in the same order as keyboard focus. */
+@media(max-width:640px){
+ body.cinema-landing[data-page=promo] .editorial-header{
+  display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);
+  gap:6px;padding-inline:max(10px,env(safe-area-inset-left)) max(10px,env(safe-area-inset-right));
+ }
+ .cinema-landing .editorial-header-brand,.cinema-landing .editorial-header-actions{display:contents}
+ body.cinema-landing[data-page=promo] #editorialMenu{grid-column:1;grid-row:1;justify-self:start;}
+ .cinema-landing .editorial-header-brand .landing-brand{
+  grid-column:2;grid-row:1;order:0;justify-self:center;min-height:44px;
+  max-width:clamp(109px,34vw,205px);overflow:hidden;
+ }
+ .cinema-landing .editorial-header-brand .cinema-mark-name{overflow:hidden;text-overflow:ellipsis;}
+ .cinema-landing .editorial-header-actions .editorial-account{
+  grid-column:3;grid-row:1;justify-self:end;min-width:44px;
+ }
+}

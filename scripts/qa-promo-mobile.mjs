@@ -67,7 +67,26 @@ try{
   if(mobile){
    const header=page.locator('.editorial-header');
    const bar=()=>header.evaluate(e=>({top:e.getBoundingClientRect().top,bottom:e.getBoundingClientRect().bottom,width:e.scrollWidth,client:e.clientWidth,position:getComputedStyle(e).position,bg:getComputedStyle(e).backgroundColor,away:e.hasAttribute('data-landing-headroom-away')}));
+   const positions=()=>header.evaluate(e=>Object.fromEntries(
+    [['menu','#editorialMenu'],['brand','.landing-brand'],['account','.editorial-account']].map(([name,sel])=>{
+     const n=e.querySelector(sel),r=n.getBoundingClientRect(),s=getComputedStyle(n);
+     return [name,{left:r.left,right:r.right,width:r.width,height:r.height,y:r.y,scroll:n.scrollWidth,client:n.clientWidth,pad:s.paddingLeft}];
+    })));
+   const verifyLayout=p=>{
+    assert.ok(p.menu.left>=0&&p.menu.right+4<=p.brand.left&&p.brand.right+4<=p.account.left&&p.account.right<=width+1,JSON.stringify(p));
+    assert.ok(Math.abs((p.brand.left+p.brand.right)/2-width/2)<=1,JSON.stringify(p));
+    for(const box of Object.values(p)){
+     assert.ok(box.width>=44&&box.height>=44&&box.scroll<=box.client+1,JSON.stringify(p));
+     assert.ok(Math.abs(box.y-p.menu.y)<=1,JSON.stringify(p));
+    }
+   };
    const top=await bar();
+   verifyLayout(await positions());
+   for(const selector of ['.editorial-skip','#editorialMenu','.editorial-header .landing-brand','.editorial-header .editorial-account']){
+    await page.keyboard.press('Tab');
+    assert.equal(await page.locator(selector).evaluate(e=>e===document.activeElement),true,'Tab order: '+selector);
+   }
+   await page.locator('.editorial-account').blur();
    assert.equal(top.position,'fixed');assert.equal(top.top,0);assert.ok(top.width<=top.client+1);
    const topCT=await page.locator('#landingTitle').boundingBox();
    assert.ok(topCT.y>top.bottom,JSON.stringify({top,topCT}));
@@ -91,6 +110,7 @@ try{
    await page.waitForFunction(()=>document.querySelector('.editorial-header').getBoundingClientRect().top===0);
    const revealed=await bar();
    assert.equal(revealed.bg,'rgb(7, 18, 27)');
+   verifyLayout(await positions());
    const beforeSwipeBack=await rail.evaluate(e=>e.scrollLeft);
    const backBox=await rail.boundingBox();
    const backY=Math.round(backBox.y+backBox.height*.62);
@@ -110,11 +130,16 @@ try{
    await page.keyboard.press('Escape');await page.getByRole('dialog').waitFor({state:'hidden'});
    assert.equal(await menu.evaluate(e=>document.activeElement===e),true);
    await page.screenshot({path:dir+'/promo-header-revealed-'+width+'.png'});
-   await page.locator('#landingTitle').evaluate(e=>e.focus());
+   await menu.tap();await page.getByRole('dialog').waitFor({state:'visible'});
+   await page.getByRole('dialog').locator('a[href="#descubri"]').tap();
+   await page.getByRole('dialog').waitFor({state:'hidden'});
+   await page.waitForFunction(()=>location.hash==='#descubri');
+   console.log('mobile header order verified '+JSON.stringify({width,menuBrandAccount:await positions(),keyboard:true,drawerNavigation:true}));
    console.log('headroom '+JSON.stringify({width,top:top.top,hiddenBottom:hidden.bottom,up:revealed.top,railMoved:true,menuEscape:true}));
   }else{
    assert.equal(await page.locator('.editorial-header').getAttribute('data-landing-headroom'),null);
    assert.equal(await page.locator('.editorial-header').evaluate(e=>getComputedStyle(e).position),'absolute');
+   assert.ok(await page.locator('.editorial-header').evaluate(e=>e.querySelector('.landing-brand').getBoundingClientRect().right<e.querySelector('#editorialMenu').getBoundingClientRect().left));
   }
   assert.equal(writes,0);
   await context.close();
