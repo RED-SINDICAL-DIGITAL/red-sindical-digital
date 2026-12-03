@@ -44,12 +44,12 @@ async function loadAdminHomeSections(){const [sections,content,collections]=awai
  const valid=arr(rows).filter(x=>x&&x.id!=null&&String(x.id).trim()&&x.visible!==false&&x.activo!==false&&x.cancelado!==true
   &&!['cancelado','cancelada','oculto','oculta','suspendido','suspendida','eliminado','eliminada'].includes(String(x.estado||x.status||'').toLowerCase())
   &&(!window.UADAVEventView?.upcoming||window.UADAVEventView.upcoming(x)));
- if(!valid.length){if(verified){rail.replaceChildren();section.hidden=true}return}
+ if(!valid.length){if(verified){rail.innerHTML='';section.hidden=true}return}
  if(verified)section.hidden=false;
  rail.innerHTML=valid.slice(0,12).map(x=>linkCard(x,'/evento.html?id='+encodeURIComponent(x.id),'Cartelera')).join('');
  rail.inert=!verified;
- rail.style.opacity=verified?'':'.72';
- const old=section.querySelector('[data-home-event-verification]');
+ if(rail.style)rail.style.opacity=verified?'':'.72';
+ const old=section.querySelector?.('[data-home-event-verification]');
  if(old)old.remove();
  if(!verified){
   const info=document.createElement('p');
@@ -82,7 +82,7 @@ async function loadEvents(){
  }
  if(list!==null)homeEventPreview(list,{verified:true});
  else if($('eventRail')?.inert){
-  const note=$('eventsSection')?.querySelector('[data-home-event-verification]');
+  const note=$('eventsSection')?.querySelector?.('[data-home-event-verification]');
   if(note)note.textContent='Sin conexión · eventos anteriores solo como referencia';
  }else $('eventsSection').hidden=true;
 }async function loadMedia(){const a=arr(await cfg('media')).filter(x=>x.visible!==false);if(!a.length){$('mediaSection').hidden=true;return}$('mediaRail').innerHTML=a.slice(0,18).map(x=>linkCard(x,'/media.html?id='+encodeURIComponent(x.id),'Cine')).join('');wireLinks($('mediaRail'))}async function loadJobs(){const box=$('jobsRail');if(!box||!window.UADAVHomeSections)return;const raw=await cfg('bolsa_trabajo');if(raw===null||raw?.success===false||raw?.ok===false){box.innerHTML='<p class="status">No pudimos cargar las oportunidades. Entrá a Trabajo para reintentar.</p>';return}const rows=window.UADAVHomeSections.entityRows('trabajos',raw).slice(0,12);box.replaceChildren(...rows.map(item=>window.UADAVHomeSections.entityCard(document,item,go)));if(!rows.length)box.innerHTML='<article class="job-discover-empty"><strong>Tu próxima oportunidad empieza acá.</strong><p>Publicá una búsqueda o conocé cómo participar.</p><button class="btn" data-home-nav="/bolsa-trabajo.html">Explorar Trabajo</button></article>';wireHomeActions()}
