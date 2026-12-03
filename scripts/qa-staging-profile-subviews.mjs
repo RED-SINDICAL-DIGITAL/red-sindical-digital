@@ -13,6 +13,7 @@ try{
   const page=await context.newPage();
   await page.addInitScript(()=>{window.UADAV_ENV='staging';window.PLATFORM_ENV='staging'});
   try{
+   if(viewport.width<=390)await page.addInitScript(()=>localStorage.setItem('uadav_user_v11',JSON.stringify({name:'NombreArtisticoDePruebaLongitudExtendida',avatar:'QA'})));
    await page.goto(base+'/app.html?view=%2Fusuario.html',{waitUntil:'domcontentloaded'});
    const frame=page.frameLocator('#view');
    await frame.locator('#profileNativeHome').waitFor({state:'visible',timeout:16000});
@@ -30,6 +31,23 @@ try{
    if(await frame.locator('.profile-more a[href="/publicar-evento.html"]').count())failures.push(viewport.name+': publish remains hidden under more options');
    const header=await frame.locator('#profileNativeHome .hero').boundingBox();
    if(header.height>210)failures.push(viewport.name+': oversized identity header');
+   if(viewport.width<=390){
+    const title=frame.locator('#profileNativeHome #name');
+    const edit=frame.getByRole('button',{name:'Editar perfil',exact:true});
+    const avatar=frame.locator('#profileNativeHome #avatar');
+    const displayEdit=await edit.locator('span').isVisible();
+    const aligned=await title.evaluate(h=>{
+     const hero=h.closest('.hero'),e=hero.querySelector('#edit');
+     const bounds=hero.getBoundingClientRect(),a=h.getBoundingClientRect(),b=e.getBoundingClientRect();
+     return a.right<=bounds.right&&b.bottom<=bounds.bottom&&b.left>=bounds.left&&b.width>=44&&b.height>=44&&bounds.height<=200;
+    });
+    if(!(await title.innerText()).includes('LongitudExtendida')||!displayEdit||!aligned||!await avatar.isVisible())failures.push(viewport.name+': long-name travel, edit text or target issue');
+    await edit.click();
+    await frame.locator('#profileDialog').waitFor({state:'visible'});
+    await frame.locator('#profileDialog').press('Escape');
+    await frame.locator('#profileDialog').waitFor({state:'hidden'});
+    console.log('PASS compact identity, long name and real Editar dialog at '+viewport.width);
+   }
    const radioIcon=await studioShortcut.locator('svg use').getAttribute('href');
    if(radioIcon!=='#pi-radio')failures.push(viewport.name+': inconsistent radio icon');
    await frame.locator('#profileNativeHome').screenshot({path:'artifacts/staging-integration-visual/profile-dashboard-'+viewport.name+'.png'});
