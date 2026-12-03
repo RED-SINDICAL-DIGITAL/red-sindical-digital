@@ -119,7 +119,7 @@ if(typeof document==='object')
    mobile?.addEventListener('change',sync);
    root.addEventListener('resize',sync,{passive:true});
    if('ResizeObserver' in root)new root.ResizeObserver(sync).observe(rail);
-   if('MutationObserver' in root)new root.MutationObserver(sync).observe(rail,{subtree:true,attributes:true,attributeFilter:['data-nav-off','hidden','style']});
+   if('MutationObserver' in root)new root.MutationObserver(sync).observe(rail,{subtree:true,childList:true,attributes:true,attributeFilter:['data-nav-off','hidden','style']});
    rail.setAttribute('data-rail-enhanced','');
    sync();
   }
