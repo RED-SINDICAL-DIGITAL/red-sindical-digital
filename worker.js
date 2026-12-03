@@ -4758,9 +4758,76 @@ async function saveEntityVersion(type,id,data){
       if(request.method==='PUT'){const i=list.findIndex(x=>String(x.id)===String(b.id));if(i<0)return json({error:'Colección no encontrada'},404);await saveEntityVersion('collection',list[i].id,list[i]);list[i]={...list[i],...b,id:list[i].id,actualizado:isoNow()};await putJSON('collections',list);const d1sync=await safeD1('collection_update',()=>syncCollectionsD1([list[i]]));return json({success:true,item:list[i],d1_sync:d1sync});}
       if(request.method==='DELETE'){const id=String(b.id||'');const before=list.find(x=>String(x.id)===id);if(before)await saveEntityVersion('collection',id,before);await putJSON('collections',list.filter(x=>String(x.id)!==id));const d1sync=await safeD1('collection_delete',async()=>{await env.DB.prepare(`DELETE FROM collection_items WHERE collection_id=?`).bind(id).run();return env.DB.prepare(`DELETE FROM collections WHERE id=?`).bind(id).run();});return json({success:true,d1_sync:d1sync});}
     }
+    if(path==='/api/admin/import/artist-delegation-capability' && request.method==='GET'){
+      if(!isAdmin())return json({error:'No autorizado'},401);
+      return json({accepts_artist_delegation:'hidden-reviewed-v1'},200,{'Cache-Control':'no-store'});
+    }
     if(path==='/api/admin/import' && request.method==='POST'){
       if(!isAdmin())return json({error:'No autorizado'},401);
       const b=await request.json().catch(()=>({})); const entity=String(b.entity||'artists'); const rows=Array.isArray(b.rows)?b.rows.slice(0,5000):[]; if(!rows.length)return json({error:'No hay registros para importar'},400);
+      if(entity==='artist_delegation'){
+        if(b.rows.length>5000)return json({error:'Dividí la planilla en lotes de hasta 5.000 filas.'},400);
+        const text=(v,max=200)=>String(typeof v==='string'?v:'').trim().slice(0,max);
+        const nameSet=new Set(),channelSet=new Set();
+        const samePlace=(name,city)=>normalizeSearchText(name)+'|'+normalizeSearchText(city);
+        const channelKey=v=>{
+          const raw=String(v||'').trim();if(!raw)return '';
+          try{const u=new URL(raw),host=u.hostname.toLowerCase().replace(/^(www\.|m\.)/,'');
+            if(host==='youtube.com'){const match=u.pathname.match(/^\/(?:channel\/)?(@[^/]+|UC[\w-]+)(?:\/|$)/i);if(match)return match[1].toLowerCase();}
+            u.hash='';u.search='';return u.href.toLowerCase().replace(/\/$/,'');
+          }catch{return raw.toLowerCase().replace(/\/$/,'');}
+        };
+        const remember=a=>{
+          const currentName=a.nombre_artistico||a.nombre;if(currentName)nameSet.add(samePlace(currentName,a.ciudad));
+          const channel=channelKey(a.canal||a.youtube_id||a.channel_id);if(channel)channelSet.add(channel);
+        };
+        const rawCatalog=await env.UADAV_DB.get('artistas');
+        const list=rawCatalog? safeJSON(rawCatalog,null):[];
+        if(!Array.isArray(list))return json({error:'No pudimos comprobar el catálogo. No se importó nada.'},503);
+        list.forEach(remember);
+        (await allCanonicalArtists()).forEach(remember);
+        if(hasD1()){
+          const state=await ensureD1Schema();
+          if(!state.ready)return json({error:'No pudimos comprobar el catálogo. No se importó nada.'},503);
+          const existing=await env.DB.prepare('SELECT name,stage_name,city,data_json FROM artists LIMIT 10001').all();
+          if(!existing.success||existing.results.length>10000)return json({error:'No pudimos comprobar todos los perfiles. No se importó nada.'},503);
+          existing.results.forEach(a=>remember({...safeJSON(a.data_json,{}),nombre:a.name,nombre_artistico:a.stage_name,ciudad:a.city}));
+          const deleted=await env.DB.prepare("SELECT channel_id FROM artist_deletions WHERE channel_id IS NOT NULL AND channel_id<>''").all();
+          if(!deleted.success)return json({error:'No pudimos comprobar las bajas. No se importó nada.'},503);
+          deleted.results.forEach(x=>channelSet.add(channelKey(x.channel_id)));
+        }
+        const newItems=[];let skipped=0,verified=0;
+        for(const r of rows){
+          const name=text(r?.nombre_artistico)||text(r?.nombre),city=text(r?.ciudad),province=text(r?.provincia);
+          const reported=r?.afiliacion_declarada;
+          if(!name||!city||!province||!['si','no',''].includes(reported))return json({error:'Cada artista necesita nombre, ciudad, provincia y afiliación Sí, No o vacía. No se importó nada.'},400);
+          const key=samePlace(name,city),channel=text(r.canal,400),chKey=channelKey(channel);
+          if(channel&&!/^@?[\w.-]+$|^https:\/\//i.test(channel))return json({error:'Revisá el canal del artista: usá un enlace HTTPS, un ID o un @usuario. No se importó nada.'},400);
+          if(nameSet.has(key)||nameSet.has(samePlace(name,''))||(chKey&&channelSet.has(chKey))){skipped++;continue;}
+          const checked=b.confirm_delegated_affiliation===true&&reported==='si';
+          const id='ART-'+crypto.randomUUID().toUpperCase();
+          const item={id,nombre:text(r.nombre)||name,nombre_artistico:name,ciudad:city,provincia:province,pais:'Argentina',rubro:text(r.rubro),canal:channel,origen:text(r.origen)||'Planilla de delegación',estado:'catalogo',visible:false,afiliado_verificado:checked,actualizado:isoNow()};
+          remember(item);newItems.push(item);if(checked)verified++;
+        }
+        if(list.length+newItems.length>10000)return json({error:'El catálogo alcanzaría su límite. No se importó nada.'},409);
+        if(newItems.length){
+          await putJSON('artistas',[...list,...newItems]);
+          const d1sync=await safeD1('import_artist_delegation',async()=>{
+            await syncArtistsD1(newItems);
+            for(let i=0;i<newItems.length;i+=50){
+              const group=newItems.slice(i,i+50),ids=group.map(x=>x.id);
+              const result=await env.DB.prepare(`SELECT id,visible,verified FROM artists WHERE id IN (${ids.map(()=>'?').join(',')})`).bind(...ids).all();
+              const stored=new Map((result.results||[]).map(x=>[x.id,x]));
+              if(!result.success||group.some(x=>Number(stored.get(x.id)?.visible)!==0||Number(stored.get(x.id)?.verified)!==Number(x.afiliado_verificado)))throw Error('No se confirmó la sincronización de las fichas nuevas.');
+            }
+            return {count:newItems.length};
+          });
+          await audit('bulk_import','artist_delegation',null,{created:newItems.length,skipped,verified,total:rows.length});
+          if(!d1sync.ok&&!d1sync.skipped)return json({success:false,error:'Se guardaron fichas ocultas, pero falta confirmar la sincronización. No repitas la importación: revisá el catálogo.',entity,created:newItems.length,skipped,d1_sync:d1sync},503);
+          return json({success:true,entity,created:newItems.length,skipped,verified,total:rows.length,d1_sync:d1sync});
+        }
+        return json({success:true,entity,created:0,skipped,verified:0,total:rows.length});
+      }
       if(entity==='artists'){
         const list=await getArray('artistas'); const map=new Map(list.map((a,i)=>[normalizeSearchText(a.nombre_artistico||a.nombre)+'|'+normalizeSearchText(a.ciudad),i])); let created=0,updated=0;
         for(const r of rows){const name=String(r.nombre_artistico||r.nombre||'').trim();if(!name)continue;const k=normalizeSearchText(name)+'|'+normalizeSearchText(r.ciudad);const item={...r,id:String(r.id||makeId('ART')),nombre_artistico:name,nombre:String(r.nombre||name),estado:String(r.estado||'catalogo'),visible:r.visible===true,actualizado:isoNow()};if(map.has(k)){const i=map.get(k);list[i]={...list[i],...item,id:list[i].id};updated++;}else{map.set(k,list.length);list.push(item);created++;}}
