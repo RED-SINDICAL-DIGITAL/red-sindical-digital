@@ -1,0 +1,22 @@
+name: Landing motion and fallback
+on:
+  pull_request:
+    paths:
+      - promo.html
+      - uadav-landing-motion.js
+      - uadav-landing-motion.css
+      - uadav-landing-content.js
+      - tests/landing-motion.test.cjs
+      - assets/visual/uadav-portada-demo.mp4
+      - .github/workflows/landing-motion.yml
+permissions:
+  contents: read
+jobs:
+  video-accessibility:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test tests/landing-motion.test.cjs

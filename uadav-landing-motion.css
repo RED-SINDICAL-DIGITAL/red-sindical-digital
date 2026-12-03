@@ -1,0 +1,32 @@
+body[data-page=promo] .landing-hero-video{
+ position:absolute;inset:0;width:100%;height:100%;object-fit:cover;
+ z-index:1;pointer-events:none;opacity:.68;
+}
+body[data-page=promo] .landing-hero:has(.landing-hero-video:not([hidden]))::before{
+ content:"";position:absolute;inset:0;z-index:2;pointer-events:none;
+ background:linear-gradient(90deg,#030911cb 0%,#03091162 64%,#03091126),linear-gradient(0deg,#071019 0%,transparent 40%);
+}
+body[data-page=promo] .landing-hero-copy,
+body[data-page=promo] .landing-hero-bottom{z-index:3}
+body[data-page=promo] .landing-motion-control{
+ position:absolute;z-index:4;right:16px;top:92px;min-height:44px;
+ border:1px solid #a1c6df75;border-radius:22px;padding:8px 14px;background:#08121ed9;
+ color:#f7fbff;font:600 13px system-ui;cursor:pointer;
+ opacity:0;pointer-events:none;
+}
+body[data-page=promo] .landing-motion-control:focus,
+body[data-page=promo] .landing-hero[data-motion-control-open] .landing-motion-control{
+ opacity:1;pointer-events:auto;
+}
+@media(hover:hover) and (pointer:fine){
+ body[data-page=promo] .landing-hero:hover .landing-motion-control{opacity:1;pointer-events:auto}
+}
+body[data-page=promo] .landing-motion-control:focus-visible{outline:2px solid #92ddff;outline-offset:3px}
+body[data-page=promo] .landing-hero-video[hidden],
+body[data-page=promo] .landing-motion-control[hidden]{display:none!important}
+@media(max-width:650px){
+ body[data-page=promo] .landing-motion-control{top:82px;bottom:auto;right:18px}
+}
+/* Keep the existing commercial contact, not the unfinished kit, on this landing. */
+body[data-page=promo] [data-deferred-kit],
+body[data-page=promo] #publicSiteFooter a[href="/mediakit.html"]{display:none!important}
