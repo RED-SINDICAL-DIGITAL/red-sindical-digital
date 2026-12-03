@@ -1,5 +1,6 @@
 // Admin authentication contract with mocked responses only. Never contacts staging/production API.
 import {chromium} from 'playwright';
+import assert from 'node:assert/strict';
 const base='http://127.0.0.1:8765',apiOrigin='https://uadav-api-staging.uadavstream.workers.dev';
 const browser=await chromium.launch({headless:true,args:['--no-sandbox']});
 const problems=[];
@@ -56,13 +57,23 @@ try {
    await page.getByRole('button',{name:'Subir Bolsa',exact:true}).click();
    if(await page.locator('[data-landing-field="'+heroKey+'"]').inputValue()!=='Landing editada desde Admin QA')throw Error('Reordering Home lost the landing draft');
    await page.getByLabel('Mostrar Trabajo',{exact:true}).uncheck();
-   for(let n=0;n<6;n++)await page.getByRole('button',{name:'Subir bloque Preguntas frecuentes',exact:true}).click();
+   const orderRows=page.locator('#landingBlockOrder > [data-landing-order]');
+   const readBlockOrder=()=>orderRows.evaluateAll(rows=>rows.map(row=>({id:row.dataset.landingOrder,enabled:row.querySelector('input').checked})));
+   const initialOrder=await readBlockOrder();
+   const faqIndex=initialOrder.findIndex(block=>block.id==='faq');
+   assert.ok(faqIndex>0,'FAQ must begin below another block to exercise reordering');
+   assert.equal(new Set(initialOrder.map(block=>block.id)).size,initialOrder.length,'Landing order contains duplicate blocks');
+   const wantedOrder=[initialOrder[faqIndex],...initialOrder.filter(block=>block.id!=='faq')];
+   const moveFaqUp=page.getByRole('button',{name:'Subir bloque Preguntas frecuentes',exact:true});
+   for(let n=0;n<faqIndex;n++)await moveFaqUp.click();
+   assert.deepEqual(await readBlockOrder(),wantedOrder,'The editor did not move FAQ first and preserve all other block positions and visibility');
    homeWritesAllowed=true;await page.locator('#saveHomeBtn').click();await page.waitForFunction(()=>document.getElementById('saveHomeBtn')?.disabled===false);homeWritesAllowed=false;
    if(homeWrites!==4||!homeSaved['/api/landing_config']?.landing_page)throw Error('Complete landing was not included in the synthetic save');
+   assert.deepEqual(homeSaved['/api/landing_config'].landing_page.blocks,wantedOrder,'The synthetic save did not include the full edited block order and visibility');
    if(homeSaved['/api/home_layout'].order.indexOf('jobs')>homeSaved['/api/home_layout'].order.indexOf('cartelera'))throw Error('Home section reorder was not saved');
    await page.evaluate(()=>window.go('audit'));await page.locator('#backupPreviewResult').waitFor({state:'attached'});await page.evaluate(()=>window.go('home',true));await page.locator('[data-landing-field]').first().waitFor({state:'attached'});
    if(await page.locator('[data-landing-field="'+heroKey+'"]').inputValue()!=='Landing editada desde Admin QA'||await page.getByLabel('Mostrar Trabajo',{exact:true}).isChecked())throw Error('Full landing did not recover its saved text and visibility');
-   if(await page.locator('#landingBlockOrder > div').first().getAttribute('data-landing-order')!=='faq')throw Error('Landing order did not survive save/reload');
+   assert.deepEqual(await readBlockOrder(),wantedOrder,'The full landing order and visibility did not survive save/reload');
    await page.evaluate(()=>window.go('audit'));
    await page.locator('#backupPreviewResult').waitFor({state:'attached',timeout:12000});
    const backupCheck=await page.evaluate(async()=>{
