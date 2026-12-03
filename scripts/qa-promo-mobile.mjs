@@ -121,6 +121,7 @@ try{
    await page.evaluate(()=>scrollTo(0,300));
    await page.waitForFunction(()=>document.querySelector('.editorial-header').hasAttribute('data-cinematic-scrolled'));
    const sticky=await bar();assert.equal(sticky.top,0);assert.equal(sticky.away,false);
+   assert.equal(await page.locator('.catalogue-arrows button:visible').count(),0);
    const cdp=await context.newCDPSession(page);
    const rail=page.locator('#cineArtsTrack');
    const rb=await rail.boundingBox();
@@ -137,7 +138,7 @@ try{
    await page.evaluate(()=>scrollBy(0,-12));
    await page.waitForFunction(()=>document.querySelector('.editorial-header').getBoundingClientRect().top===0);
    const revealed=await bar();
-   assert.equal(revealed.bg,'rgba(10, 10, 10, 0.92)');
+   assert.equal(revealed.bg,'rgba(19, 19, 19, 0.92)');
    verifyLayout(await positions());
    const beforeSwipeBack=await rail.evaluate(e=>e.scrollLeft);
    const backBox=await rail.boundingBox();
@@ -188,6 +189,12 @@ try{
    await page.evaluate(()=>scrollTo(0,300));
    await page.waitForFunction(()=>document.querySelector('.editorial-header').hasAttribute('data-cinematic-scrolled'));
    assert.equal(await page.locator('.editorial-header').evaluate(e=>e.getBoundingClientRect().top),0);
+   const overflowTrack=page.locator('#cineArtsTrack');
+   await overflowTrack.evaluate(e=>{for(let i=0;i<7;i++)e.append(e.lastElementChild.cloneNode(true));});
+   const forward=page.getByRole('button',{name:'Ver siguientes: Sobre el escenario'});
+   await forward.waitFor({state:'visible'});await forward.click();
+   await page.waitForFunction(()=>document.getElementById('cineArtsTrack').scrollLeft>30);
+   await overflowTrack.evaluate(e=>{while(e.children.length>4)e.lastElementChild.remove();e.scrollLeft=0;});
   }
   if(width===393||width===1366){
    await page.evaluate(()=>scrollTo(0,0));

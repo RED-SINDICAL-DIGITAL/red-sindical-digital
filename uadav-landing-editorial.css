@@ -944,3 +944,11 @@ body.catalogue-preview[data-page=promo] .landing-hero{padding-top:90px;min-heigh
 
 html[data-cinematic-preview] body.catalogue-preview.cinematic-landing[data-page=promo] .editorial-header[data-cinematic-header]{top:calc(var(--catalogue-stage-offset) + 26px)}
 html[data-cinematic-preview] body.catalogue-preview.cinematic-landing[data-page=promo] .editorial-header[data-cinematic-header][data-cinematic-scrolled]{top:var(--catalogue-stage-offset)}
+
+.catalogue-arrows{display:none;}
+@media(min-width:900px) and (pointer:fine){
+ .catalogue-rail:has(>.catalogue-track[data-rail-overflow]) .catalogue-arrows,
+ .catalogue-preview .cinema-mondo:has(>#cinemaCollectionsTrack[data-rail-overflow]) .cinema-collection-title .catalogue-arrows{display:inline-flex;gap:5px;}
+ .catalogue-arrows button{display:grid;place-items:center;width:44px;height:44px;color:#cbdadd;background:#1d2324;border:1px solid #445154;border-radius:50%;cursor:pointer;}
+ .catalogue-arrows button:disabled{opacity:.38;cursor:default;}
+}
