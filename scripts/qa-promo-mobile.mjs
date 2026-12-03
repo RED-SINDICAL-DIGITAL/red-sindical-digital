@@ -36,6 +36,7 @@ try{
   assert.equal(await page.locator('#cineArtsTrack a[data-music-profile]').count(),0);
   assert.equal(await page.locator('#cineArtsTrack a').first().getAttribute('href'),'/app.html?view=%2Fdescubrir.html%3Fkind%3Dmusica');
   assert.equal(await page.locator('#cineArtsTrack a[data-music-seed]').count(),2);
+  assert.deepEqual(await page.locator('#cineArtsTrack > a').evaluateAll(items=>items.slice(1,3).map(a=>a.hasAttribute('data-music-seed'))),[true,true]);
   assert.equal(await page.locator('.cinema-official-sources a[data-music-source]:visible').count(),0);
   assert.equal(await page.locator('[data-landing-link="hero_4_url"]').getAttribute('href'),'/app.html?view=%2Findex-v117.html%23musicGenres');
   await page.screenshot({path:dir+'/promo-'+width+'x'+height+'.png',fullPage:true});

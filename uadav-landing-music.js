@@ -53,7 +53,7 @@
   }).finally(()=>clearTimeout(timer));
  }
  if(track()){
-  const rail=track(),anchor=rail.querySelector('[data-music-more]');
+  const rail=track(),anchor=rail.querySelector('.cinema-music-genre');
   for(const card of rotate([...rail.querySelectorAll('[data-music-seed]')]))rail.insertBefore(card,anchor);
  }
  const api={rotate,parseIds,eligible,sync};root.UADAVLandingMusic=api;
