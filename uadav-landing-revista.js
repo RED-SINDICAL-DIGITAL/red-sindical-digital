@@ -14,13 +14,14 @@
   for(const r of records){if(r.type==='attributes')preserveTv(r.target);else for(const node of r.addedNodes)scan(node);}
  }).observe(document.body,{subtree:true,childList:true,attributes:true,attributeFilter:['href']});
  const visible=el=>!!el.getClientRects().length&&!el.closest('[hidden],[data-nav-off]');
- const focusables=rail=>[...rail.querySelectorAll('a[href],button:not([disabled])')].filter(visible);
+ const focusables=rail=>[...rail.querySelectorAll('a[href]')].filter(visible);
  document.addEventListener('keydown',event=>{
   if(event.defaultPrevented||event.altKey||event.ctrlKey||event.metaKey||!['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(event.key))return;
   const tile=event.target.closest?.('a[href],button:not([disabled])'),rail=tile?.closest('[data-rail-scroll]');
   if(!rail)return;
   const dir=['ArrowLeft','ArrowUp'].includes(event.key)?-1:1;
   const items=focusables(rail),pos=items.indexOf(tile);
+  if(pos<0)return;
   let next;
   if(event.key==='ArrowLeft'||event.key==='ArrowRight')next=items[pos+dir];
   else{
