@@ -1078,3 +1078,93 @@ html:has(.studio-dialog[open]){overflow:hidden;}
  .studio-preview .studio-dialog-content{padding-inline:16px;}
 }
 @media(prefers-reduced-motion:reduce){.studio-preview .studio-poster-art{transition:none;}}
+
+/* Revista: latest approved colors and real account entry points. */
+body.revista-preview[data-page=promo]{font-family:Inter,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;}
+.revista-preview .catalogue-announcement{background:#174baf;color:#fff;border-color:#74b4ff66}
+.revista-preview .catalogue-announcement span:first-child{color:#fff}
+.revista-preview .studio-hero-brand[data-landing-static-mark]{letter-spacing:-.045em;}
+.revista-preview .revista-profile-entry,.revista-preview .editorial-account{min-height:44px;}
+.revista-preview .revista-profile-entry{
+ display:inline-flex;align-items:center;justify-content:center;padding:5px 11px;text-align:center;
+ border:1px solid #62cbe453;color:#a5edff;border-radius:8px;font-size:13px;font-weight:710;line-height:1.12;
+}
+.revista-preview .revista-profile-entry:hover{border-color:#89eaff;background:#1e3239;}
+.revista-preview .landing-hero-bottom svg{animation:revista-nudge 2.3s ease-in-out infinite;}
+@keyframes revista-nudge{0%,58%,100%{transform:translateY(0)}68%{transform:translateY(4px)}80%{transform:translateY(0)}}
+.revista-preview .revista-more{margin:20px 0 0;}
+.revista-preview .revista-more>summary{
+ display:flex;align-items:center;justify-content:center;gap:7px;list-style:none;min-height:44px;max-width:max-content;margin:0 auto;
+ padding:6px 15px;text-align:center;border:1px solid #7bcedc52;border-radius:7px;background:#182328;color:#d2f2fb;
+ font-size:14px;font-weight:720;cursor:pointer;
+}
+.revista-preview .revista-more>summary::-webkit-details-marker,.revista-preview .catalogue-benefits summary::-webkit-details-marker{display:none}
+.revista-preview .revista-more[open]>summary span{transform:rotate(180deg)}
+.revista-preview .revista-more[open]>.catalogue-rail{margin-top:16px}
+.revista-preview .revista-collection .landing-card-art{
+ background-image:var(--r-source);background-size:400% 400%;background-position:var(--r-x) var(--r-y);
+}
+.revista-preview .revista-collection{justify-content:flex-end;}
+.revista-preview .catalogue-experience .cinema-devices::before{
+ background:linear-gradient(157deg,#115e74 0,#0d4b62 55%,#101c29 94%);
+ clip-path:polygon(0 0,100% 0,100% 79%,0 100%);
+}
+.revista-preview .catalogue-benefits li{padding:0;transition:background .15s ease,border-color .15s ease;}
+.revista-preview .catalogue-benefits li:focus-within,.revista-preview .catalogue-benefits li:hover,.revista-preview .catalogue-benefits li:has(details[open]){
+ background:#193039;border-color:#7dd6e585;
+}
+.revista-preview .catalogue-benefits details{width:100%;min-width:0}
+.revista-preview .catalogue-benefits summary{
+ display:flex;align-items:center;gap:7px;list-style:none;cursor:pointer;min-height:52px;padding:8px 9px;
+ color:#edf3f8;font-size:13px;line-height:1.2;font-weight:700;
+}
+.revista-preview .catalogue-benefits details p{padding:0 9px 11px;}
+.revista-profile-cta{
+ display:flex;align-items:center;justify-content:center;gap:8px;min-height:46px;margin:17px auto 0;padding:8px 16px;
+ width:max-content;max-width:100%;background:#62dcfb;color:#08161d;border-radius:8px;font-weight:800;
+}
+.revista-preview #publicSiteFooter .cinema-footer-main{
+ display:flex;flex-direction:column;align-items:center;gap:10px;text-align:center;border:0;padding-top:0;
+}
+.revista-preview #publicSiteFooter nav.revista-footer-links{
+ display:flex;flex-wrap:wrap;justify-content:center;gap:0 13px;padding:0;margin:0;
+}
+.revista-preview .revista-footer-links a{
+ display:inline-flex;align-items:center;min-height:44px;color:#dbedf2;font-size:13px;text-decoration:underline;text-underline-offset:3px;
+}
+.revista-preview footer .cinema-footer-copyright{text-align:center;}
+html[data-revista-tv] .revista-preview :is(a,button,summary,input):focus-visible{
+ outline:3px solid #82f4ff;outline-offset:3px;
+}
+@media(max-width:640px){
+ .revista-preview .editorial-header-actions{gap:4px;flex:none;}
+ .revista-preview .editorial-header-actions .editorial-account:not(.catalogue-search) svg{display:none;}
+ body.revista-preview[data-page=promo] .editorial-header .catalogue-account-label{display:block;text-align:center;}
+ .revista-preview .revista-profile-entry,.revista-preview .editorial-header-actions .editorial-account:not(.catalogue-search){
+  max-width:80px;min-width:46px;font-size:11px;padding:3px 5px;white-space:normal;line-height:1.12;
+ }
+ .revista-preview .editorial-header-brand{gap:4px;}
+ .revista-preview .catalogue-search{padding-inline:4px;}
+}
+@media(max-width:365px){
+ body.revista-preview[data-page=promo] .editorial-header[data-cinematic-header]{padding-inline:9px;gap:4px}
+ body.revista-preview[data-page=promo] .editorial-header .landing-brand[data-landing-static-mark]{font-size:13px;max-width:30vw;}
+ .revista-preview .revista-profile-entry,.revista-preview .editorial-header-actions .editorial-account:not(.catalogue-search){width:52px;}
+}
+@media(prefers-reduced-motion:reduce){
+ .revista-preview .landing-hero-bottom svg,.revista-preview .catalogue-benefits li{animation:none;transition:none}
+}
+
+.revista-preview .catalogue-benefits li{display:block;min-width:0;}
+.revista-preview .catalogue-benefits li>details>summary{box-sizing:border-box;width:100%;}
+.revista-preview .catalogue-benefits li>details>summary>span{min-width:0;}
+.revista-preview .catalogue-benefits li>details>p{display:block;width:100%;box-sizing:border-box;margin:0;padding:0 10px 12px;}
+@media(max-width:440px){
+ body.revista-preview[data-page=promo] .editorial-header .landing-brand[data-landing-static-mark]{
+  max-width:none;gap:4px;overflow:visible;
+ }
+ body.revista-preview[data-page=promo] .editorial-header .landing-brand .cinema-mark-name{
+  display:flex;flex-direction:column;align-items:flex-start;overflow:visible;
+  font-size:13px;line-height:.98;letter-spacing:-.02em;white-space:nowrap;
+ }
+}
