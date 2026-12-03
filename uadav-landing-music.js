@@ -48,13 +48,13 @@
    }catch{return null;}
   })).then(entries=>{
    if(mine!==revision)return;
-   const anchor=rail.querySelector('[data-music-source]');
+   const anchor=rail.querySelector('[data-music-seed]');
    for(const artist of entries.filter(Boolean))rail.insertBefore(profileCard(artist),anchor);
   }).finally(()=>clearTimeout(timer));
  }
  if(track()){
-  const rail=track(),anchor=rail.querySelector('.cinema-music-genre');
-  for(const card of rotate([...rail.querySelectorAll('[data-music-source]')]))rail.insertBefore(card,anchor);
+  const rail=track(),anchor=rail.querySelector('[data-music-more]');
+  for(const card of rotate([...rail.querySelectorAll('[data-music-seed]')]))rail.insertBefore(card,anchor);
  }
  const api={rotate,parseIds,eligible,sync};root.UADAVLandingMusic=api;
  if(typeof module==='object'&&module.exports)module.exports=api;

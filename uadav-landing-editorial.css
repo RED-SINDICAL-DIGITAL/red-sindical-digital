@@ -668,3 +668,9 @@ html:not([data-landing-visibility-known]) .cinema-landing [data-nav-until-known]
  .cinema-landing .cinema-channel-type{font-size:8px;margin-inline:6px;}
  .cinema-landing .cinema-channel-card strong{font-size:clamp(13px,3.8vw,17px);}
 }
+
+.cinema-landing .cinema-channel-listen{--album-light:#458ba8;--album-ink:#125170;}
+.cinema-landing .cinema-official-sources{margin:1px 0 0;color:#a7bac9;}
+.cinema-landing .cinema-official-sources summary{cursor:pointer;display:list-item;width:max-content;max-width:100%;min-height:44px;padding:11px 5px;font-size:13px;}
+.cinema-landing .cinema-official-sources ul{display:flex;flex-wrap:wrap;gap:2px 18px;padding:0 0 0 8px;margin:0;list-style:none;}
+.cinema-landing .cinema-official-sources a{display:inline-flex;align-items:center;min-height:44px;color:#c0effb;font-size:13px;text-decoration:underline;}

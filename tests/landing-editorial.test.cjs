@@ -169,6 +169,9 @@ test('music editorial keeps official sources explicit, cycles weekly and decline
  assert.deepEqual(music.eligible(base,'A',province),{id:'A',name:'Artista de prueba',province:'Salta'});
  for(const patch of [{visible:false},{provincia:''},{pais:'Chile'},{rubro:'Circo'},{estado:'oculto'},{id:'B'}])assert.equal(music.eligible({...base,...patch},'A',province),null);
  assert.equal((html.match(/data-music-source href="https:\/\/www\.youtube\.com\/channel\//g)||[]).length,4);
- assert.equal((html.match(/CANAL OFICIAL · YOUTUBE/g)||[]).length,4);
+ assert.equal((html.match(/data-music-seed class=/g)||[]).length,2);
+ assert.match(html,/href="\/app.html\?view=%2Fdescubrir.html%3Fkind%3Dmusica"/);
+ assert.match(html,/href="\/app.html\?view=%2Fartista.html%3Fchannel%3D%2540sodastereo"/);
+ assert.match(html,/<details class="cinema-official-sources"><summary>Canales oficiales en YouTube/);
  assert.doesNotMatch(html,/<iframe[^>]+youtube/i);
 });
