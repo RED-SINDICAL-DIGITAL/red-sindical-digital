@@ -98,7 +98,7 @@ function categoryMatches(a){
  const selected=musicGenres.find(([label])=>label===activeGenre);
  return selected?matchesGenre(text,selected[1]):categoryTerms.musica.test(specialty)||musicGenres.some(([,aliases])=>matchesGenre(text,aliases));
 }
-let directoryReturn=null;try{directoryReturn=UADAVArtistDirectoryState.take(sessionStorage,location.pathname+location.search)}catch{}let returnInterrupted=false;for(const event of ['pointerdown','keydown','wheel','touchstart'])window.addEventListener(event,()=>{returnInterrupted=true},{once:true,passive:true});function restoreDirectoryPosition(){if(!directoryReturn)return;const state=directoryReturn;directoryReturn=null;requestAnimationFrame(()=>requestAnimationFrame(()=>{if(returnInterrupted)return;const target=[...document.querySelectorAll('#grid a.card')].find(a=>a.getAttribute('href')===state.anchor);if(target){window.scrollTo({top:Math.max(0,window.scrollY+target.getBoundingClientRect().top-state.offset),behavior:'instant'});target.focus({preventScroll:true})}else window.scrollTo({top:state.y,behavior:'instant'})}))}function paintArtists(){if(directoryPending)return;const a=visibleArtists;if(directoryReturn)shown=Math.max(shown,directoryReturn.shown);$('count').textContent=a.length?a.length+(a.length===1?' artista':' artistas'):'';$('grid').innerHTML=a.length?a.slice(0,shown).map(card).join(''):'<div class="empty">No encontramos artistas con ese criterio. Podés probar otro nombre o categoría.</div>';if(!a.length&&cat){
+let directoryReturn=null;try{directoryReturn=UADAVArtistDirectoryState.take(sessionStorage,location.pathname+location.search)}catch{}let returnShown=Math.max(0,Number(directoryReturn?.shown)||0);let returnInterrupted=false;for(const event of ['pointerdown','keydown','wheel','touchstart'])window.addEventListener(event,()=>{returnInterrupted=true},{once:true,passive:true});function restoreDirectoryPosition(){if(!directoryReturn)return;const state=directoryReturn;directoryReturn=null;requestAnimationFrame(()=>requestAnimationFrame(()=>{if(returnInterrupted)return;const target=[...document.querySelectorAll('#grid a.card')].find(a=>a.getAttribute('href')===state.anchor);if(target){window.scrollTo({top:Math.max(0,window.scrollY+target.getBoundingClientRect().top-state.offset),behavior:'instant'});target.focus({preventScroll:true})}else window.scrollTo({top:state.y,behavior:'instant'})}))}function paintArtists(){if(directoryPending)return;const a=visibleArtists;if(directoryReturn)shown=Math.max(shown,directoryReturn.shown);$('count').textContent=a.length?a.length+(a.length===1?' artista':' artistas'):'';$('grid').innerHTML=a.length?a.slice(0,shown).map(card).join(''):'<div class="empty">No encontramos artistas con ese criterio. Podés probar otro nombre o categoría.</div>';if(!a.length&&cat){
  const reset=document.createElement('button');
  reset.type='button';
  reset.className='chip';
@@ -111,7 +111,7 @@ let directoryReturn=null;try{directoryReturn=UADAVArtistDirectoryState.take(sess
  };
  $('grid').firstElementChild.append(document.createElement('br'),reset);
 }
-let more=$('artistMore');if(!more){more=document.createElement('button');more.id='artistMore';more.className='chip';more.type='button';more.textContent='Ver más artistas';$('grid').after(more);more.onclick=()=>{shown+=60;paintArtists()}}more.hidden=shown>=a.length;const nextCount=Math.min(60,Math.max(0,a.length-shown));more.textContent='Ver '+nextCount+' '+(nextCount===1?'artista más':'artistas más');restoreDirectoryPosition()}function isUnmanagedTopic(a){return !(a.claimed||a.self_managed)&&/\s+[-–—]\s*topic\s*$/i.test(String(a.nombre||a.nombre_artistico||''))}function render(a){orderAvailableGenres();directoryPending=false;$('grid').setAttribute('aria-busy','false');const query=$('q').value.trim();const candidates=a.filter(categoryMatches).filter(artist=>UADAVArtistRegions.matches(artist,activeProvince));const listed=query?candidates:candidates.filter(artist=>!isUnmanagedTopic(artist));visibleArtists=UADAVArtistDiscovery.rankMatches(UADAVArtistDiscovery.directoryCards(listed),query);shown=60;paintArtists()}
+let more=$('artistMore');if(!more){more=document.createElement('button');more.id='artistMore';more.className='chip';more.type='button';more.textContent='Ver más artistas';$('grid').after(more);more.onclick=()=>{shown+=60;paintArtists()}}more.hidden=shown>=a.length;const nextCount=Math.min(60,Math.max(0,a.length-shown));more.textContent='Ver '+nextCount+' '+(nextCount===1?'artista más':'artistas más');restoreDirectoryPosition()}function isUnmanagedTopic(a){return !(a.claimed||a.self_managed)&&/\s+[-–—]\s*topic\s*$/i.test(String(a.nombre||a.nombre_artistico||''))}function render(a){orderAvailableGenres();directoryPending=false;$('grid').setAttribute('aria-busy','false');const query=$('q').value.trim();const candidates=a.filter(categoryMatches).filter(artist=>UADAVArtistRegions.matches(artist,activeProvince));const listed=query?candidates:candidates.filter(artist=>!isUnmanagedTopic(artist));visibleArtists=UADAVArtistDiscovery.rankMatches(UADAVArtistDiscovery.directoryCards(listed),query);shown=Math.max(60,returnShown);paintArtists()}
 function artistRows(data){
  const rows=Array.isArray(data)?data:[data?.items,data?.artistas,data?.results].find(Array.isArray);
  if(!rows)throw Error('Catálogo no válido');
@@ -120,7 +120,38 @@ function artistRows(data){
  return valid;
 }
 function directoryState(message,busy=false){directoryPending=true;$('grid').setAttribute('aria-busy',String(busy));$('grid').innerHTML='<div class="empty" role="status">'+esc(message)+'</div>';$('count').textContent='';const more=$('artistMore');if(more)more.hidden=true}
-function load(){if(catalogPromise)return catalogPromise;if(!$('q').value.trim())directoryState('Cargando artistas…',true);catalogPromise=(async()=>{let rows;const snapshotKey='uadav_artist_directory_snapshot_v1:'+ (typeof API==='string'?API:'');try{
+// Display previously verified public artists immediately, then revalidate in the background.
+// The editorial seed is explicitly labeled as a preview, never the complete directory.
+function showDirectoryImmediately(){
+ if($('q').value.trim())return false;
+ const notice=$('catalogNotice'),button=notice?.querySelector('button');
+ const key='uadav_artist_directory_snapshot_v1:'+ (typeof API==='string'?API:'');
+ try{
+  const saved=JSON.parse(sessionStorage.getItem(key)||'null');
+  const age=Date.now()-Number(saved?.time);
+  if(age>=0&&age<3600000){
+   const cached=artistRows(saved?.artists).filter(a=>a.editorial_seed!==true);
+   if(cached.length){
+    all=cached;catalogReady=true;render(all);
+    if(notice){notice.hidden=false;notice.firstChild.textContent='Mostrando la última lista guardada mientras se actualiza. ';if(button){button.hidden=false;button.onclick=()=>load()}}
+    return true;
+   }
+  }
+ }catch{}
+ return false;
+}
+function showEditorialPreview(options){
+ if(catalogReady||typeof visibleArtists==='undefined'||visibleArtists.length||$('q').value.trim()||!window.UADAVPopularArtists)return;
+ if(cat||activeGenre||activeProvince||options?.popular_music_enabled===false)return;
+ const featured=UADAVPopularArtists.merge([],options).filter(a=>a.editorial_seed===true);
+ if(!featured.length)return;
+ render(featured);
+ $('sectionTitle').textContent='Artistas para descubrir';
+ $('count').textContent='';
+ const notice=$('catalogNotice'),button=notice?.querySelector('button');
+ if(notice){notice.hidden=false;notice.firstChild.textContent='Mostrando artistas destacados mientras se carga el directorio. ';if(button)button.hidden=true}
+}
+function load(){if(catalogPromise)return catalogPromise;if(!$('q').value.trim()&&!catalogReady&&!showDirectoryImmediately())directoryState('Cargando artistas…',true);catalogPromise=(async()=>{let rows;const snapshotKey='uadav_artist_directory_snapshot_v1:'+ (typeof API==='string'?API:'');const optionsPromise=api('landing_config').catch(()=>({}));void optionsPromise.then(value=>showEditorialPreview(value?.data||value));try{
   if(typeof location!=='undefined'&&location.hostname==='integration-staging-preserve.uadav-stream-staging.pages.dev'){
    try{
     const response=await fetch('/directorio/artistas',{cache:'no-store',signal:AbortSignal.timeout(10000)});
@@ -138,10 +169,10 @@ function load(){if(catalogPromise)return catalogPromise;if(!$('q').value.trim())
   notice.querySelector('button').onclick=()=>load();
   return;
  }
- if(!$('q').value.trim()){directoryState('No pudimos cargar los artistas. Volvé a intentar en un momento.');const retry=document.createElement('button');retry.type='button';retry.id='retryArtists';retry.className='chip';retry.textContent='Reintentar carga';retry.onclick=()=>load();$('grid').append(retry)}return}let options={};try{options=await api('landing_config')}catch{}const catalog=window.UADAVPopularArtists?UADAVPopularArtists.merge(rows,options?.data||options):rows,positions=new Map(catalog.map((a,i)=>[UADAVArtistDiscovery.identity(a),i]));all=UADAVArtistDiscovery.merge(catalog).sort((a,b)=>(positions.get(UADAVArtistDiscovery.identity(a))??Number.MAX_SAFE_INTEGER)-(positions.get(UADAVArtistDiscovery.identity(b))??Number.MAX_SAFE_INTEGER));catalogReady=true;
+ if(!$('q').value.trim()){directoryState('No pudimos cargar los artistas. Volvé a intentar en un momento.');const retry=document.createElement('button');retry.type='button';retry.id='retryArtists';retry.className='chip';retry.textContent='Reintentar carga';retry.onclick=()=>load();$('grid').append(retry)}return}const options=await optionsPromise;const catalog=window.UADAVPopularArtists?UADAVPopularArtists.merge(rows,options?.data||options):rows,positions=new Map(catalog.map((a,i)=>[UADAVArtistDiscovery.identity(a),i]));all=UADAVArtistDiscovery.merge(catalog).sort((a,b)=>(positions.get(UADAVArtistDiscovery.identity(a))??Number.MAX_SAFE_INTEGER)-(positions.get(UADAVArtistDiscovery.identity(b))??Number.MAX_SAFE_INTEGER));catalogReady=true;
  const notice=$('catalogNotice');if(notice)notice.hidden=true;
  try{sessionStorage.setItem(snapshotKey,JSON.stringify({time:Date.now(),artists:all}))}catch{}
- if(!$('q').value.trim())render(all.filter(categoryMatches))})().finally(()=>{catalogPromise=null});return catalogPromise}
+ if(!$('q').value.trim()){render(all.filter(categoryMatches));if(typeof returnShown!=='undefined')returnShown=0}})().finally(()=>{catalogPromise=null});return catalogPromise}
 function navigateArtist(href){try{const h=window.parent!==window&&(window.parent.UADAVShellHost||window.parent.UADAV_APP||window.parent.UADAVShell);if(h?.navigate)return h.navigate(href)}catch(_){}if(window.parent!==window){window.parent.postMessage({type:'uadav:navigate',href},location.origin);return}location.href=href}async function search(){const version=++requestVersion;let q=$('q').value.trim();if(!q){if(!catalogReady){await load();return}let x=all.filter(categoryMatches);render(x);return}const exact=UADAVArtistDiscovery.channelRef(q)||UADAVArtistDiscovery.preferredHandle?.(q);if(exact){directoryState('Buscando el canal…',true);try{const info=await api('youtube/channel_library?kind=info&id='+encodeURIComponent(exact));if(version!==requestVersion)return;const p=UADAVArtistDiscovery.fromChannelInfo(info);if(exact.startsWith('UC')&&p.canal!==exact)throw Error();UADAVArtistDiscovery.remember(p);all=UADAVArtistDiscovery.merge(all);render([p])}catch{if(version===requestVersion){directoryState('No pudimos encontrar ese canal. Revisá el enlace o @usuario y volvé a buscar.')}}return}let local=all.filter(a=>categoryMatches(a)&&norm([a.nombre,a.nombre_artistico,a.rubro,a.actividad].join(' ')).includes(norm(q)));if(local.length){UADAVArtistDiscovery.rememberMatches(q,local);render(local);const official=await UADAVArtistDiscovery.resolveTopic(q,local,api);if(official&&version===requestVersion){UADAVArtistDiscovery.remember(official);all=UADAVArtistDiscovery.merge(all);render([official,...local.filter(a=>!/[–—-]\s*topic$/i.test(a.nombre)||norm(a.nombre.replace(/\s*[–—-]\s*topic$/i,''))!==norm(q))])}return}directoryState('Descubriendo '+q+'…',true);let failedSources=0;try{let d=await api('public/discover-artist?q='+encodeURIComponent(q)),p=d?.data||d?.artist||d;if(p&&(p.nombre||p.name||p.title)){if(version!==requestVersion)return;p.nombre=p.nombre||p.name||p.title;p.discovered=p.existing!==true&&p.discovered!==false;const official=await UADAVArtistDiscovery.resolveTopic(q,[p],api);if(version!==requestVersion)return;p=official||p;UADAVArtistDiscovery.remember(p);all=UADAVArtistDiscovery.merge(all);render([p]);return}}catch(e){failedSources++;console.warn('discover-artist',e)}try{const [yd,pd]=await Promise.all([api('youtube/search?q='+encodeURIComponent(q+' official channel')).catch(()=>{failedSources++;return []}),api('public/search?q='+encodeURIComponent(q)).catch(()=>{failedSources++;return {}})]);let v=[...arr(yd),...arr(pd?.content)];if(v.length){let b=v.find(x=>norm(x.author||x.channelTitle||x.channel_name||'')===norm(q))||v.find(x=>norm(x.author||x.channelTitle||x.channel_name||'').includes(norm(q))),n=b?.author||b?.channelTitle||b?.channel_name||q,p={nombre:n,foto:b?.author_thumbnail||b?.channelThumbnail||b?.thumbnail||'',rubro:'Perfil descubierto',discovered:true,generated:true};if(b&&version===requestVersion){const channel=UADAVArtistDiscovery.channelMatch(v,q);if(channel){all=UADAVArtistDiscovery.merge(all);render([channel])}else render([p]);return}}}catch(e){console.warn(e)}if(version!==requestVersion)return;
 if(failedSources===3){
  directoryState('No pudimos consultar las fuentes de artistas.');
