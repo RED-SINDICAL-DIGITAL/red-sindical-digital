@@ -51,7 +51,7 @@ async function main(){
     const dims=await rail.evaluate(el=>({w:el.clientWidth,scroll:el.scrollWidth,columns:getComputedStyle(el).gridTemplateColumns.split(' ').length}));
     assert.equal(dims.columns,2,'landing has two columns');
     assert.ok(dims.scroll<=dims.w+1,'landing categories fit without horizontal overflow');
-    const entry=await page.locator('.landing-actions .landing-btn.primary').boundingBox();
+    const entry=await page.locator('[data-landing-block="hero"] .landing-actions .landing-btn.primary').boundingBox();
     assert.ok(entry&&entry.height>=44&&entry.y+entry.height<=850,'main entry is reachable on first screen');
    }
    await page.close();
