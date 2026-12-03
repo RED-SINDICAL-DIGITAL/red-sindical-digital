@@ -271,7 +271,11 @@ try{
    await page.getByRole('button',{name:'Abrir menú'}).click();
    const drawer=page.getByRole('dialog');
    const named=name=>drawer.getByRole('link',{name,exact:true,includeHidden:true});
-   for(const key of ['En vivo','Cartelera','Podcasts'])assert.ok(await named(key).isVisible());
+   await page.locator('html[data-landing-visibility-known]').waitFor({state:'attached',timeout:4000});
+   for(const route of ['en-vivo','cartelera','peliculas-series','podcasts']){
+    const link=drawer.locator('a[href="/app.html?view=%2F'+route+'.html"]');
+    assert.ok(await link.isVisible(),'enabled route: '+route);
+   }
    for(const key of ['Radio','Artistas','Para artistas','Guía de uso'])assert.equal(await named(key).isVisible(),false);
    assert.equal(await named('Cartelera').getAttribute('href'),'/app.html?view=%2Fcartelera.html');
    assert.equal(await page.locator('footer [data-landing-link="footer_4_url"]').isVisible(),false);
