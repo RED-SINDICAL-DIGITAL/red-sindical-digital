@@ -23,13 +23,13 @@ test('public entry and account destinations are distinct; no store badge or impo
  assert.doesNotMatch(html,/play\.google\.com|suscribite|teatrix\.com/i);
 });
 
-test('cinema composition is one cinematic hero, one discovery shelf, collections, devices and essential footer',()=>{
+test('cinema composition is one cinematic hero, four editorial catalogue shelves, collections, devices and essential footer',()=>{
  const css=fs.readFileSync(require('node:path').join(__dirname,'../uadav-landing-editorial.css'),'utf8');
  const markerOrder=['class="landing-hero"','class="cinema-catalog"','class="cinema-mondo"','class="landing-device cinema-devices"', 'class="scene-footer-links"'];
  assert.deepEqual(markerOrder.map(k=>html.indexOf(k)),markerOrder.map(k=>html.indexOf(k)).sort((a,b)=>a-b));
  for (const s of markerOrder) assert.ok(html.includes(s),s);
- assert.equal((html.match(/class="cinema-strip"/g)||[]).length,1);
- assert.equal((html.match(/class="cinema-thumb scene-discipline"/g)||[]).length,11);
+ assert.equal((html.match(/class="cinema-strip catalogue-track"/g)||[]).length,4);
+ assert.equal((html.match(/class="cinema-thumb scene-discipline"/g)||[]).length,15);
  for (const frame of ['cinema-tv','cinema-laptop','cinema-phone'])assert.ok(html.includes(frame),frame);
  assert.match(html,/cinema-mark-star" aria-hidden="true">★<\/span><span class="cinema-mark-name">UADAV <b>STREAM/);
  assert.match(html,/data-landing-link="hero_5_url"/);
@@ -92,7 +92,7 @@ test('the landing presents one footer, one legal nav, and a text wordmark by def
 
 test('catalog and mobile-only rails use native scrolling without arrows',()=>{
  const {railState,nextScroll,dragIntent}=require('../uadav-landing-editorial.js');
- for(const track of ['cineArtsTrack']){
+ for(const track of ['cineArtsTrack','concertsTrack','familyTrack','cinematicWatchTrack']){
   assert.match(html,new RegExp('id="'+track+'" tabindex="0" data-rail-scroll'));
   assert.match(html,new RegExp('id="'+track+'Cue">Deslizá para ver más'));
  }
@@ -169,7 +169,8 @@ test('editorial performer cards require a deliberately chosen public profile wit
 });
 test('cinematic version keeps real rails, neutral default and compact desktop navigation',()=>{
  assert.match(html,/id="cinematicWatchTrack" tabindex="0" data-rail-scroll/);
- assert.match(html,/class="cinematic-nav" aria-label="Accesos de portada"/);
+ assert.match(html,/class="catalogue-announcement"/);
+ assert.match(html,/class="editorial-account catalogue-search" aria-label="Buscar" data-enter href="\/app\.html\?view=%2Fbuscar.html"/);
  assert.match(html,/data-cinematic-header/);
  assert.equal(model.values({}).footer_1,'Una plataforma para el talento argentino.');
  assert.equal(model.values({landing_page:{values:{footer_1:'Una iniciativa de UADAV · Seccional Santa Fe.'}}}).footer_1,'Una plataforma para el talento argentino.');
