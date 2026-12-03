@@ -7,7 +7,7 @@ const origin='http://127.0.0.1:8765';
 const dir='artifacts/promo-mobile';
 await mkdir(dir,{recursive:true});
 const browser=await chromium.launch({headless:true,args:['--no-sandbox']});
-const devices=[[320,660],[393,760],[412,890],[1366,610]];
+const devices=[[320,660],[393,760],[412,890],[1280,720],[1366,610],[1440,900],[1920,1080]];
 const landing={landing_page:{values:{hero_video:'/assets/visual/uadav-portada-demo.mp4'}}};
 try{
  for(const [width,height] of devices){
@@ -38,6 +38,17 @@ try{
   assert.deepEqual(await page.locator('#cineArtsTrack a strong').evaluateAll(items=>items.slice(0,4).map(x=>x.textContent)),['Circo','Teatro','Escena y movimiento','Humor']);
   assert.equal(await page.locator('#landingTitle').textContent(),'La plataforma de los artistas de variedades.');
   assert.equal(await page.locator('#landingDescription').textContent(),'Mirá, descubrí y escuchá artistas de todo el país');
+  assert.equal(await page.getByRole('link',{name:'Creá tu perfil',exact:true}).count(),0);
+  assert.equal(await page.locator('.editorial-header-actions [aria-label="Iniciar sesión"]').getAttribute('href'),'/app.html?view=%2Fusuario.html%3Fvista%3Dcuenta');
+  const art=await page.locator('#cinemaCollectionsTrack .landing-card-art').evaluateAll(cards=>cards.map(card=>{
+   const s=getComputedStyle(card,'::before');
+   return {outer:card.getBoundingClientRect().height,width:parseFloat(s.width),height:parseFloat(s.height),url:s.backgroundImage,position:s.backgroundPosition};
+  }));
+  assert.deepEqual(art.map(x=>Math.round(x.width/x.height*100)),[150,150,150,100,100,150],JSON.stringify(art));
+  assert.ok(art.every(x=>Math.abs(x.height-x.outer)<2&&x.url.includes('.webp')),JSON.stringify(art));
+  assert.equal(new Set(art.map(x=>x.url+x.position)).size,6);
+  const benefitSvg=page.locator('.catalogue-benefits summary svg:visible').first();
+  assert.ok((await benefitSvg.boundingBox()).width<=24);
   await page.screenshot({path:dir+'/promo-'+width+'x'+height+'.png',fullPage:true});
   const layout=await page.evaluate(()=>{
    const q=s=>document.querySelector(s),r=s=>q(s).getBoundingClientRect();
@@ -95,12 +106,12 @@ try{
    const header=page.locator('.editorial-header');
    const bar=()=>header.evaluate(e=>({top:e.getBoundingClientRect().top,bottom:e.getBoundingClientRect().bottom,width:e.scrollWidth,client:e.clientWidth,position:getComputedStyle(e).position,bg:getComputedStyle(e).backgroundColor,away:e.hasAttribute('data-landing-headroom-away')}));
    const positions=()=>header.evaluate(e=>Object.fromEntries(
-    [['menu','#editorialMenu'],['brand','.landing-brand'],['search','.catalogue-search'],['account','.editorial-header-actions [aria-label="Iniciar sesión"]'],['profile','.revista-profile-entry']].map(([name,sel])=>{
+    [['menu','#editorialMenu'],['brand','.landing-brand'],['search','.catalogue-search'],['account','.editorial-header-actions [aria-label="Iniciar sesión"]']].map(([name,sel])=>{
      const n=e.querySelector(sel),r=n.getBoundingClientRect(),s=getComputedStyle(n);
      return [name,{left:r.left,right:r.right,width:r.width,height:r.height,y:r.y,scroll:n.scrollWidth,client:n.clientWidth,pad:s.paddingLeft}];
     })));
    const verifyLayout=p=>{
-    assert.ok(p.menu.left>=8&&p.menu.right+3<=p.brand.left&&p.brand.right+3<=p.search.left&&p.search.right+3<=p.account.left&&p.account.right+3<=p.profile.left&&p.profile.right<=width-8,JSON.stringify(p));
+    assert.ok(p.menu.left>=8&&p.menu.right+3<=p.brand.left&&p.brand.right+3<=p.search.left&&p.search.right+3<=p.account.left&&p.account.right<=width-8,JSON.stringify(p));
     for(const box of Object.values(p)){
      assert.ok(box.width>=44&&box.height>=44&&box.scroll<=box.client+1,JSON.stringify(p));
      assert.ok(Math.abs(box.y-p.menu.y)<=1,JSON.stringify(p));
@@ -110,8 +121,7 @@ try{
    verifyLayout(await positions());
    assert.ok(await header.evaluate(e=>e.querySelector('.cinema-mark-name').getBoundingClientRect().right<=e.querySelector('.catalogue-search').getBoundingClientRect().left-6));
    assert.ok(await page.locator('.catalogue-account-label').isVisible());
-   assert.ok(await page.locator('.revista-profile-entry').isVisible());
-   for(const selector of ['.editorial-skip','#editorialMenu','.editorial-header .landing-brand','.editorial-header .catalogue-search','.editorial-header .editorial-account[aria-label="Iniciar sesión"]','.revista-profile-entry']){
+   for(const selector of ['.editorial-skip','#editorialMenu','.editorial-header .landing-brand','.editorial-header .catalogue-search','.editorial-header .editorial-account[aria-label="Iniciar sesión"]']){
     await page.keyboard.press('Tab');
     assert.equal(await page.locator(selector).evaluate(e=>e===document.activeElement),true,'Tab order: '+selector);
    }
