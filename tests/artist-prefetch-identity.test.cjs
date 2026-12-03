@@ -22,7 +22,8 @@ test('prefetch is intent-only, bounded, identity-safe and shares the gallery cac
  await root.UADAVArtistPrefetch.warm('UCHdmFPerxgEUdLeDNO2F_NA');
  await root.UADAVArtistPrefetch.warm('@anotherartist');
  await root.UADAVArtistPrefetch.warm('@thirdartist');
- assert.equal(calls.length,2,'max two channel queries');
+ assert.equal(calls.length,3,'max two channels: one identified UC gets videos and verified info; handle gets videos only');
+ assert.ok(calls.some(url=>url.includes('youtube/channel_library?kind=info&id=UCHdmFPerxgEUdLeDNO2F_NA')),'identified UC also requests metadata');
  assert.equal(cache[0].key,'https://qa.api.test/api/youtube/channel_library?id=UCHdmFPerxgEUdLeDNO2F_NA&kind=videos');
  assert.equal(cache[0].ttl,300000);
  assert.equal(cache[0].stale,86400000);
