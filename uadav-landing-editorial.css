@@ -24,7 +24,9 @@ body.editorial-landing[data-page=promo] .landing-hero{min-height:clamp(520px,79s
 .editorial-landing .landing-hero-bottom{left:var(--ed-gutter);right:var(--ed-gutter)}
 .editorial-landing .editorial-create{margin-top:12px;min-height:44px;padding:8px 20px;background:#0c2036b3}
 .editorial-landing .landing-footnote{margin-top:10px}
-.editorial-landing .landing-actions .editorial-secondary-discover{display:none}
+body.editorial-landing[data-page=promo] .landing-actions>.editorial-secondary-discover{display:none}
+body.editorial-landing #publicSiteFooter :is(a[href="/convenios.html"],a[href="/documentacion.html"],#publicFooterVisits){display:none}
+.editorial-poster[data-theme=musica] .editorial-poster-art{background-image:linear-gradient(0deg,#07101cab 0%,#10305f0f 100%),url('/assets/visual/music-genres.webp');background-size:100% 100%,260% 260%;background-position:center,left 10%}
 body.editorial-landing[data-page=promo] .landing-section{max-width:1440px;width:100%;padding:clamp(33px,5vw,65px) var(--ed-gutter);margin-inline:auto}
 .editorial-section-label,.editorial-landing .landing-section-head{margin-bottom:22px}
 .editorial-section-label h2{margin:0 0 7px}
