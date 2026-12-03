@@ -121,3 +121,48 @@ if(typeof document==='object')
  if(typeof module==='object'&&module.exports)module.exports={railState,nextScroll,dragIntent};
  if(root.document)mountRails(root.document);
 })(typeof window==='object'?window:globalThis);
+
+(function(root){
+ 'use strict';
+ function advanceHeader(last,y,floor,shown,travel,locked=false){
+  if(locked||y<=10)return {last:y,shown:true,travel:0};
+  const delta=y-last;
+  if(Math.abs(delta)<2)return {last,shown,travel};
+  const sum=Math.sign(delta)===Math.sign(travel)?travel+delta:delta;
+  if(sum<=-9)return {last:y,shown:true,travel:0};
+  if(sum>=17&&y>floor)return {last:y,shown:false,travel:0};
+  return {last:y,shown,travel:sum};
+ }
+ function mountHeader(doc){
+  const header=doc.querySelector('.editorial-header'),drawer=doc.getElementById('editorialDrawer');
+  if(!header||!drawer||!root.matchMedia||!root.requestAnimationFrame)return;
+  const mobile=root.matchMedia('(max-width: 640px)');
+  let state,frame=0,active=false;
+  const y=()=>Math.max(0,Math.min(doc.documentElement.scrollHeight-root.innerHeight,root.scrollY||0));
+  function draw(){
+   frame=0;
+   if(!active)return;
+   const locked=drawer.open||!!header.querySelector(':focus-visible');
+   const current=y();
+   state=advanceHeader(state.last,current,Math.max(header.offsetHeight+12,72),state.shown,state.travel,locked);
+   header.toggleAttribute('data-landing-headroom-scrolled',current>10);
+   header.toggleAttribute('data-landing-headroom-away',!state.shown);
+  }
+  function request(){if(active&&!frame)frame=root.requestAnimationFrame(draw);}
+  function syncMobile(){
+   active=mobile.matches;
+   state={last:y(),shown:true,travel:0};
+   header.toggleAttribute('data-landing-headroom',active);
+   header.removeAttribute('data-landing-headroom-away');
+   header.toggleAttribute('data-landing-headroom-scrolled',active&&y()>10);
+  }
+  syncMobile();
+  if(mobile.addEventListener)mobile.addEventListener('change',syncMobile);
+  else mobile.addListener?.(syncMobile);
+  root.addEventListener('scroll',request,{passive:true});
+  header.addEventListener('focusin',request);
+  if('MutationObserver' in root)new root.MutationObserver(request).observe(drawer,{attributes:true,attributeFilter:['open']});
+ }
+ if(typeof module==='object'&&module.exports)module.exports.advanceHeader=advanceHeader;
+ if(root.document)mountHeader(root.document);
+})(typeof window==='object'?window:globalThis);

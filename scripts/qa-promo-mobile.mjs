@@ -63,6 +63,59 @@ try{
    assert.ok(layout.posterAspect>1.7,JSON.stringify(layout));
    assert.ok(layout.collections>=3,JSON.stringify(layout));
   }
+
+  if(mobile){
+   const header=page.locator('.editorial-header');
+   const bar=()=>header.evaluate(e=>({top:e.getBoundingClientRect().top,bottom:e.getBoundingClientRect().bottom,width:e.scrollWidth,client:e.clientWidth,position:getComputedStyle(e).position,bg:getComputedStyle(e).backgroundColor,away:e.hasAttribute('data-landing-headroom-away')}));
+   const top=await bar();
+   assert.equal(top.position,'fixed');assert.equal(top.top,0);assert.ok(top.width<=top.client+1);
+   const topCT=await page.locator('#landingTitle').boundingBox();
+   assert.ok(topCT.y>top.bottom,JSON.stringify({top,topCT}));
+   await page.evaluate(()=>scrollTo(0,300));
+   await page.waitForFunction(()=>document.querySelector('.editorial-header').getBoundingClientRect().bottom<0);
+   const hidden=await bar();assert.equal(hidden.away,true);
+   const cdp=await context.newCDPSession(page);
+   const rail=page.locator('#cineArtsTrack');
+   const rb=await rail.boundingBox();
+   const xs=Math.min(width-28,Math.round(rb.x+rb.width-40));
+   const yr=Math.round(rb.y+rb.height/2);
+   assert.ok(yr>0&&yr<height,JSON.stringify(rb));
+   const oldY=await page.evaluate(()=>Math.round(scrollY));
+   await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:xs,y:yr}]});
+   for(let k=1;k<=6;k++)await cdp.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x:xs-k*22,y:yr}]});
+   await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+   await page.waitForFunction(()=>document.querySelector('#cineArtsTrack').scrollLeft>20);
+   assert.ok(Math.abs(await page.evaluate(()=>Math.round(scrollY))-oldY)<=2);
+   assert.equal((await bar()).away,true);
+   await page.evaluate(()=>scrollBy(0,-12));
+   await page.waitForFunction(()=>document.querySelector('.editorial-header').getBoundingClientRect().top===0);
+   const revealed=await bar();
+   assert.equal(revealed.bg,'rgb(7, 18, 27)');
+   const beforeSwipeBack=await rail.evaluate(e=>e.scrollLeft);
+   const backBox=await rail.boundingBox();
+   const backY=Math.round(backBox.y+backBox.height*.62);
+   const revealedY=await page.evaluate(()=>Math.round(scrollY));
+   await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:70,y:backY}]});
+   for(let k=1;k<=6;k++)await cdp.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x:70+k*22,y:backY}]});
+   await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+   await page.waitForFunction(x=>document.querySelector('#cineArtsTrack').scrollLeft<x-15,beforeSwipeBack);
+   assert.ok(Math.abs(await page.evaluate(()=>Math.round(scrollY))-revealedY)<=2);
+   assert.equal((await bar()).away,false);
+   const account=page.getByRole('link',{name:'Mi cuenta'});
+   assert.equal(await account.getAttribute('href'),'/app.html?view=%2Fusuario.html%3Fvista%3Dcuenta');
+   const menu=page.getByRole('button',{name:'Abrir menú'});
+   await menu.click();await page.getByRole('dialog').waitFor({state:'visible'});
+   await page.evaluate(()=>scrollBy(0,180));
+   assert.equal((await bar()).away,false);
+   await page.keyboard.press('Escape');await page.getByRole('dialog').waitFor({state:'hidden'});
+   assert.equal(await menu.evaluate(e=>document.activeElement===e),true);
+   await page.screenshot({path:dir+'/promo-header-revealed-'+width+'.png'});
+   await page.locator('#landingTitle').evaluate(e=>e.focus());
+   console.log('headroom '+JSON.stringify({width,top:top.top,hiddenBottom:hidden.bottom,up:revealed.top,railMoved:true,menuEscape:true}));
+  }else{
+   assert.equal(await page.locator('.editorial-header').getAttribute('data-landing-headroom'),null);
+   assert.equal(await page.locator('.editorial-header').evaluate(e=>getComputedStyle(e).position),'absolute');
+  }
   assert.equal(writes,0);
   await context.close();
   console.log(JSON.stringify({width,height,...layout}));

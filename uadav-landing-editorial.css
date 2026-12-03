@@ -419,3 +419,23 @@ body.cinema-landing[data-page=promo] .cinema-footer{display:block;background:#07
  .cinema-landing .cinema-rail-cue{font-size:9px;}
  .cinema-landing .cinema-collections-grid .landing-discover{padding-inline:7px;}
 }
+
+/* Same mobile header, out of document flow. Vertical intent alone opens or tucks it. */
+@media(max-width:640px){
+ body.cinema-landing[data-page=promo] .editorial-header[data-landing-headroom]{
+  position:fixed;inset:0 0 auto;transform:translateY(0);
+  transition:transform .19s ease-out;
+ }
+ body.cinema-landing[data-page=promo] .editorial-header[data-landing-headroom][data-landing-headroom-scrolled]{
+  background:#07121b;border-bottom:1px solid #233a4c;box-shadow:0 5px 16px #03091070;
+ }
+ body.cinema-landing[data-page=promo] .editorial-header[data-landing-headroom][data-landing-headroom-away]{
+  transform:translateY(calc(-100% - 8px));pointer-events:none;
+ }
+ body.cinema-landing[data-page=promo] .editorial-header[data-landing-headroom]:has(:focus-visible){
+  transform:translateY(0);pointer-events:auto;transition:none;
+ }
+}
+@media(max-width:640px) and (prefers-reduced-motion:reduce){
+ body.cinema-landing[data-page=promo] .editorial-header[data-landing-headroom]{transition:none;}
+}

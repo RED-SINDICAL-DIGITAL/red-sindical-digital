@@ -115,3 +115,15 @@ test('footer accordion remains stacked and unique outside the button row',()=>{
  assert.equal((html.match(/<section id="ayuda"/g)||[]).length,1);
  assert.doesNotMatch(html,/<footer[\s\S]+data-route="\/promo/);
 });
+
+test('headroom needs genuine vertical intent, ignores minor noise and stays open under focus or menu',()=>{
+ const {advanceHeader}=require('../uadav-landing-editorial.js');
+ assert.deepEqual(advanceHeader(100,101,72,true,0),{last:100,shown:true,travel:0});
+ assert.equal(advanceHeader(100,119,72,true,0).shown,false);
+ const down=advanceHeader(100,108,72,true,0);
+ assert.equal(advanceHeader(down.last,117,72,down.shown,down.travel).shown,false);
+ assert.equal(advanceHeader(119,110,72,false,0).shown,true);
+ assert.equal(advanceHeader(119,112,72,false,0).shown,false);
+ assert.equal(advanceHeader(150,190,72,false,0,true).shown,true);
+ assert.equal(advanceHeader(20,8,72,false,0).shown,true);
+});
