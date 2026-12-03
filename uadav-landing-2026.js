@@ -1,6 +1,6 @@
 (function(){'use strict';document.addEventListener('click',event=>{const link=event.target.closest('a[data-enter]');if(link)window.UADAVFirstVisit?.markEntry()});window.addEventListener('beforeinstallprompt',event=>event.preventDefault());
-const base=window.PLATFORM_API_BASE||window.UADAV_API_BASE;const reveal=()=>document.documentElement.classList.remove('hero-loading');if(!base){reveal();return;}const destinations={'index-v117':'discover',artistas:'artists','para-artistas':'artists','en-vivo':'live',radio:'radios',cartelera:'cartelera','bolsa-trabajo':'jobs',usuario:'profile',buscar:'search','peliculas-series':'media',podcasts:'podcasts'};
-const blocks={discover:'discover',creators:'artists',work:'jobs'};
+const base=window.PLATFORM_API_BASE||window.UADAV_API_BASE;const reveal=()=>document.documentElement.classList.remove('hero-loading');if(!base){reveal();return;}const destinations={descubrir:'discover','index-v117':'discover',artistas:'artists','para-artistas':'artists','en-vivo':'live',radio:'radios',cartelera:'cartelera','bolsa-trabajo':'jobs',usuario:'profile',buscar:'search','peliculas-series':'media',podcasts:'podcasts'};
+const blocks={videos:'discover',discover:'discover',creators:'artists',work:'jobs'};
 let visibility={};
 function applyVisibility(){
   for(const block of document.querySelectorAll('[data-landing-block]')){
