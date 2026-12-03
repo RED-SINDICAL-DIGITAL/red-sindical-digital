@@ -18,7 +18,7 @@ test('desktop and mobile reuse the same navigation routes and accessible SVG ico
  for(const [markup,routes] of [[desktop,['/index-v117.html','/artistas.html','/en-vivo.html','/cartelera.html','/bolsa-trabajo.html']],[mobile,['/index-v117.html','/en-vivo.html','/cartelera.html','/bolsa-trabajo.html','/usuario.html']]]){
   const buttons=[...markup.matchAll(/<button\b([^>]*)>([\s\S]*?)<\/button>/g)];
   assert.deepEqual(buttons.map(x=>x[1].match(/data-route="([^"]+)"/)?.[1]),routes);
-  for(const button of buttons)assert.match(button[2],/<svg\b[^>]*\baria-hidden="true"/);
+  for(const button of buttons)assert.match(button[2],/<svg\b[^>]*\baria-hidden="true"|<i aria-hidden="true">\s*<svg\b/);
  }
 });
 test('retired profile override is absent and the maintained native CSS is embedded once',()=>{
