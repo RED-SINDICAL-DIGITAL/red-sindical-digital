@@ -89,18 +89,25 @@ test('the landing presents one footer, one legal nav, and a text wordmark by def
  assert.equal(model.values({landing_page:{values:{creators_7:'Mi texto propio'}}}).creators_7,'Mi texto propio');
 });
 
-test('three shelves expose focusable native tracks plus separately labeled controls with real endpoints',()=>{
- const {railState,nextScroll}=require('../uadav-landing-editorial.js');
- for(const track of ['cineArtsTrack','cineMediaTrack','cinemaCollectionsTrack']){
+
+test('the two rails use native focusable tracks with drag cues and collections are a non-scrolling grid',()=>{
+ const {railState,nextScroll,dragIntent}=require('../uadav-landing-editorial.js');
+ for(const track of ['cineArtsTrack','cineMediaTrack']){
   assert.match(html,new RegExp('id="'+track+'" tabindex="0" data-rail-scroll'));
-  assert.equal((html.match(new RegExp('aria-controls="'+track+'"','g'))||[]).length,2);
+  assert.match(html,new RegExp('id="'+track+'Cue">Deslizá para ver más'));
  }
- assert.deepEqual(railState(0,120,100),{limit:20,x:0,overflow:true,back:false,next:true});
- assert.deepEqual(railState(20,120,100),{limit:20,x:20,overflow:true,back:true,next:false});
+ assert.doesNotMatch(html,/data-rail-step|Siguiente: |Anterior: /);
+ assert.match(html,/class="landing-discover-rail cinema-collections-grid" id="cinemaCollectionsTrack" role="group"/);
+ assert.deepEqual(railState(0,120,100),{limit:20,x:0,overflow:true});
+ assert.deepEqual(railState(20,120,100),{limit:20,x:20,overflow:true});
  assert.equal(railState(5,100,100).overflow,false);
  assert.equal(nextScroll(railState(0,820,400),[0,101,202,303,404],1,310),303);
  assert.equal(nextScroll(railState(303,820,400),[0,101,202,303,404],1,310),420);
  assert.equal(nextScroll(railState(420,820,400),[0,101,202,303,404],-1,310),101);
+ assert.equal(dragIntent(3,4),'pending');
+ assert.equal(dragIntent(25,4),'horizontal');
+ assert.equal(dragIntent(4,25),'vertical');
+ assert.equal(dragIntent(-20,0),'horizontal');
 });
 test('footer accordion remains stacked and unique outside the button row',()=>{
  assert.match(html,/<div class="cinema-footer-faq"><section id="ayuda"/);

@@ -264,15 +264,7 @@ body.cinema-landing[data-page=promo] .cinema-footer{display:block;background:#07
 /* Each shelf is one native scrolling surface. Controls stay put through filtering and resizing. */
 .cinema-landing .cinema-rail-head,.cinema-landing .cinema-collection-title{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:7px 12px;margin-bottom:5px;}
 .cinema-landing .cinema-rail-head h2,.cinema-landing .cinema-collection-title h2{margin:0;min-width:0;}
-.cinema-landing .cinema-rail-controls{display:flex;gap:5px;align-items:center;flex:none;}
-.cinema-landing .cinema-rail-controls button{
- min-height:36px;min-width:40px;display:inline-flex;justify-content:center;align-items:center;gap:5px;
- padding:4px 10px;border-radius:5px;border:1px solid #3c596b;color:#e6f6ff;background:#142337;
- font-size:12px;line-height:1;font-weight:700;white-space:nowrap;cursor:pointer;
-}
-.cinema-landing .cinema-rail-controls button span{font-size:19px;line-height:.8;}
-.cinema-landing .cinema-rail-controls button:not([aria-disabled="true"]):hover{background:#254457;border-color:#6bb9ca;}
-.cinema-landing .cinema-rail-controls button[aria-disabled="true"]{color:#9cadbc;background:#0d1620;border-color:#273847;cursor:default;}
+
 .cinema-landing [data-rail-scroll][data-rail-enhanced]{scrollbar-width:none;}
 .cinema-landing [data-rail-scroll][data-rail-enhanced]::-webkit-scrollbar{display:none;}
 .cinema-landing [data-rail-scroll]{scroll-padding-inline:4px;overscroll-behavior-inline:contain;}
@@ -307,10 +299,33 @@ body.cinema-landing[data-page=promo] .cinema-footer{display:block;background:#07
  .cinema-landing .cinema-strip{grid-auto-columns:minmax(112px,45%);}
  .cinema-landing .landing-discover-rail{grid-auto-columns:minmax(127px,52%);}
  .cinema-landing .landing-discover{padding:10px;}
- .cinema-landing .cinema-rail-controls button{min-height:44px;min-width:44px;padding:5px 8px;}
 }
 @media(max-width:360px){
  .cinema-landing .cinema-rail-head,.cinema-landing .cinema-collection-title{row-gap:4px;}
  .cinema-landing .cinema-footer .cinema-appendix{width:100%;}
  .cinema-landing .cinema-footer .cinema-appendix [data-landing-block],.cinema-landing .cinema-footer .cinema-appendix .cinema-footer-entry{flex:1 1 110px;}
+}
+
+/* Drag is an extra desktop input; the tracks keep their native swipes and horizontal wheel behavior. */
+.cinema-landing .cinema-rail-cue{font-size:12px;font-weight:620;color:#a6bdce;line-height:1.3;}
+.cinema-landing .cinema-rail:has([data-rail-enhanced]:not([data-rail-overflow])) .cinema-rail-cue{visibility:hidden;}
+.cinema-landing [data-rail-dragging]{
+ scroll-snap-type:none!important;scroll-behavior:auto!important;
+ cursor:grabbing!important;user-select:none;-webkit-user-select:none;
+}
+.cinema-landing [data-rail-dragging] *{cursor:grabbing!important;}
+@media (hover:hover) and (pointer:fine){
+ .cinema-landing [data-rail-enhanced][data-rail-overflow],.cinema-landing [data-rail-enhanced][data-rail-overflow] a{cursor:grab;}
+}
+/* Collection cards are a responsive grid, with no hidden columns or carousel controls. */
+.cinema-landing .landing-discover-rail.cinema-collections-grid{
+ display:grid;grid-auto-flow:row;grid-template-columns:repeat(auto-fit,minmax(min(100%,174px),1fr));
+ gap:10px;overflow:visible;scroll-snap-type:none;padding:4px 4px 7px;
+}
+.cinema-landing .cinema-collections-grid .landing-discover{aspect-ratio:4/4.35;max-height:280px;}
+.cinema-landing .cinema-collections-grid .landing-discover h3{font-size:clamp(16px,1.6vw,24px);}
+@media(max-width:640px){
+ .cinema-landing .landing-discover-rail.cinema-collections-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;}
+ .cinema-landing .cinema-collections-grid .landing-discover{padding:9px;}
+ .cinema-landing .cinema-collections-grid .landing-discover h3{font-size:clamp(14px,4.2vw,19px);overflow-wrap:anywhere;}
 }
