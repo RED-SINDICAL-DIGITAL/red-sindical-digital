@@ -29,7 +29,7 @@ test('cinema composition is one cinematic hero, one discovery shelf, collections
  assert.deepEqual(markerOrder.map(k=>html.indexOf(k)),markerOrder.map(k=>html.indexOf(k)).sort((a,b)=>a-b));
  for (const s of markerOrder) assert.ok(html.includes(s),s);
  assert.equal((html.match(/class="cinema-strip"/g)||[]).length,1);
- assert.equal((html.match(/class="cinema-thumb scene-discipline"/g)||[]).length,10);
+ assert.equal((html.match(/class="cinema-thumb scene-discipline"/g)||[]).length,11);
  for (const frame of ['cinema-tv','cinema-laptop','cinema-phone'])assert.ok(html.includes(frame),frame);
  assert.match(html,/cinema-mark-star" aria-hidden="true">★<\/span><span class="cinema-mark-name">UADAV <b>STREAM/);
  assert.match(html,/data-landing-link="hero_5_url"/);
@@ -97,7 +97,7 @@ test('catalog and mobile-only rails use native scrolling without arrows',()=>{
   assert.match(html,new RegExp('id="'+track+'Cue">Deslizá para ver más'));
  }
  assert.doesNotMatch(html,/data-rail-step|Siguiente: |Anterior: /);
- assert.match(html,/class="landing-discover-rail cinema-collections-grid" id="cinemaCollectionsTrack" role="group" data-rail-scroll data-mobile-rail/);
+ assert.match(html,/class="landing-discover-rail cinema-collections-grid" id="cinemaCollectionsTrack" role="group" tabindex="0" data-rail-scroll/);
  assert.deepEqual(railState(0,120,100),{limit:20,x:0,overflow:true});
  assert.deepEqual(railState(20,120,100),{limit:20,x:20,overflow:true});
  assert.equal(railState(5,100,100).overflow,false);
@@ -166,4 +166,12 @@ test('editorial performer cards require a deliberately chosen public profile wit
  assert.equal(scene.profile(a,'B','https://preview.example',p),null);
  assert.throws(()=>model.validate({landing_page:{values:{scene_editorial_ids:'https://example.invalid'}}}),/identificadores públicos/);
  assert.doesNotMatch(html,/data-music-source|youtube\.com\/channel\//);
+});
+test('cinematic version keeps real rails, neutral default and compact desktop navigation',()=>{
+ assert.match(html,/id="cinematicWatchTrack" tabindex="0" data-rail-scroll/);
+ assert.match(html,/class="cinematic-nav" aria-label="Accesos de portada"/);
+ assert.match(html,/data-cinematic-header/);
+ assert.equal(model.values({}).footer_1,'Una plataforma para el talento argentino.');
+ assert.equal(model.values({landing_page:{values:{footer_1:'Una iniciativa de UADAV · Seccional Santa Fe.'}}}).footer_1,'Una plataforma para el talento argentino.');
+ assert.equal(model.values({landing_page:{values:{footer_1:'Texto propio'}}}).footer_1,'Texto propio');
 });

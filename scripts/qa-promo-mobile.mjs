@@ -61,28 +61,32 @@ try{
     ctaBounds:[cta.left,cta.right,cta.bottom,br.top],
     devicesBlue:getComputedStyle(q('.cinema-devices'),'::before').backgroundImage,
     footerCount:document.querySelectorAll('footer').length,
+    watchAspect:r('#cinematicWatchTrack a').width/r('#cinematicWatchTrack a').height,
+    collAspect:r('#cinemaCollectionsTrack a').width/r('#cinemaCollectionsTrack a').height,
+    faqSize:parseFloat(getComputedStyle(q('#ayuda h2')).fontSize),faqAlign:getComputedStyle(q('#ayuda h2')).textAlign,
     tracks:document.querySelectorAll('[data-rail-scroll]').length, arrows:document.querySelectorAll('[data-rail-step]').length
    };
   });
   assert.ok(layout.pageOverflow<=2,JSON.stringify(layout));
   if(!mobile)assert.ok(layout.gridOverflow<=2,JSON.stringify(layout));
-  assert.equal(layout.footerCount,1);assert.equal(layout.tracks,3);assert.equal(layout.arrows,0);
+  assert.equal(layout.footerCount,1);assert.equal(layout.tracks,4);assert.equal(layout.arrows,0);
   assert.ok(layout.cta>=44,JSON.stringify(layout));
+  for(const aspect of [layout.posterAspect,layout.watchAspect,layout.collAspect])assert.ok(aspect>.65&&aspect<.69,JSON.stringify(layout));
+  assert.equal(layout.faqAlign,'left');
+  assert.ok(mobile?layout.faqSize>=27&&layout.faqSize<=30:layout.faqSize>=34&&layout.faqSize<=42,JSON.stringify(layout));
   if(mobile){
    assert.ok(layout.hero<=500,JSON.stringify(layout));
    assert.ok(layout.overlap>=65,JSON.stringify(layout));
    assert.ok(layout.heroGap>=3&&layout.heroGap<=64,JSON.stringify(layout));
-   assert.ok(layout.posterAspect>.72&&layout.posterAspect<.8,JSON.stringify(layout));
    assert.ok(layout.posterWidth>=85&&layout.trackWidth/layout.posterWidth>=2.8&&layout.trackWidth/layout.posterWidth<=3.6,JSON.stringify(layout));
    assert.ok(layout.font>=12,JSON.stringify(layout));
-   assert.ok(layout.titlesFit&&layout.posterBorder===0,JSON.stringify(layout));
+   assert.ok(layout.titlesFit&&layout.posterBorder<=1,JSON.stringify(layout));
    assert.ok(layout.chapterGap>=20,JSON.stringify(layout));
    assert.ok(layout.ctaBounds[0]>=0&&layout.ctaBounds[1]<=width&&layout.ctaBounds[2]<layout.ctaBounds[3],JSON.stringify(layout));
-   assert.ok(layout.devicesBlue.includes('rgb(12, 52, 76)'),layout.devicesBlue);
+   assert.ok(layout.devicesBlue.includes('rgb(49, 49, 49)'),layout.devicesBlue);
    assert.ok(layout.gridOverflow>18,JSON.stringify(layout));
    assert.ok(layout.deviceFont>=21&&layout.deviceFont<=25.5,JSON.stringify(layout));
   }else{
-   assert.ok(layout.posterAspect>1.7,JSON.stringify(layout));
    assert.equal(layout.collectionBoxes.length,2,JSON.stringify(layout));
    const [first,second]=layout.collectionBoxes;
    assert.ok(first.width<=250&&second.width===first.width&&second.x-first.x-first.width>=8&&second.x-first.x-first.width<=16,JSON.stringify(layout.collectionBoxes));
@@ -115,8 +119,8 @@ try{
    const topCT=await page.locator('#landingTitle').boundingBox();
    assert.ok(topCT.y>top.bottom,JSON.stringify({top,topCT}));
    await page.evaluate(()=>scrollTo(0,300));
-   await page.waitForFunction(()=>document.querySelector('.editorial-header').getBoundingClientRect().bottom<0);
-   const hidden=await bar();assert.equal(hidden.away,true);
+   await page.waitForFunction(()=>document.querySelector('.editorial-header').hasAttribute('data-cinematic-scrolled'));
+   const sticky=await bar();assert.equal(sticky.top,top.top);assert.equal(sticky.away,false);
    const cdp=await context.newCDPSession(page);
    const rail=page.locator('#cineArtsTrack');
    const rb=await rail.boundingBox();
@@ -129,11 +133,11 @@ try{
    await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
    await page.waitForFunction(()=>document.querySelector('#cineArtsTrack').scrollLeft>20);
    assert.ok(Math.abs(await page.evaluate(()=>Math.round(scrollY))-oldY)<=2);
-   assert.equal((await bar()).away,true);
+   assert.equal((await bar()).away,false);
    await page.evaluate(()=>scrollBy(0,-12));
    await page.waitForFunction(()=>document.querySelector('.editorial-header').getBoundingClientRect().top===0);
    const revealed=await bar();
-   assert.equal(revealed.bg,'rgb(7, 18, 27)');
+   assert.equal(revealed.bg,'rgba(10, 10, 10, 0.92)');
    verifyLayout(await positions());
    const beforeSwipeBack=await rail.evaluate(e=>e.scrollLeft);
    const backBox=await rail.boundingBox();
@@ -173,12 +177,16 @@ try{
     await page.waitForFunction(id=>document.getElementById(id).scrollLeft>18,id);
    }
    console.log('mobile header order verified '+JSON.stringify({width,menuBrandAccount:await positions(),keyboard:true,drawerNavigation:true}));
-   console.log('headroom '+JSON.stringify({width,top:top.top,hiddenBottom:hidden.bottom,up:revealed.top,railMoved:true,menuEscape:true}));
+   console.log('sticky '+JSON.stringify({width,top:top.top,scrolledTop:sticky.top,railMoved:true,menuEscape:true}));
   }else{
    assert.equal(await page.locator('.editorial-header').getAttribute('data-landing-headroom'),null);
-   assert.equal(await page.locator('#cinemaCollectionsTrack').getAttribute('tabindex'),null);
-   assert.equal(await page.locator('.editorial-header').evaluate(e=>getComputedStyle(e).position),'absolute');
-   assert.ok(await page.locator('.editorial-header').evaluate(e=>e.querySelector('.landing-brand').getBoundingClientRect().right<e.querySelector('#editorialMenu').getBoundingClientRect().left));
+   assert.equal(await page.locator('#cinemaCollectionsTrack').getAttribute('tabindex'),'0');
+   assert.equal(await page.locator('.editorial-header').evaluate(e=>getComputedStyle(e).position),'fixed');
+   assert.ok(await page.locator('.editorial-header').evaluate(e=>e.querySelector('#editorialMenu').getBoundingClientRect().right<e.querySelector('.landing-brand').getBoundingClientRect().left));
+   assert.deepEqual(await page.getByRole('navigation',{name:'Accesos de portada'}).getByRole('link').allTextContents(),['Explorar','Colecciones','Guía']);
+   await page.evaluate(()=>scrollTo(0,300));
+   await page.waitForFunction(()=>document.querySelector('.editorial-header').hasAttribute('data-cinematic-scrolled'));
+   assert.equal(await page.locator('.editorial-header').evaluate(e=>e.getBoundingClientRect().top),0);
   }
   if(width===393||width===1366){
    await page.evaluate(()=>scrollTo(0,0));
@@ -309,11 +317,11 @@ try{
    assert.ok((await editorial.textContent()).includes('Perfil musical de prueba'));
    assert.equal(await editorial.locator('img').evaluate(x=>getComputedStyle(x).borderRadius),'100%');
    console.log('public profile fixture: only eligible pictured profile linked');
-   await page.goto(origin+'/promo.html?tema=escena',{waitUntil:'domcontentloaded'});
+   await page.goto(origin+'/promo.html',{waitUntil:'domcontentloaded'});
    await page.locator('#landingTitle').waitFor({state:'visible'});
-   assert.equal(await page.locator('html').getAttribute('data-landing-palette'),'escena');
-   assert.equal(await page.locator('.landing-hero .landing-btn.primary').evaluate(e=>getComputedStyle(e).backgroundColor),'rgb(255, 154, 134)');
-   await page.screenshot({path:dir+'/promo-escena-393.png',fullPage:true});
+   assert.ok(await page.locator('body').evaluate(e=>e.classList.contains('cinematic-landing')));
+   assert.equal(await page.locator('.landing-hero .landing-btn.primary').evaluate(e=>getComputedStyle(e).backgroundColor),'rgb(98, 220, 251)');
+   await page.screenshot({path:dir+'/promo-cinematica-393.png',fullPage:true});
   }
   assert.equal(writes,0);
   await context.close();
