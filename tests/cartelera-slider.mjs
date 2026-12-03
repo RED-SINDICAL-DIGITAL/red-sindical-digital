@@ -22,7 +22,12 @@ assert(!html.includes('const picks=list.slice('));
 console.log('PASS: slider modes, empty fallback, inactive campaigns and safe URLs');
 
 // The default hero must exist before JavaScript or any API response.
-const initialHero=html.slice(html.indexOf('<div id="heroSlider"'),html.indexOf('<form id="searchForm"'));
+const heroStart=html.indexOf('<div id="heroSlider"');
+const searchStart=html.indexOf('<form id="searchForm"');
+assert.ok(searchStart>=0&&heroStart>searchStart,'search precedes the slider in document and keyboard order');
+const heroEnd=html.indexOf('</section>',heroStart);
+assert.ok(heroEnd>heroStart,'initial hero stays within its section');
+const initialHero=html.slice(heroStart,heroEnd);
 assert.match(initialHero,/<div class="hero-slide active" data-generic-hero>/);
 assert.match(initialHero,/<h1>Encontrá tu próximo espectáculo\.<\/h1>/);
 assert.match(initialHero,/href="#grid"/);

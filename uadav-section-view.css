@@ -1,0 +1,76 @@
+/* One compact view heading and gutter; content and actions still belong to each section. */
+body:is([data-page="cartelera"],[data-page="bolsa-trabajo"],[data-page="artistas"],[data-page="en-vivo"]) {
+  --section-gutter: clamp(14px, 3.5vw, 48px);
+  --section-frame: 1460px;
+  --section-soft: #a9bdce;
+  --section-focus: #61d6f4;
+}
+body[data-page="cartelera"] > main.shell,
+body[data-page="bolsa-trabajo"] > .shell,
+body[data-page="artistas"] > main.wrap,
+body[data-page="en-vivo"] > main.page {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: var(--section-frame);
+  padding-inline: var(--section-gutter);
+  margin-inline: auto;
+}
+body:is([data-page="cartelera"],[data-page="bolsa-trabajo"],[data-page="artistas"],[data-page="en-vivo"]) .uadav-section-heading {
+  margin: 0 0 16px!important;
+  padding: 18px 0 0!important;
+  border: 0!important;
+  background: none!important;
+}
+body:is([data-page="cartelera"],[data-page="bolsa-trabajo"],[data-page="artistas"],[data-page="en-vivo"]) .uadav-section-heading h1 {
+  font-size: clamp(28px,4.2vw,46px)!important;
+  line-height: 1.12;
+  letter-spacing: -.034em;
+  margin: 0;
+  text-wrap: balance;
+}
+body:is([data-page="cartelera"],[data-page="bolsa-trabajo"],[data-page="artistas"],[data-page="en-vivo"]) .uadav-section-heading p {
+  color: var(--section-soft);
+  max-width: 64ch;
+  font-size: 14px;
+  line-height: 1.5;
+  margin: 8px 0 0;
+}
+body[data-page="en-vivo"] > main.page { padding-top: 0; }
+body[data-page="en-vivo"] .hero.uadav-section-heading { margin: 0 0 16px!important; }
+body[data-page="bolsa-trabajo"] .jobs-intro.uadav-section-heading::before,
+body[data-page="bolsa-trabajo"] .jobs-intro.uadav-section-heading::after { content: none; }
+body[data-page="bolsa-trabajo"] .jobs-title-row,
+body[data-page="cartelera"] .events-title-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px 16px;
+}
+body[data-page="bolsa-trabajo"] .jobs-title-row .job-quick-actions { margin: 0; }
+body:is([data-page="cartelera"],[data-page="bolsa-trabajo"]) .uadav-section-action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  font-size: 13px;
+  padding: 9px 14px;
+  white-space: nowrap;
+}
+body:is([data-page="cartelera"],[data-page="bolsa-trabajo"]) .uadav-section-action:focus-visible {
+  outline: 2px solid var(--section-focus);
+  outline-offset: 3px;
+}
+body[data-page="cartelera"] #searchForm { margin: 0 0 14px; }
+body[data-page="cartelera"] #premiumRail[hidden] { display: none!important; }
+body[data-page="bolsa-trabajo"] #buscar-oportunidades { padding: 0; }
+body[data-page="bolsa-trabajo"] #buscar-oportunidades > h2 { margin: 0 0 12px; }
+@media (max-width: 640px) {
+  body[data-page="bolsa-trabajo"] #buscar-oportunidades > .search {
+    grid-template-columns: repeat(2,minmax(0,1fr))!important;
+    gap: 8px;
+  }
+  body[data-page="bolsa-trabajo"] #buscar-oportunidades > .search :is(#q,.job-filter-actions) { grid-column: 1/-1; }
+  body[data-page="bolsa-trabajo"] #buscar-oportunidades > .search :is(input,select) { min-width: 0; width: 100%; }
+  body[data-page="bolsa-trabajo"] #buscar-oportunidades .job-filter-actions { justify-content: flex-start; }
+}

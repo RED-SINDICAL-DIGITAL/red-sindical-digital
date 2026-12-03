@@ -18,6 +18,11 @@ test('all four screens have narrow, page-scoped CSS and preserve responsive cont
    const extra=fs.readFileSync('uadav-explore-readable-titles.css','utf8');
    assert.match(extra,/body\[data-page="index-v117"\]/);
    assert.doesNotMatch(extra,/display\s*:\s*none/);
+  } else if(file==='cartelera.html') {
+   assert.match(src[file],/<\/style><link rel="stylesheet" href="\/uadav-section-view\.css\?v=20261203-1"><\/head>/);
+   const view=fs.readFileSync('uadav-section-view.css','utf8');
+   assert.match(view,/body\[data-page="cartelera"\] #premiumRail\[hidden\]/);
+   assert.match(view,/min-height:\s*44px/);
   } else assert.match(src[file],/<\/style><\/head>/);
  }
 });
