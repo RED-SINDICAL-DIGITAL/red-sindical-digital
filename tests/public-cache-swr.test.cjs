@@ -48,7 +48,7 @@ test('expired cache is not displayed as current or retained after failures',asyn
 });
 test('private endpoints and credential-bearing public URLs cannot opt in',()=>{
  const h=harness();
- for(const key of [api+'admin/users',api+'login',api+'mi-perfil',api+'public/artistas?token=secret',api+'public/artistas?email=a%40b.com']){
+ for(const key of [api+'admin/users',api+'login',api+'mi-perfil',api+'public/unknown-personal-route',api+'public/artistas?token=secret',api+'public/artistas?email=a%40b.com']){
   assert.throws(()=>h.cache.observePublic(key,()=>Promise.resolve([]),()=>{}),/públicos/);
  }
 });
