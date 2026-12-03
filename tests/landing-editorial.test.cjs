@@ -6,7 +6,7 @@ const html=fs.readFileSync(require('node:path').join(__dirname,'../promo.html'),
 test('new editorial blocks exist and saved off switches stay off',()=>{
  const old=['hero','discover','creators','work','advertising','devices','faq'].map(id=>({id,enabled:id!=='work'}));
  const sections=model.blockOrder({blocks:old});
- assert.deepEqual(sections.map(x=>x.id),['hero','videos','discover','devices','benefits','creators','work','advertising','faq']);
+ assert.deepEqual(sections.map(x=>x.id),['hero','videos','discover','devices','creators','work','advertising','faq']);
  assert.equal(sections.find(x=>x.id==='work').enabled,false);
  assert.deepEqual(model.blockOrder({blocks:[{id:'devices',enabled:false},{id:'hero'}]}).slice(0,2),[{id:'devices',enabled:false},{id:'hero',enabled:true}]);
  for(const {id} of sections)assert.ok(html.includes('data-landing-block="'+id+'"'));
@@ -23,13 +23,13 @@ test('public entry and account destinations are distinct; no store badge or impo
  assert.doesNotMatch(html,/play\.google\.com|suscribite|teatrix\.com/i);
 });
 
-test('cinema composition is a fullscreen hero, two horizontal rails, oversized device showcase, benefits and a compact appendix',()=>{
+test('cinema composition is one cinematic hero, one discovery shelf, collections, devices and essential footer',()=>{
  const css=fs.readFileSync(require('node:path').join(__dirname,'../uadav-landing-editorial.css'),'utf8');
- const markerOrder=['class="landing-hero"','class="cinema-catalog"','class="cinema-mondo"','class="landing-device cinema-devices"','class="cinema-benefits"','class="cinema-appendix"'];
+ const markerOrder=['class="landing-hero"','class="cinema-catalog"','class="cinema-mondo"','class="landing-device cinema-devices"', 'class="cinema-appendix cinema-quick-links"'];
  assert.deepEqual(markerOrder.map(k=>html.indexOf(k)),markerOrder.map(k=>html.indexOf(k)).sort((a,b)=>a-b));
  for (const s of markerOrder) assert.ok(html.includes(s),s);
- assert.equal((html.match(/class="cinema-strip"/g)||[]).length,2);
- assert.equal((html.match(/class="cinema-thumb"/g)||[]).length,16);
+ assert.equal((html.match(/class="cinema-strip"/g)||[]).length,1);
+ assert.equal((html.match(/class="cinema-thumb"/g)||[]).length,7);
  for (const frame of ['cinema-tv','cinema-laptop','cinema-phone'])assert.ok(html.includes(frame),frame);
  assert.match(html,/cinema-mark-star" aria-hidden="true">★<\/span><span class="cinema-mark-name">UADAV <b>STREAM/);
  assert.match(html,/data-landing-link="hero_5_url"/);
@@ -92,7 +92,7 @@ test('the landing presents one footer, one legal nav, and a text wordmark by def
 
 test('catalog and mobile-only rails use native scrolling without arrows',()=>{
  const {railState,nextScroll,dragIntent}=require('../uadav-landing-editorial.js');
- for(const track of ['cineArtsTrack','cineMediaTrack']){
+ for(const track of ['cineArtsTrack']){
   assert.match(html,new RegExp('id="'+track+'" tabindex="0" data-rail-scroll'));
   assert.match(html,new RegExp('id="'+track+'Cue">Deslizá para ver más'));
  }
@@ -112,10 +112,15 @@ test('catalog and mobile-only rails use native scrolling without arrows',()=>{
 test('footer accordion remains stacked and unique outside the button row',()=>{
  assert.match(html,/<div class="cinema-footer-faq"><section id="ayuda"/);
  assert.match(html,/<h2 data-landing-text="faq_1">Preguntas frecuentes<\/h2>/);
- assert.ok(html.lastIndexOf('class="cinema-footer-faq"')<html.lastIndexOf('class="cinema-appendix"'));
- assert.ok(html.lastIndexOf('class="cinema-appendix"')<html.lastIndexOf('class="cinema-footer-id"'));
+ assert.ok(html.lastIndexOf('class="cinema-footer-faq"')<html.lastIndexOf('class="cinema-appendix cinema-quick-links"'));
+ assert.ok(html.lastIndexOf('class="cinema-appendix cinema-quick-links"')<html.lastIndexOf('class="cinema-footer-id"'));
  assert.equal((html.match(/<details name="uadav-landing-faq">/g)||[]).length,4);
+
  assert.equal((html.match(/<section id="ayuda"/g)||[]).length,1);
+ assert.equal((html.match(/class="cinema-quiet-link"/g)||[]).length,4);
+ assert.doesNotMatch(html,/id="cineMediaTrack"|class="cinema-benefits"/);
+ assert.match(html,/<details class="cinema-faq-more"><summary>Más preguntas<\/summary>/);
+ assert.equal((html.match(/>Guía de uso</g)||[]).length,1);
  assert.doesNotMatch(html,/<footer[\s\S]+data-route="\/promo/);
 });
 

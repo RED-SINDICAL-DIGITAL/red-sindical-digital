@@ -568,3 +568,52 @@ body.cinema-landing[data-page=promo] .cinema-footer{display:block;background:#07
  .cinema-landing .cinema-footer .cinema-appendix{width:min(100%,460px);}
  .cinema-landing .cinema-footer .cinema-appendix [data-landing-block],.cinema-landing .cinema-footer .cinema-appendix .cinema-footer-entry{flex:1 1 44%;}
 }
+
+/* Public entry trims the second discovery shelf and closes with plain, useful links. */
+.cinema-landing .cinema-collections-grid .landing-discover{box-shadow:none;}
+.cinema-landing .cinema-devices{margin-bottom:0;}
+.cinema-landing .cinema-footer .cinema-footer-faq{margin-bottom:13px;}
+.cinema-landing .cinema-footer-faq h2{margin-bottom:8px;}
+.cinema-landing .cinema-faq-list{
+ border:0;border-bottom:1px solid #203441;border-radius:0;padding:0;background:transparent;
+}
+.cinema-landing .cinema-footer .cinema-faq-list > details,
+.cinema-landing .cinema-footer .cinema-faq-secondary > details{
+ padding:0;box-sizing:border-box;display:block;width:100%;margin:0!important;
+ border:0;border-top:1px solid #203441;border-radius:0;background:transparent;
+}
+.cinema-landing .cinema-footer .cinema-faq-list > details:first-child{border-top:1px solid #203441;}
+.cinema-landing .cinema-footer .cinema-faq-secondary{padding-inline-start:12px;border-inline-start:1px solid #284052;}
+.cinema-landing .cinema-footer .cinema-faq-secondary > details > summary{
+ display:flex;align-items:center;justify-content:space-between;min-height:44px;font-size:13px;
+ gap:8px;line-height:1.35;color:#e1edf8;overflow-wrap:anywhere;
+}
+.cinema-landing .cinema-footer .cinema-faq-secondary > details > p{
+ margin:0;padding:0 0 10px;line-height:1.55;max-width:64ch;overflow-wrap:anywhere;font-size:13px;color:#bbcedb;
+}
+.cinema-landing .cinema-footer .cinema-faq-more > summary{font-weight:600;color:#adbfcd;}
+.cinema-landing .cinema-footer #ayuda .editorial-help-links{display:flex;justify-content:center;margin:0;}
+.cinema-landing .cinema-footer #ayuda .editorial-help-links a{
+ display:inline-flex;align-items:center;min-height:44px;color:#a6c7d9;font-size:13px;text-decoration:underline;text-underline-offset:3px;
+}
+.cinema-landing .cinema-footer .cinema-quick-links{gap:0 16px;align-items:center;justify-content:center;}
+.cinema-landing .cinema-footer .cinema-quick-links :is([data-landing-block],.cinema-footer-entry){flex:0 1 auto;}
+.cinema-landing .cinema-footer .cinema-quick-links a.cinema-quiet-link:not([hidden]){
+ display:inline-flex;align-items:center;width:auto;min-height:44px;padding:3px 0;
+ color:#d5e6ef;background:transparent;border:0;border-radius:0;box-shadow:none;
+ text-decoration:underline;text-decoration-thickness:1px;text-decoration-color:#6d879b;text-underline-offset:3px;
+ font-size:13px;font-weight:620;overflow-wrap:anywhere;
+}
+.cinema-landing .cinema-footer .cinema-quick-links a.cinema-quiet-link:hover{color:#8febff;background:transparent;}
+@media(max-width:640px){
+ .cinema-landing .cinema-mondo{padding-top:23px;}
+ .cinema-landing .landing-discover-rail.cinema-collections-grid{grid-auto-columns:minmax(152px,53%);}
+ .cinema-landing .editorial-header-brand .landing-brand{max-width:min(40vw,205px);}
+ .cinema-landing .editorial-header-brand .landing-brand img{max-width:100%!important;}
+ .cinema-landing .editorial-header-brand .cinema-mark-name{overflow:visible;}
+ .cinema-landing .editorial-header-brand .landing-brand:has(.cinema-mark-name){overflow:visible;font-size:clamp(14px,4.32vw,17px);}
+}
+@media(max-width:350px){
+ body.cinema-landing[data-page=promo] .editorial-header{column-gap:4px;}
+ .cinema-landing .editorial-header-actions .editorial-account{padding-inline:5px;gap:3px;}
+}
