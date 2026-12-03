@@ -82,7 +82,7 @@ try{
    assert.ok(layout.titlesFit&&layout.posterBorder<=1,JSON.stringify(layout));
    assert.ok(layout.chapterGap>=20,JSON.stringify(layout));
    assert.ok(layout.ctaBounds[0]>=0&&layout.ctaBounds[1]<=width&&layout.ctaBounds[2]<layout.ctaBounds[3],JSON.stringify(layout));
-   assert.ok(layout.devicesBlue.includes('rgb(11, 92, 112)'),layout.devicesBlue);
+   assert.ok(layout.devicesBlue.includes('rgb(17, 94, 116)'),layout.devicesBlue);
    assert.ok(layout.gridOverflow>18,JSON.stringify(layout));
    assert.ok(layout.deviceFont>=21&&layout.deviceFont<=25.5,JSON.stringify(layout));
   }else{
