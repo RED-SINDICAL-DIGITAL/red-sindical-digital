@@ -1,0 +1,21 @@
+name: Public SWR cache contracts
+on:
+  pull_request:
+    paths:
+      - 'uadav-public-cache-v123.js'
+      - 'tests/public-cache-swr.test.cjs'
+      - '.github/workflows/public-swr-cache.yml'
+      - 'docs/public-data-refresh-policy.md'
+  workflow_dispatch:
+jobs:
+  public-cache:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Validate reactive public cache contract
+        run: node --test tests/public-cache-swr.test.cjs
