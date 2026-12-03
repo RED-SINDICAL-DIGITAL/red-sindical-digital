@@ -32,3 +32,6 @@ test('filtered Bolsa offers reset; cached and failed loads offer no empty-state 
  for(const state of [[false,true,false],[false,false,true],[true,true,false],[true,false,true]])
   assert.doesNotMatch(j.ctx.jobEmptyMarkup(...state),/button|href/);
 });
+test('old events do not count as filterable upcoming results',()=>{
+ assert.match(e.html,/eventEmptyMarkup\(current\.some\(event=>UADAVEventView\.upcoming\(event\)\),catalogPreview\)/);
+});
