@@ -1,0 +1,20 @@
+name: Home public source precedence
+on:
+  pull_request:
+    paths:
+      - 'index-v117.html'
+      - 'tests/home-public-source-authority.test.cjs'
+      - '.github/workflows/home-public-source-authority.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  home-precedence:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Verify empty versus failed public feeds
+        run: node --test tests/home-public-source-authority.test.cjs
