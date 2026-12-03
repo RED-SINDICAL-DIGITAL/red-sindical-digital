@@ -148,7 +148,7 @@ function moduleValues(prefix){const values={...obj(S.cache.config?.modules)};for
 const nowId=p=>p+'-'+Date.now().toString(36).toUpperCase()+'-'+Math.random().toString(36).slice(2,6).toUpperCase();
 
 const NAV=[
- {g:'INICIO Y TAREAS',items:[...(ADMIN_STAGING_HOST?[['guardian','◈','Guardian observador']]:[]),['dashboard','◫','Resumen de hoy'],['pending','☷','Pendientes'],['requests','◎','Consultas'],['announcements','🔔','Avisos a usuarios']]},
+ {g:'INICIO Y TAREAS',items:[...((typeof ADMIN_STAGING_HOST!=='undefined'&&ADMIN_STAGING_HOST)?[['guardian','◈','Guardian observador']]:[]),['dashboard','◫','Resumen de hoy'],['pending','☷','Pendientes'],['requests','◎','Consultas'],['announcements','🔔','Avisos a usuarios']]},
  {g:'ARTISTAS Y COMUNIDAD',items:[['artists','★','Artistas y perfiles'],['accounts','♙','Cuentas'],['contacts','✉','Usuarios y contactos'],['producers','◆','Productoras'],['jobs','✦','Bolsa de Trabajo'],['work','▦','Contrataciones'],['events','▣','Cartelera']]},
  {g:'ENTRETENIMIENTO',items:[['content','▶','Videos y música'],['collections','▦','Categorías y colecciones'],['radios','◉','Radios y operadores'],['live','◍','En Vivo y TV'],['playlists','♫','Playlists'],['podcasts','◉','Podcasts'],['media','▤','Películas y series']]},
  {g:'PUBLICIDAD E INGRESOS',items:[['ads','▰','Campañas y banners'],['monetization','◆','Campañas y promociones'],['commercialRequests','✉','Consultas comerciales']]},
