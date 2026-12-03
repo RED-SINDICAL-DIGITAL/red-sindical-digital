@@ -142,6 +142,12 @@ if(typeof document==='object')
  function mountHeader(doc){
   const header=doc.querySelector('.editorial-header'),drawer=doc.getElementById('editorialDrawer');
   if(!header||!drawer||!root.matchMedia||!root.requestAnimationFrame)return;
+  if(header.hasAttribute('data-cinematic-header')){
+   let frame=0;
+   const update=()=>{frame=0;header.toggleAttribute('data-cinematic-scrolled',(root.scrollY||0)>10);};
+   root.addEventListener('scroll',()=>{if(!frame)frame=root.requestAnimationFrame(update);},{passive:true});
+   update();return;
+  }
   const mobile=root.matchMedia('(max-width: 640px)');
   let state,frame=0,active=false;
   const y=()=>Math.max(0,Math.min(doc.documentElement.scrollHeight-root.innerHeight,root.scrollY||0));
