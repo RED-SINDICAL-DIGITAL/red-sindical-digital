@@ -8,6 +8,7 @@ function applyVisibility(){
   for(const block of document.querySelectorAll('[data-landing-block]')){
     block.toggleAttribute('data-nav-off',visibility[blocks[block.dataset.landingBlock]]===false);
   }
+  for(const node of document.querySelectorAll('[data-landing-module]'))node.toggleAttribute('data-nav-off',!visibilityKnown||visibility[node.dataset.landingModule]===false);
   for(const link of document.querySelectorAll('a[href]')){
 
     let url,target;

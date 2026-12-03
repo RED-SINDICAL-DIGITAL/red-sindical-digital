@@ -69,21 +69,22 @@ try{
   });
   assert.ok(layout.pageOverflow<=2,JSON.stringify(layout));
   if(!mobile)assert.ok(layout.gridOverflow<=2,JSON.stringify(layout));
-  assert.equal(layout.footerCount,1);assert.equal(layout.tracks,4);assert.equal(layout.arrows,0);
+  assert.equal(layout.footerCount,1);assert.equal(layout.tracks,6);assert.equal(layout.arrows,0);
   assert.ok(layout.cta>=44,JSON.stringify(layout));
-  for(const aspect of [layout.posterAspect,layout.watchAspect,layout.collAspect])assert.ok(aspect>.65&&aspect<.69,JSON.stringify(layout));
+  for(const aspect of [layout.posterAspect,layout.watchAspect])assert.ok(aspect>1.74&&aspect<1.81,JSON.stringify(layout));
+  assert.ok(layout.collAspect>.65&&layout.collAspect<.69,JSON.stringify(layout));
   assert.equal(layout.faqAlign,'left');
   assert.ok(mobile?layout.faqSize>=27&&layout.faqSize<=30:layout.faqSize>=34&&layout.faqSize<=42,JSON.stringify(layout));
   if(mobile){
    assert.ok(layout.hero<=500,JSON.stringify(layout));
    assert.ok(layout.overlap>=65,JSON.stringify(layout));
    assert.ok(layout.heroGap>=3&&layout.heroGap<=64,JSON.stringify(layout));
-   assert.ok(layout.posterWidth>=85&&layout.trackWidth/layout.posterWidth>=2.8&&layout.trackWidth/layout.posterWidth<=3.6,JSON.stringify(layout));
+   assert.ok(layout.posterWidth>=85&&layout.trackWidth/layout.posterWidth>=2.12&&layout.trackWidth/layout.posterWidth<=2.6,JSON.stringify(layout));
    assert.ok(layout.font>=12,JSON.stringify(layout));
    assert.ok(layout.titlesFit&&layout.posterBorder<=1,JSON.stringify(layout));
    assert.ok(layout.chapterGap>=20,JSON.stringify(layout));
    assert.ok(layout.ctaBounds[0]>=0&&layout.ctaBounds[1]<=width&&layout.ctaBounds[2]<layout.ctaBounds[3],JSON.stringify(layout));
-   assert.ok(layout.devicesBlue.includes('rgb(49, 49, 49)'),layout.devicesBlue);
+   assert.ok(layout.devicesBlue.includes('rgb(9, 69, 82)'),layout.devicesBlue);
    assert.ok(layout.gridOverflow>18,JSON.stringify(layout));
    assert.ok(layout.deviceFont>=21&&layout.deviceFont<=25.5,JSON.stringify(layout));
   }else{
@@ -96,13 +97,12 @@ try{
    const header=page.locator('.editorial-header');
    const bar=()=>header.evaluate(e=>({top:e.getBoundingClientRect().top,bottom:e.getBoundingClientRect().bottom,width:e.scrollWidth,client:e.clientWidth,position:getComputedStyle(e).position,bg:getComputedStyle(e).backgroundColor,away:e.hasAttribute('data-landing-headroom-away')}));
    const positions=()=>header.evaluate(e=>Object.fromEntries(
-    [['menu','#editorialMenu'],['brand','.landing-brand'],['account','.editorial-account']].map(([name,sel])=>{
+    [['menu','#editorialMenu'],['brand','.landing-brand'],['search','.catalogue-search'],['account','.editorial-header-actions a:not(.catalogue-search)']].map(([name,sel])=>{
      const n=e.querySelector(sel),r=n.getBoundingClientRect(),s=getComputedStyle(n);
      return [name,{left:r.left,right:r.right,width:r.width,height:r.height,y:r.y,scroll:n.scrollWidth,client:n.clientWidth,pad:s.paddingLeft}];
     })));
    const verifyLayout=p=>{
-    assert.ok(p.menu.left>=0&&p.menu.right+4<=p.brand.left&&p.brand.right+4<=p.account.left&&p.account.right<=width+1,JSON.stringify(p));
-    assert.ok(Math.abs((p.brand.left+p.brand.right)/2-width/2)<=1,JSON.stringify(p));
+    assert.ok(p.menu.left>=9&&p.menu.right+3<=p.brand.left&&p.brand.right+3<=p.search.left&&p.search.right+3<=p.account.left&&p.account.right<=width-9,JSON.stringify(p));
     for(const box of Object.values(p)){
      assert.ok(box.width>=44&&box.height>=44&&box.scroll<=box.client+1,JSON.stringify(p));
      assert.ok(Math.abs(box.y-p.menu.y)<=1,JSON.stringify(p));
@@ -110,17 +110,19 @@ try{
    };
    const top=await bar();
    verifyLayout(await positions());
-   for(const selector of ['.editorial-skip','#editorialMenu','.editorial-header .landing-brand','.editorial-header .editorial-account']){
+   if(width<=350)assert.equal(await page.locator('.catalogue-account-label').isVisible(),false);
+   for(const selector of ['.editorial-skip','#editorialMenu','.editorial-header .landing-brand','.editorial-header .catalogue-search','.editorial-header .editorial-account:not(.catalogue-search)']){
     await page.keyboard.press('Tab');
     assert.equal(await page.locator(selector).evaluate(e=>e===document.activeElement),true,'Tab order: '+selector);
    }
-   await page.locator('.editorial-account').blur();
-   assert.equal(top.position,'fixed');assert.equal(top.top,0);assert.ok(top.width<=top.client+1);
+   await page.locator('.editorial-account:not(.catalogue-search)').blur();
+   assert.equal(top.position,'fixed');assert.equal(top.top,26);assert.ok(top.width<=top.client+1);
    const topCT=await page.locator('#landingTitle').boundingBox();
    assert.ok(topCT.y>top.bottom,JSON.stringify({top,topCT}));
    await page.evaluate(()=>scrollTo(0,300));
    await page.waitForFunction(()=>document.querySelector('.editorial-header').hasAttribute('data-cinematic-scrolled'));
-   const sticky=await bar();assert.equal(sticky.top,top.top);assert.equal(sticky.away,false);
+   const sticky=await bar();assert.equal(sticky.top,0);assert.equal(sticky.away,false);
+   assert.equal(await page.locator('.catalogue-arrows button:visible').count(),0);
    const cdp=await context.newCDPSession(page);
    const rail=page.locator('#cineArtsTrack');
    const rb=await rail.boundingBox();
@@ -137,7 +139,7 @@ try{
    await page.evaluate(()=>scrollBy(0,-12));
    await page.waitForFunction(()=>document.querySelector('.editorial-header').getBoundingClientRect().top===0);
    const revealed=await bar();
-   assert.equal(revealed.bg,'rgba(10, 10, 10, 0.92)');
+   assert.equal(revealed.bg,'rgba(19, 19, 19, 0.92)');
    verifyLayout(await positions());
    const beforeSwipeBack=await rail.evaluate(e=>e.scrollLeft);
    const backBox=await rail.boundingBox();
@@ -184,14 +186,20 @@ try{
    assert.equal(await page.locator('#cinemaCollectionsTrack').getAttribute('tabindex'),'0');
    assert.equal(await page.locator('.editorial-header').evaluate(e=>getComputedStyle(e).position),'fixed');
    assert.ok(await page.locator('.editorial-header').evaluate(e=>e.querySelector('#editorialMenu').getBoundingClientRect().right<e.querySelector('.landing-brand').getBoundingClientRect().left));
-   assert.deepEqual(await page.getByRole('navigation',{name:'Accesos de portada'}).getByRole('link').allTextContents(),['Explorar','Colecciones','Guía']);
+   assert.equal(await page.getByRole('banner').getByRole('link',{name:'Buscar',exact:true}).getAttribute('href'),'/app.html?view=%2Fbuscar.html');
    await page.evaluate(()=>scrollTo(0,300));
    await page.waitForFunction(()=>document.querySelector('.editorial-header').hasAttribute('data-cinematic-scrolled'));
    assert.equal(await page.locator('.editorial-header').evaluate(e=>e.getBoundingClientRect().top),0);
+   const overflowTrack=page.locator('#cineArtsTrack');
+   await overflowTrack.evaluate(e=>{for(let i=0;i<7;i++)e.append(e.lastElementChild.cloneNode(true));});
+   const forward=page.getByRole('button',{name:'Ver siguientes: Sobre el escenario'});
+   await forward.waitFor({state:'visible'});await forward.click();
+   await page.waitForFunction(()=>document.getElementById('cineArtsTrack').scrollLeft>30);
+   await overflowTrack.evaluate(e=>{while(e.children.length>4)e.lastElementChild.remove();e.scrollLeft=0;});
   }
   if(width===393||width===1366){
    await page.evaluate(()=>scrollTo(0,0));
-   await page.waitForFunction(()=>document.querySelector('.editorial-header').getBoundingClientRect().top===0);
+   await page.waitForFunction(()=>document.querySelector('.editorial-header').getBoundingClientRect().top===26);
    await page.getByRole('button',{name:'Abrir menú'}).click();
    const drawer=page.getByRole('dialog');
    const expectLink=(name)=>drawer.getByRole('link',{name,exact:true,includeHidden:true});

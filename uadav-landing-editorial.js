@@ -52,10 +52,12 @@ if(typeof document==='object')
    if(typeof rail.scrollTo!=='function'||!('PointerEvent' in root))continue;
    const mobileOnly=rail.hasAttribute('data-mobile-rail');
    const mobile=mobileOnly?root.matchMedia('(max-width:640px)'):null;
+   const controls=[...doc.querySelectorAll('[data-catalogue-step]')].filter(button=>button.getAttribute('aria-controls')===rail.id);
    let drag=null,suppressClickUntil=0;
    const read=()=>railState(rail.scrollLeft,rail.scrollWidth,rail.clientWidth);
    function sync(){
-    const overflow=(!mobile||mobile.matches)&&read().overflow;
+    const state=read(),overflow=(!mobile||mobile.matches)&&state.overflow;
+    for(const button of controls)button.disabled=!overflow||(+button.dataset.catalogueStep<0?state.x<=2:state.x>=state.limit-2);
     rail.toggleAttribute('data-rail-overflow',overflow);
     if(mobile){if(overflow)rail.tabIndex=0;else rail.removeAttribute('tabindex');}
 
@@ -67,6 +69,8 @@ if(typeof document==='object')
     const offsets=[...rail.children].filter(el=>el.getClientRects().length).map(el=>el.getBoundingClientRect().left-left+state.x);
     rail.scrollTo({left:nextScroll(state,offsets,step,rail.clientWidth*.78),behavior:root.matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});
    }
+   for(const button of controls)button.addEventListener('click',()=>move(Number(button.dataset.catalogueStep)));
+   if(controls.length)rail.addEventListener('scroll',sync,{passive:true});
    rail.addEventListener('pointerdown',event=>{
     if(event.pointerType!=='mouse'||event.button!==0||!event.isPrimary)return;
     suppressClickUntil=0;
