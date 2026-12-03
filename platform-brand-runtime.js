@@ -70,7 +70,7 @@
     for(const key of Object.keys(defaults)) if(typeof flags[key]==='boolean') window.PlatformModules[key]=flags[key];
     for(const name of ['--platform-primary','--brand-primary','--accent','--blue']) document.documentElement.style.setProperty(name,color);
     up('[data-brand-name]',null,brand.name);up('[data-brand-icon]',null,brand.icon);up('[data-brand-full]',null,[brand.icon,brand.name].filter(Boolean).join(' '));
-    if(/^UADAV STREAM$/i.test(brand.name.replace(/^★\s*/,''))){document.querySelectorAll('.brand,[data-brand-full]').forEach(el=>{el.classList.add('uadav-wordmark');const star=document.createElement('span');star.dataset.brandIcon='';star.textContent='★';const name=document.createElement('span');name.dataset.brandName='';name.textContent='UADAV STREAM';el.replaceChildren(star,name)})}
+    if(/^UADAV STREAM$/i.test(brand.name.replace(/^★\s*/,''))){document.querySelectorAll('.brand,[data-brand-full]').forEach(el=>{el.classList.add('uadav-wordmark');const star=document.createElement('span');star.dataset.brandIcon='';star.textContent='★';const name=document.createElement('span');name.dataset.brandName='';name.textContent='UADAV STREAM';if(el.id==='shellBrand'){star.setAttribute('aria-hidden','true');const stream=document.createElement('span');stream.className='shell-brand-stream';stream.textContent='STREAM';name.replaceChildren(document.createTextNode('UADAV '),stream)}el.replaceChildren(star,name)})}
     if(brand.logo_url)up('[data-brand-logo]','src',brand.logo_url);
     if(seo.title)document.title=seo.title;
     meta('description',seo.description);meta('keywords',seo.keywords);
