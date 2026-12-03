@@ -17,7 +17,10 @@ export function transform(source,origin){
 export function stagingRuntime(origin,api){
   'use strict';
   const preview='https://integration-staging-preserve.uadav-stream-staging.pages.dev';
-  if(location.origin!==origin&&location.origin!==preview)throw Error('Staging origin mismatch');
+  // Cloudflare Pages assigns immutable deployments an eight-character short ID.
+  // Allow only this isolated project's HTTPS deployment hosts, not other projects or branch aliases.
+  const immutablePreview=/^https:\/\/[0-9a-f]{8}\.uadav-stream-staging\.pages\.dev$/;
+  if(location.origin!==origin&&location.origin!==preview&&!immutablePreview.test(location.origin))throw Error('Staging origin mismatch');
   window.PLATFORM_API_BASE=window.UADAV_API_BASE=api;
   window.PLATFORM_USE_LOCAL_API=window.UADAV_USE_LOCAL_API=false;
   const nativeFetch=window.fetch.bind(window);
@@ -76,7 +79,7 @@ export async function build(root=ROOT,origin=process.env.UADAV_STAGING_ORIGIN){
     }else output.set(rel,bytes);
   }
   output.set('staging-bootstrap.js',Buffer.from('('+stagingRuntime.toString()+')('+JSON.stringify(origin)+','+JSON.stringify(API)+');'));
-  output.set('staging-banner.css',Buffer.from('#uadav-staging-banner{position:fixed;top:0;left:0;right:0;z-index:2147483647;text-align:center;background:#ffe082;color:#171717;padding:4px 8px;font:700 11px/16px system-ui;pointer-events:none}.uadav-staging-top body{padding-top:24px!important}.uadav-staging-top body[data-page="admin"] :is(.sidebar,.topbar){top:24px!important}.uadav-staging-top body[data-page="admin"] .sidebar{height:calc(100dvh - 24px)!important}'));
+  output.set('staging-banner.css',Buffer.from('#uadav-staging-banner{position:fixed;top:0;left:0;right:0;z-index:2147483647;text-align:center;background:#ffe082;color:#171717;padding:4px 8px;font:700 11px/16px system-ui;pointer-events:none}.uadav-staging-top body{padding-top:24px!important}.uadav-staging-top body[data-page="admin"] :is(.sidebar,.topbar){top:24px!important}.uadav-staging-top body[data-page="admin"] .sidebar{height:calc(100dvh - 24px)!important}html.uadav-staging-top body.cinema-landing[data-page="promo"] .editorial-header{top:24px}html.uadav-staging-top body.cinema-landing[data-page="promo"] .editorial-skip{top:36px}'));
   output.set('robots.txt',Buffer.from('User-agent: *\nDisallow: /\n'));
   const csp="default-src 'self'; connect-src 'self' https://uadav-api-staging.uadavstream.workers.dev https://www.googleapis.com https://youtube.googleapis.com https://www.youtube.com https://api.zeno.fm https://stream.zeno.fm; script-src 'self' 'unsafe-inline' https://www.youtube.com https://s.ytimg.com https://challenges.cloudflare.com https://cdn.jsdelivr.net https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https:; media-src 'self' blob: https:; frame-src 'self' https://vdo.ninja https://www.youtube.com https://www.youtube-nocookie.com https://player.vimeo.com https://challenges.cloudflare.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'";
   let privateHeaders='';

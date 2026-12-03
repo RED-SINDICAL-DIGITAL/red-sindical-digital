@@ -15,6 +15,27 @@ test('relative API writes reach staging once and preserve request body and heade
  assert.equal(calls.length,1);assert.equal(calls[0].input.url,API+'account?x=1');assert.equal(calls[0].input.method,'POST');assert.equal(calls[0].input.headers.get('Authorization'),'Bearer SYNTHETIC');assert.equal(await calls[0].input.text(),'test-data');
  await assert.rejects(window.fetch('https://uadav-api.uadavstream.workers.dev/api/account'),/Production request blocked/);assert.equal(calls.length,1);
 });
+test('staging runtime initializes on the reported immutable /promo preview and keeps the API isolated',async()=>{
+ const serialized='('+stagingRuntime.toString()+')('+JSON.stringify(origin)+','+JSON.stringify(API)+')';
+ for(const address of ['https://893b8106.uadav-stream-staging.pages.dev','https://0abc123f.uadav-stream-staging.pages.dev','https://integration-staging-preserve.uadav-stream-staging.pages.dev']){
+  const calls=[];const window={fetch:async(input)=>{calls.push(input);return new Response('{}')}};
+  vm.runInNewContext(serialized,{window,location:{origin:address,href:address+'/promo'},document:{addEventListener(){}},Request,URL,Promise,Error});
+  assert.equal(window.PLATFORM_API_BASE,API);assert.equal(window.UADAV_API_BASE,API);
+  await window.fetch('/api/health?preview=1');
+  assert.deepEqual(calls,[API+'health?preview=1']);
+  for(const prod of ['https://uadavstream.com.ar/api/health','https://www.uadavstream.com.ar/api/health','https://uadav-api.uadavstream.workers.dev/api/health'])
+   await assert.rejects(window.fetch(prod),/Production request blocked/);
+  assert.equal(calls.length,1);
+ }
+});
+test('staging runtime leaves all unexpected origins rejected before configuring fetch',()=>{
+ const serialized='('+stagingRuntime.toString()+')('+JSON.stringify(origin)+','+JSON.stringify(API)+')';
+ for(const address of ['https://893b8106.unrelated.pages.dev','https://unapproved-branch.uadav-stream-staging.pages.dev','https://893b810.uadav-stream-staging.pages.dev','https://893b810z.uadav-stream-staging.pages.dev','https://nested.893b8106.uadav-stream-staging.pages.dev','http://893b8106.uadav-stream-staging.pages.dev','https://893b8106.uadav-stream-staging.pages.dev:8443','https://893b8106.uadav-stream-staging.pages.dev.evil.invalid','https://uadavstream.com.ar']){
+  const fetch=()=>{};const window={fetch};
+  assert.throws(()=>vm.runInNewContext(serialized,{window,location:{origin:address,href:address+'/promo'},URL,Error}),/Staging origin mismatch/,address);
+  assert.equal(window.fetch,fetch);assert.equal(window.UADAV_API_BASE,undefined);
+ }
+});
 test('rejects production, lookalike origins and credential-bearing URLs',()=>{
  for(const s of ['https://uadavstream.com.ar','http://uadav-stream-staging.pages.dev','https://uadav-stream-staging.pages.dev.attacker.invalid','https://user@uadav-stream-staging.pages.dev','https://uadav-stream-staging.pages.dev/?x=1'])assert.throws(()=>stagingOrigin(s));
  assert.equal(stagingOrigin(origin),origin);
