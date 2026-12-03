@@ -16,6 +16,7 @@ try{
   let writes=0;
   let flags={live:false,cartelera:false,media:false,radios:true,podcasts:false};
   let pages={},config=landing,holdVisibility=false,releaseVisibility;
+  const profiles={};
   await context.route('**/*',async request=>{
    const r=request.request(),u=new URL(r.url());
    if(r.method()!=='GET'){writes++;return request.abort();}
@@ -23,7 +24,7 @@ try{
    if(u.pathname.startsWith('/api/')){
     const endpoint=u.pathname.split('/').pop();
     if(endpoint==='web_visibility'&&holdVisibility)await new Promise(release=>releaseVisibility=release);
-    const body=endpoint==='landing_config'?config:endpoint==='web_visibility'?flags:endpoint==='site_pages'?pages:{};
+    const body=endpoint==='artista'?(profiles[u.searchParams.get('id')]||null):endpoint==='landing_config'?config:endpoint==='web_visibility'?flags:endpoint==='site_pages'?pages:{};
     return request.fulfill({json:body,headers:{'access-control-allow-origin':'*'}});
    }
    return request.abort();
@@ -31,6 +32,13 @@ try{
   const page=await context.newPage();
   await page.goto(origin+'/promo.html',{waitUntil:'domcontentloaded'});
   await page.locator('h1#landingTitle').waitFor({state:'visible'});
+  assert.equal(await page.locator('.cinema-official-sources a[data-music-source]').count(),4);
+  assert.equal(await page.locator('#cineArtsTrack a[data-music-profile]').count(),0);
+  assert.equal(await page.locator('#cineArtsTrack a').first().getAttribute('href'),'/app.html?view=%2Fdescubrir.html%3Fkind%3Dmusica');
+  assert.equal(await page.locator('#cineArtsTrack a[data-music-seed]').count(),2);
+  assert.deepEqual(await page.locator('#cineArtsTrack > a').evaluateAll(items=>items.slice(1,3).map(a=>a.hasAttribute('data-music-seed'))),[true,true]);
+  assert.equal(await page.locator('.cinema-official-sources a[data-music-source]:visible').count(),0);
+  assert.equal(await page.locator('[data-landing-link="hero_4_url"]').getAttribute('href'),'/app.html?view=%2Findex-v117.html%23musicGenres');
   await page.screenshot({path:dir+'/promo-'+width+'x'+height+'.png',fullPage:true});
   const layout=await page.evaluate(()=>{
    const q=s=>document.querySelector(s),r=s=>q(s).getBoundingClientRect();
@@ -278,6 +286,7 @@ try{
    }
    for(const key of ['Radio','Artistas','Para artistas','Guía de uso'])assert.equal(await named(key).isVisible(),false);
    assert.equal(await named('Cartelera').getAttribute('href'),'/app.html?view=%2Fcartelera.html');
+   assert.equal(await page.locator('#cineArtsTrack [data-music-seed]:visible').count(),0);
    assert.equal(await page.locator('footer [data-landing-link="footer_4_url"]').isVisible(),false);
    config={landing_page:{values:{...landing.landing_page.values,footer_4:'Manual',footer_4_url:'/contacto.html#form'},blocks:[{id:'faq',enabled:false}]}};
    await page.goto(origin+'/promo.html',{waitUntil:'domcontentloaded'});
@@ -304,6 +313,18 @@ try{
    assert.equal(await named('En vivo').isVisible(),false);
    assert.equal(await page.locator('html').getAttribute('data-landing-visibility-known'),'');
    console.log('held staging visibility: core stays visible; optional destinations never flash; independent Radio reveals after deadline');
+   config={landing_page:{values:{...landing.landing_page.values,music_editorial_ids:'QA-MUSIC, QA-HIDDEN, QA-OTHER'}}};
+   profiles['QA-MUSIC']={id:'QA-MUSIC',nombre:'Perfil musical de prueba',rubro:'Música',provincia:'Santa Fe',visible:true,estado:'publicado'};
+   profiles['QA-HIDDEN']={...profiles['QA-MUSIC'],id:'QA-HIDDEN',visible:false};
+   profiles['QA-OTHER']={...profiles['QA-MUSIC'],id:'QA-OTHER',provincia:''};
+   await page.goto(origin+'/promo.html',{waitUntil:'domcontentloaded'});
+   const editorial=page.locator('#cineArtsTrack a[data-music-profile]');
+   await editorial.first().waitFor({state:'visible',timeout:4000});
+   assert.equal(await editorial.count(),1);
+   assert.equal(await editorial.getAttribute('href'),'/app.html?view=%2Fartista.html%3Fid%3DQA-MUSIC');
+   assert.ok((await editorial.textContent()).includes('Perfil musical de prueba'));
+   assert.equal(await page.locator('.cinema-official-sources a[data-music-source]').count(),4);
+   console.log('curated profile fixture: only exact published Argentine music profile linked; hidden/incomplete records omitted');
   }
   assert.equal(writes,0);
   await context.close();
