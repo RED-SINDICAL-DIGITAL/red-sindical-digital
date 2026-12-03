@@ -1,0 +1,30 @@
+name: Player lateral dismissal
+on:
+  pull_request:
+    paths:
+      - app.html
+      - tests/player-lateral-dismiss.test.cjs
+      - tests/player-lateral-dismiss.chromium.cjs
+      - .github/workflows/player-lateral-dismiss.yml
+permissions:
+  contents: read
+jobs:
+  lateral-dismiss:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test tests/player-lateral-dismiss.test.cjs
+  touch-chromium:
+    runs-on: ubuntu-latest
+    container:
+      image: mcr.microsoft.com/playwright:v1.56.1-noble
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-save --no-package-lock playwright@1.56.1
+      - run: node tests/player-lateral-dismiss.chromium.cjs
