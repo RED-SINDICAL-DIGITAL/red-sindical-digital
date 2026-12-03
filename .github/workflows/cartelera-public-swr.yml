@@ -1,0 +1,28 @@
+name: Cartelera public cache preview and verification
+on:
+  pull_request:
+    paths:
+      - 'cartelera.html'
+      - 'scripts/qa-cartelera-public-swr.mjs'
+      - '.github/workflows/cartelera-public-swr.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  calendar-preview:
+    runs-on: ubuntu-24.04
+    container:
+      image: mcr.microsoft.com/playwright:v1.58.2-noble
+      options: --ipc=host
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install browser runtime
+        run: npm install --no-save --no-package-lock playwright@1.58.2
+      - name: Verify calendar cached preview, withdrawals and offline safety
+        run: |
+          python3 -m http.server 8765 --bind 127.0.0.1 >/tmp/cartelera-swr.log 2>&1 &
+          node scripts/qa-cartelera-public-swr.mjs
