@@ -368,7 +368,7 @@ body.cinema-landing[data-page=promo] .cinema-footer{display:block;background:#07
  }
  .cinema-landing .cinema-rail-cue{font-size:10px;line-height:1.25;font-weight:550;color:#bed2df;}
  .cinema-landing .cinema-strip{
-  grid-auto-columns:calc((100% - 18px)/3.18);gap:7px;
+  grid-auto-columns:max(88px,calc((100% - 18px)/3.06));gap:7px;
   margin-inline-start:-4px;margin-inline-end:calc(-1 * var(--gutter));padding-inline:4px var(--gutter);
   padding-block:3px 5px;scroll-padding-inline:4px var(--gutter);
  }
