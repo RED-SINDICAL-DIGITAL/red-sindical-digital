@@ -108,6 +108,20 @@ Nunca saltar de `transfer_reported` a `paid_verified` sin evidencia de movimient
 - Antes de integrar banco, obtener nombre del banco y comprobar oficialmente qué acceso de consulta ofrece a la entidad; el sistema debe funcionar también con conciliación manual.
 - Transferencias pueden ser inmediatas en Argentina, pero un CBU por sí mismo **no** provee notificaciones automáticas de acreditación.
 
+### Entidad bancaria probable: Banco Municipal de Rosario (pendiente de confirmación)
+El responsable de UADAV Santa Fe indicó **tentativamente** Banco Municipal de Rosario. No convertir esta hipótesis en un dato bancario verificado. Para el piloto, dejar proveedor = `unconfirmed_banco_municipal_rosario`; exigir constatación documental segura del titular de la cuenta y de su CBU/alias antes de mostrar instrucciones de pago. **No registrar el CBU real ni documentación privada en este repositorio.**
+
+**Posibilidades investigadas en material público:**
+- `Empresa Online` del Banco Municipal incluye consulta de movimientos/extractos bancarios; esto da fundamento al **método inicial de importación de extractos oficiales por un operador habilitado**, sin compartir contraseñas con Guardian.
+- El banco ofrece `MuniPlus` (antes `SIRPLUS`), servicio de recaudación/cobranzas para entidades, potencialmente útil para emisión de referencias y conciliación; su contratación, disponibilidad de integración programática, comisiones y prestaciones para UADAV deben consultarse con el banco antes de elegirlo.
+- **No se ha verificado API pública de lectura de movimientos para esta entidad.** No crear integración con scraping de Empresa Online ni automatizar acceso a home banking con claves del gremio.
+- El análisis de costos debe comparar: simple transferencia CBU y extractos oficiales vs. MuniPlus si es contratado; no se promete costo cero de conciliación o automatización.
+
+Referencias públicas orientativas (documentación institucional, no credenciales):
+- Banco Municipal, instructivo de movimientos Banca Electrónica Empresas: https://www.bmros.com.ar/uploads/pdfs/1663851394073.pdf
+- Banco Municipal, consulta de extractos: https://www.bmros.com.ar/uploads/pdfs/1683654317130.pdf
+- MuniPlus / SIRPLUS, información sectorial: https://abappra.org.ar/banco-municipal-afianza-sirplus-en-la-region-la-solucion-ideal-para-la-gestion-de-cobranzas
+
 ## 7. Datos sugeridos y retención
 Sólo diseño de tablas, **no crear ni migrar D1 en esta etapa**:
 - `guardian_agents`: agent_id, tenant, version, policy_version, status, allowed_scopes.
