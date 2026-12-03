@@ -35,16 +35,15 @@ function mergeEventSources(chunks){
 async function load(){
  $('count').textContent='Cargando agenda…';
  let pref='';try{pref=localStorage.getItem('uadav_region_preference')||''}catch{}
- const cachedParts={};let previewShown=false;
+ const cachedParts={};let previewShown=false;const confirmedSources=new Set();
  const publicSource=(path,part)=>{
   const cache=window.UADAVPublicCache;
-  if(!cache?.observePublic)return api(path);
-  const observer=cache.observePublic(API+path,()=>api(path),(data,meta)=>{
+  if(!cache?.observePublic)return api(path).then(data=>{if(eventRows({status:'fulfilled',value:data})===null)throw Error('Catálogo inválido');confirmedSources.add(part);return data});
+  const observer=cache.observePublic(API+path,()=>api(path).then(data=>{if(eventRows({status:'fulfilled',value:data})===null)throw Error('Catálogo inválido');confirmedSources.add(part);return data}),(data,meta)=>{
    if(!meta.cached)return;
    const rows=eventRows({status:'fulfilled',value:data});
    if(!rows?.length)return;
    cachedParts[part]=rows;
-   if(previewShown)return;
    const visible=mergeEventSources(Object.values(cachedParts));
    if(!visible.length)return;
    current=visible;catalogReady=true;catalogPreview=true;previewShown=true;
@@ -59,7 +58,7 @@ async function load(){
    api('cartelera_slider'),publicSource(feedPath,'feed'),publicSource('cartelera','catalog')
   ]);
   sliderConfig=config.status==='fulfilled'&&config.value&&typeof config.value==='object'?config.value:{};
-  const ranked=eventRows(feed),base=eventRows(catalog);
+  const ranked=confirmedSources.has('feed')?eventRows(feed):null,base=confirmedSources.has('catalog')?eventRows(catalog):null;
   if(ranked===null&&base===null)throw Error('Agenda no disponible');
   current=mergeEventSources([ranked,base]);catalogReady=true;catalogPreview=false;render();
   if(typeof window!=='undefined'&&window.UADAVCommercial){
