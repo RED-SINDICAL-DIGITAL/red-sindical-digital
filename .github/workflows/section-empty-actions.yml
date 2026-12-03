@@ -1,0 +1,19 @@
+name: Cartelera and Bolsa empty states
+on:
+  pull_request:
+    paths:
+      - cartelera.html
+      - bolsa-trabajo.html
+      - tests/section-empty-actions.test.cjs
+      - .github/workflows/section-empty-actions.yml
+permissions:
+  contents: read
+jobs:
+  section-empty-actions:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test tests/section-empty-actions.test.cjs

@@ -163,7 +163,14 @@ function emptyJobsMessage(hasOffers,refreshFailed){
   }
   return hasOffers
     ? ['No hay coincidencias','Probá quitar un filtro o buscar otra especialidad.']
-    : ['Todavía no hay ofertas activas','Podés publicar una búsqueda gratis desde el botón Ofrecer trabajo.'];
+    : ['Todavía no hay ofertas activas','¿Buscás artistas? Publicá una búsqueda gratis y sin comisiones.'];
+}
+function jobEmptyMarkup(hasOffers,refreshFailed,isPreview){
+  const [title,hint]=emptyJobsMessage(hasOffers,refreshFailed);
+  const action=refreshFailed||isPreview?'':hasOffers
+    ? '<button type="button" class="btn secondary" id="emptyJobReset">Limpiar filtros</button>'
+    : '<a class="btn secondary" href="#publicar-oportunidad" id="emptyJobPublish">Publicar mi búsqueda</a>';
+  return '<div class="job-result-empty"><strong>'+title+'</strong><span>'+hint+'</span>'+(action?'<div style="margin-top:12px">'+action+'</div>':'')+'</div>';
 }
 function renderJobs(){
   const q=foldJob(document.getElementById('q').value);
@@ -184,8 +191,12 @@ function renderJobs(){
   const box=document.getElementById('list');
   box.innerHTML=b.length?b.map(x=>{const ext=x.origen==='externo'||x.application_mode==='external_url';const scope=x.region_scope==='latam'?'Latinoamérica':(x.region_scope==='international'?'Internacional':String(x.pais||'Argentina'));const image=(()=>{try{const u=new URL(String(x.logo_url||''));return u.protocol==='https:'&&!u.username&&!u.password?u.href:''}catch{return ''}})();const localDate=v=>/^\d{4}-\d{2}-\d{2}$/.test(String(v||''))?String(v).slice(8,10)+'/'+String(v).slice(5,7)+'/'+String(v).slice(0,4):String(v||'');const tags=[x.rubro,x.modalidad,x.ciudad||x.provincia||scope,x.fecha?'Fecha: '+localDate(x.fecha):''].filter(Boolean);return `<article class="job" data-job-id="${esc(x.id)}"><div class="job-source">${ext?'Convocatoria externa · '+esc(x.source||'Otra fuente'):'★ UADAV STREAM · Oportunidad gratuita'}</div><div class="job-top"><div class="job-logo" aria-hidden="true">${image?`<img src="${esc(image)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove();this.parentElement.textContent='★'">`:'★'}</div><div class="job-identity"><h3>${esc(x.titulo||'Convocatoria artística')}</h3><div class="small">${esc(x.empresa||'Contratante no especificado')}</div></div></div><div class="job-tags">${tags.map(t=>`<span class="job-tag">${esc(t)}</span>`).join('')}</div><details class="job-details"><summary>Detalles de la oportunidad</summary><p class="job-description">${esc(x.descripcion||'Consultá los detalles de esta oportunidad.')}</p></details><div class="job-footer"><span class="small">${ext?'Se abrirá la convocatoria en su sitio de origen':'Postulación sin costo · sin comisión'}</span><button class="btn primary ${ext?'job-external':'job-apply'}" type="button" data-id="${esc(x.id)}">${ext?'Ver convocatoria ↗':'Postularme'}</button></div></article>`}).join(''):'';
   if(!b.length){
-    const [title,hint]=emptyJobsMessage(window.__jobs.length>0,jobsRefreshFailed);
-    box.innerHTML='<div class="job-result-empty"><strong>'+title+'</strong><span>'+hint+'</span></div>';
+    box.innerHTML=jobEmptyMarkup(window.__jobs.length>0,jobsRefreshFailed,jobsPreview);
+    box.querySelector('#emptyJobReset')?.addEventListener('click',()=>clearButton.click());
+    box.querySelector('#emptyJobPublish')?.addEventListener('click',()=>{
+      const details=document.getElementById('publicar-oportunidad');
+      if(details)details.open=true;
+    });
   }
   const selected=new URLSearchParams(location.search).get('oferta');const selectedCard=selected&&[...box.querySelectorAll('[data-job-id]')].find(el=>el.dataset.jobId===selected);if(selectedCard){selectedCard.classList.add('job-selected');selectedCard.tabIndex=-1;
     if(focusedOfferId!==selected){
