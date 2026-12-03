@@ -31,10 +31,16 @@ try{
     if(path==='cartelera_slider')return route.fulfill({status:200,contentType:'application/json',headers:{'Access-Control-Allow-Origin':'*'},body:'{"mode":"off"}'});
     return route.fulfill({status:200,contentType:'application/json',headers:{'Access-Control-Allow-Origin':'*'},body:'[]'});
    });
-   const page=await context.newPage();
+   const page=await context.newPage(),pageErrors=[];
+   page.on('pageerror',error=>pageErrors.push(String(error)));
    await page.goto(BASE+'/cartelera.html?standalone=1',{waitUntil:'domcontentloaded'});
    const old=page.locator('#grid .event-card').filter({hasText:'Cartel anterior'});
-   await old.waitFor({state:'visible',timeout:7000});
+   try{await old.waitFor({state:'visible',timeout:7000})}catch(error){
+    const state=await page.evaluate(()=>({url:location.href,api:window.PLATFORM_API_BASE,cacheReady:!!window.UADAVPublicCache,
+      saved:sessionStorage.getItem('uadav_public_cache_v123')?.slice(0,450),grid:document.querySelector('#grid')?.textContent?.slice(0,350),
+      count:document.querySelector('#count')?.textContent,ready:document.readyState}));
+    throw Error('missing cached preview '+JSON.stringify({state,pageErrors,settled})+' '+String(error.message).slice(0,120));
+   }
    assert.equal(settled,0,'public cached first paint must precede API responses');
    assert.equal(await page.locator('#grid').getAttribute('inert'),'','unverified links cannot be activated');
    assert.match(await page.locator('#count').innerText(),/verificando vigencia/i);
