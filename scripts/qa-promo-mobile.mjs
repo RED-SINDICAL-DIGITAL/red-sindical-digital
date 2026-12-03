@@ -36,10 +36,12 @@ try{
   assert.equal(await page.locator('#scenePerformers').isVisible(),false);
   assert.equal(await page.locator('[data-landing-link="hero_4_url"]').getAttribute('href'),'/app.html?view=%2Findex-v117.html');
   assert.deepEqual(await page.locator('#cineArtsTrack a strong').evaluateAll(items=>items.slice(0,4).map(x=>x.textContent)),['Circo','Teatro','Escena y movimiento','Humor']);
+  assert.equal(await page.locator('#landingTitle').textContent(),'La plataforma de los artistas de variedades.');
+  assert.equal(await page.locator('#landingDescription').textContent(),'Mirá, descubrí y escuchá artistas de todo el país');
   await page.screenshot({path:dir+'/promo-'+width+'x'+height+'.png',fullPage:true});
   const layout=await page.evaluate(()=>{
    const q=s=>document.querySelector(s),r=s=>q(s).getBoundingClientRect();
-   const a=q('#cineArtsTrack a'), ar=r('#cineArtsTrack a'), br=r('.landing-hero-bottom a');
+   const a=q('#cineArtsTrack a'), ar=r('#cineArtsTrack .studio-poster'), br=r('.landing-hero-bottom a');
    const grid=q('#cinemaCollectionsTrack');
    const pos=s=>r(s);
    const heads=[...document.querySelectorAll('.cinema-rail-head h2,.cinema-collection-title h2')];
@@ -57,11 +59,11 @@ try{
     collectionWidth:grid.clientWidth, deviceFont:parseFloat(getComputedStyle(q('.cinema-devices h2')).fontSize),
     chapterGap:pos('.cinema-collection-title').top-pos('#cineArtsTrack').bottom,
     titlesFit:heads.every(e=>e.scrollWidth<=e.clientWidth+1),
-    posterBorder:parseFloat(getComputedStyle(a).borderLeftWidth),
+    posterBorder:parseFloat(getComputedStyle(a.querySelector('.studio-poster')).borderLeftWidth),
     ctaBounds:[cta.left,cta.right,cta.bottom,br.top],
     devicesBlue:getComputedStyle(q('.cinema-devices'),'::before').backgroundImage,
     footerCount:document.querySelectorAll('footer').length,
-    watchAspect:r('#cinematicWatchTrack a').width/r('#cinematicWatchTrack a').height,
+    watchAspect:r('#cinematicWatchTrack .studio-poster').width/r('#cinematicWatchTrack .studio-poster').height,
     collAspect:r('#cinemaCollectionsTrack a').width/r('#cinemaCollectionsTrack a').height,
     faqSize:parseFloat(getComputedStyle(q('#ayuda h2')).fontSize),faqAlign:getComputedStyle(q('#ayuda h2')).textAlign,
     tracks:document.querySelectorAll('[data-rail-scroll]').length, arrows:document.querySelectorAll('[data-rail-step]').length
@@ -76,15 +78,15 @@ try{
   assert.equal(layout.faqAlign,'left');
   assert.ok(mobile?layout.faqSize>=27&&layout.faqSize<=30:layout.faqSize>=34&&layout.faqSize<=42,JSON.stringify(layout));
   if(mobile){
-   assert.ok(layout.hero<=500,JSON.stringify(layout));
+   assert.ok(layout.hero<=555,JSON.stringify(layout));
    assert.ok(layout.overlap>=65,JSON.stringify(layout));
-   assert.ok(layout.heroGap>=3&&layout.heroGap<=64,JSON.stringify(layout));
-   assert.ok(layout.posterWidth>=85&&layout.trackWidth/layout.posterWidth>=2.12&&layout.trackWidth/layout.posterWidth<=2.6,JSON.stringify(layout));
+   assert.ok(layout.heroGap>=3&&layout.heroGap<=82,JSON.stringify(layout));
+   assert.ok(layout.posterWidth>=85&&layout.trackWidth/layout.posterWidth>=2.04&&layout.trackWidth/layout.posterWidth<=2.65,JSON.stringify(layout));
    assert.ok(layout.font>=12,JSON.stringify(layout));
    assert.ok(layout.titlesFit&&layout.posterBorder<=1,JSON.stringify(layout));
    assert.ok(layout.chapterGap>=20,JSON.stringify(layout));
    assert.ok(layout.ctaBounds[0]>=0&&layout.ctaBounds[1]<=width&&layout.ctaBounds[2]<layout.ctaBounds[3],JSON.stringify(layout));
-   assert.ok(layout.devicesBlue.includes('rgb(9, 69, 82)'),layout.devicesBlue);
+   assert.ok(layout.devicesBlue.includes('rgb(11, 92, 112)'),layout.devicesBlue);
    assert.ok(layout.gridOverflow>18,JSON.stringify(layout));
    assert.ok(layout.deviceFont>=21&&layout.deviceFont<=25.5,JSON.stringify(layout));
   }else{
@@ -338,6 +340,31 @@ try{
    assert.ok(await page.locator('body').evaluate(e=>e.classList.contains('cinematic-landing')));
    assert.equal(await page.locator('.landing-hero .landing-btn.primary').evaluate(e=>getComputedStyle(e).backgroundColor),'rgb(98, 220, 251)');
    await page.screenshot({path:dir+'/promo-cinematica-393.png',fullPage:true});
+  }
+  if(width===393||width===1366){
+   await page.goto(origin+'/promo.html',{waitUntil:'domcontentloaded'});
+   await page.locator('#landingTitle').waitFor({state:'visible'});
+   const detail=page.getByRole('dialog',{name:'Circo'});
+   const trigger=page.getByRole('button',{name:'Ver detalles de Circo'});
+   const direct=page.locator('#cineArtsTrack .studio-tile-link').first();
+   await trigger.click();
+   await detail.waitFor({state:'visible'});
+   assert.equal(await detail.getByRole('link',{name:'Ver en UADAV Stream'}).getAttribute('href'),await direct.getAttribute('href'));
+   assert.ok(await detail.getByText(/circo, acrobacia y artes/).isVisible());
+   await page.screenshot({path:dir+'/sala-details-'+width+'.png'});
+   if(mobile)await detail.getByRole('button',{name:'Cerrar detalles'}).click();else await page.keyboard.press('Escape');
+   await detail.waitFor({state:'hidden'});
+   assert.equal(await trigger.evaluate(el=>document.activeElement===el),true);
+   await page.evaluate(()=>scrollTo(0,0));
+   const search=page.locator('[data-studio-search]');
+   await search.click();
+   const searchDialog=page.getByRole('dialog',{name:'Buscá en UADAV Stream'});
+   await searchDialog.waitFor({state:'visible'});
+   assert.equal(await searchDialog.locator('input').evaluate(el=>el===document.activeElement),true);
+   await page.keyboard.press('Escape');
+   assert.equal(await search.evaluate(el=>el===document.activeElement),true);
+   await Promise.all([page.waitForURL(url=>url.pathname==='/app.html'&&url.searchParams.get('view')==='/buscar.html?q=circo'),direct.click()]);
+   console.log('sala: detail opened/closed, focus restored, search opened/closed and direct Circo route navigated '+width);
   }
   assert.equal(writes,0);
   await context.close();

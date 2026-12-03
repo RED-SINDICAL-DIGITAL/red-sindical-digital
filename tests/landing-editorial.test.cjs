@@ -29,7 +29,7 @@ test('cinema composition is one cinematic hero, four editorial catalogue shelves
  assert.deepEqual(markerOrder.map(k=>html.indexOf(k)),markerOrder.map(k=>html.indexOf(k)).sort((a,b)=>a-b));
  for (const s of markerOrder) assert.ok(html.includes(s),s);
  assert.equal((html.match(/class="cinema-strip catalogue-track"/g)||[]).length,4);
- assert.equal((html.match(/class="cinema-thumb scene-discipline"/g)||[]).length,15);
+ assert.equal((html.match(/class="studio-tile-link"/g)||[]).length,15);
  for (const frame of ['cinema-tv','cinema-laptop','cinema-phone'])assert.ok(html.includes(frame),frame);
  assert.match(html,/cinema-mark-star" aria-hidden="true">★<\/span><span class="cinema-mark-name">UADAV <b>STREAM/);
  assert.match(html,/data-landing-link="hero_5_url"/);
@@ -37,7 +37,7 @@ test('cinema composition is one cinematic hero, four editorial catalogue shelves
  assert.match(css,/clip-path:polygon/);
  assert.match(css,/scroll-snap-type:x proximity/);
  assert.equal(model.values({landing_page:{values:{hero_2:'Mi portada'}}}).hero_2,'Mi portada');
- assert.equal(model.values({landing_page:{values:{hero_2:'El espectáculo\nvive acá.'}}}).hero_2,'Mirá, descubrí y escuchá artistas de todo el país');
+ assert.equal(model.values({landing_page:{values:{hero_2:'El espectáculo\nvive acá.'}}}).hero_2,'La plataforma de los artistas de variedades.');
 });
 
 test('startup commits config and visibility before revealing the only rendered landing',async()=>{
@@ -69,7 +69,7 @@ test('saved previous hero defaults do not replace the current short text or CTA'
   hero_3:'Teatro, espectáculos, conciertos, DJ sets, cine, series, artistas, radio, cartelera, vivo y oportunidades. Todo conectado en una sola experiencia.',
   hero_4:'Entrar a UADAV STREAM'
  }}});
- assert.equal(v.hero_3,'Espectáculos, música y cultura argentina.');
+ assert.equal(v.hero_3,'Mirá, descubrí y escuchá artistas de todo el país');
  assert.equal(v.hero_4,'Explorá gratis');
 });
 
@@ -170,7 +170,7 @@ test('editorial performer cards require a deliberately chosen public profile wit
 test('cinematic version keeps real rails, neutral default and compact desktop navigation',()=>{
  assert.match(html,/id="cinematicWatchTrack" tabindex="0" data-rail-scroll/);
  assert.match(html,/class="catalogue-announcement"/);
- assert.match(html,/class="editorial-account catalogue-search" aria-label="Buscar" data-enter href="\/app\.html\?view=%2Fbuscar.html"/);
+ assert.match(html,/class="editorial-account catalogue-search" data-studio-search aria-label="Buscar" data-enter href="\/app\.html\?view=%2Fbuscar.html"/);
  assert.match(html,/data-cinematic-header/);
  assert.equal(model.values({}).footer_1,'Una plataforma para el talento argentino.');
  assert.equal(model.values({landing_page:{values:{footer_1:'Una iniciativa de UADAV · Seccional Santa Fe.'}}}).footer_1,'Una plataforma para el talento argentino.');
