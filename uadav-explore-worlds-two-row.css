@@ -1,37 +1,39 @@
-/* Explorar: more visible destinations with less scrolling on touch screens.
-   Pure presentation: all world buttons, routes and Admin visibility remain intact. */
-@media (max-width:700px) {
- body[data-page="index-v117"] #worldsSection .worlds.rail {
-   display:grid;
-   grid-template-columns:none!important;
-   grid-template-rows:repeat(2,minmax(110px,auto));
-   grid-auto-flow:column;
-   grid-auto-columns:minmax(144px,44vw);
-   column-gap:10px;
-   row-gap:10px;
-   overflow-x:auto;
-   overflow-y:hidden;
-   overscroll-behavior-inline:contain;
-   scroll-snap-type:x proximity;
-   padding:3px 3px 12px;
-   -webkit-overflow-scrolling:touch;
+/* Inicio ligero en móvil. Las rutas y los controles de Admin se conservan. */
+.home-worlds-more{display:none}
+@media(max-width:700px){
+ body[data-page="index-v117"] #worldsSection{margin-block:24px 30px}
+ body[data-page="index-v117"] #worldsSection .head{margin-block:0 12px}
+ body[data-page="index-v117"] #worldsSection .worlds.rail{
+   display:grid;grid-template-columns:repeat(3,minmax(0,1fr))!important;
+   grid-template-rows:none;grid-auto-flow:row;grid-auto-columns:auto;
+   gap:8px;overflow:visible;scroll-snap-type:none;padding:0;
  }
- body[data-page="index-v117"] #worldsSection .world {
-   min-width:0;
-   width:100%;
-   min-height:110px!important;
-   padding:15px;
-   scroll-snap-align:start;
+ body[data-page="index-v117"] #worldsSection:is([data-worlds-primary-count="2"],[data-worlds-primary-count="4"]) .worlds.rail{
+   grid-template-columns:repeat(2,minmax(0,1fr))!important;
  }
- body[data-page="index-v117"] #worldsSection .world b {
-   font-size:clamp(15px,4.5vw,18px);
-   overflow-wrap:anywhere;
+ body[data-page="index-v117"] #worldsSection .world{
+   min-width:0;width:100%;min-height:clamp(72px,21vw,105px)!important;
+   padding:9px;border-radius:12px;scroll-snap-align:none;
  }
- body[data-page="index-v117"] #worldsSection .world:focus-visible {
-   outline:3px solid #9fc3ff;
-   outline-offset:-3px;
+ body[data-page="index-v117"] #worldsSection .world b{
+   font-size:clamp(13px,3.7vw,16px);line-height:1.15;overflow-wrap:anywhere;
  }
+ body[data-page="index-v117"] #worldsSection[data-worlds-expanded="false"] [data-world-extra]{display:none!important}
+ body[data-page="index-v117"] #worldsSection .home-worlds-more:not([hidden]){
+   display:flex;justify-content:center;align-items:center;width:100%;margin-top:10px;min-height:44px;
+ }
+ body[data-page="index-v117"] #worldsSection :is(.world,.home-worlds-more):focus-visible{
+   outline:3px solid #9fc3ff;outline-offset:-3px;
+ }
+ body[data-page="index-v117"] #homeBanner-top[data-placeholder="true"]{margin-block:12px}
+ body[data-page="index-v117"] #homeBanner-top[data-placeholder="true"] .placement-promo{
+   display:flex;min-height:44px!important;padding:8px 11px;gap:8px;align-items:center;justify-content:space-between;border-radius:12px;aspect-ratio:auto;
+ }
+ body[data-page="index-v117"] #homeBanner-top[data-placeholder="true"] .placement-promo strong{font-size:15px;line-height:1.25}
+ body[data-page="index-v117"] #homeBanner-top[data-placeholder="true"] .placement-promo>span:first-child{flex:1}
+ body[data-page="index-v117"] #homeBanner-top[data-placeholder="true"] :is(.ad-caption,.ad-brand){display:none}
+ body[data-page="index-v117"] #homeBanner-top[data-placeholder="true"] .ad-cta{font-size:12px;padding:6px 8px;margin:0;min-height:0;flex:none;max-width:48%;text-align:center}
 }
 @media(prefers-reduced-motion:reduce){
- body[data-page="index-v117"] #worldsSection .world {transition:none!important}
+ body[data-page="index-v117"] #worldsSection .world{transition:none!important}
 }
