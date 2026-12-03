@@ -33,6 +33,9 @@ try{
    const q=s=>document.querySelector(s),r=s=>q(s).getBoundingClientRect();
    const a=q('#cineArtsTrack a'), ar=r('#cineArtsTrack a'), br=r('.landing-hero-bottom a');
    const grid=q('#cinemaCollectionsTrack');
+   const pos=s=>r(s);
+   const heads=[...document.querySelectorAll('.cinema-rail-head h2,.cinema-collection-title h2')];
+   const cta=pos('.landing-hero .landing-btn.primary');
    return {
     viewport:document.documentElement.clientWidth,
     pageOverflow:document.documentElement.scrollWidth-document.documentElement.clientWidth,
@@ -42,6 +45,11 @@ try{
     cta:r('.landing-hero .landing-btn.primary').height, font:parseFloat(getComputedStyle(a.querySelector('strong')).fontSize),
     collections: getComputedStyle(grid).gridTemplateColumns.split(' ').filter(x=>parseFloat(x)>0).length,
     gridOverflow:grid.scrollWidth-grid.clientWidth, deviceFont:parseFloat(getComputedStyle(q('.cinema-devices h2')).fontSize),
+    chapterGaps:[pos('#cineMedia').top-pos('#cineArtsTrack').bottom,pos('.cinema-collection-title').top-pos('#cineMediaTrack').bottom],
+    titlesFit:heads.every(e=>e.scrollWidth<=e.clientWidth+1),
+    posterBorder:parseFloat(getComputedStyle(a).borderLeftWidth),
+    ctaBounds:[cta.left,cta.right,cta.bottom,br.top],
+    devicesBlue:getComputedStyle(q('.cinema-devices'),'::before').backgroundImage,
     footerCount:document.querySelectorAll('footer').length,
     tracks:document.querySelectorAll('[data-rail-scroll]').length, arrows:document.querySelectorAll('[data-rail-step]').length
    };
@@ -57,6 +65,10 @@ try{
    assert.ok(layout.posterAspect>.72&&layout.posterAspect<.8,JSON.stringify(layout));
    assert.ok(layout.posterWidth>=85&&layout.trackWidth/layout.posterWidth>=2.8&&layout.trackWidth/layout.posterWidth<=3.6,JSON.stringify(layout));
    assert.ok(layout.font>=12,JSON.stringify(layout));
+   assert.ok(layout.titlesFit&&layout.posterBorder===0,JSON.stringify(layout));
+   assert.ok(layout.chapterGaps.every(n=>n>=20),JSON.stringify(layout));
+   assert.ok(layout.ctaBounds[0]>=0&&layout.ctaBounds[1]<=width&&layout.ctaBounds[2]<layout.ctaBounds[3],JSON.stringify(layout));
+   assert.ok(layout.devicesBlue.includes('rgb(12, 52, 76)'),layout.devicesBlue);
    assert.equal(layout.collections,2);
    assert.ok(layout.deviceFont>=21&&layout.deviceFont<=25.5,JSON.stringify(layout));
   }else{
