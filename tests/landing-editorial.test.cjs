@@ -90,14 +90,14 @@ test('the landing presents one footer, one legal nav, and a text wordmark by def
 });
 
 
-test('the two rails use native focusable tracks with drag cues and collections are a non-scrolling grid',()=>{
+test('catalog and mobile-only rails use native scrolling without arrows',()=>{
  const {railState,nextScroll,dragIntent}=require('../uadav-landing-editorial.js');
  for(const track of ['cineArtsTrack','cineMediaTrack']){
   assert.match(html,new RegExp('id="'+track+'" tabindex="0" data-rail-scroll'));
   assert.match(html,new RegExp('id="'+track+'Cue">Deslizá para ver más'));
  }
  assert.doesNotMatch(html,/data-rail-step|Siguiente: |Anterior: /);
- assert.match(html,/class="landing-discover-rail cinema-collections-grid" id="cinemaCollectionsTrack" role="group"/);
+ assert.match(html,/class="landing-discover-rail cinema-collections-grid" id="cinemaCollectionsTrack" role="group" data-rail-scroll data-mobile-rail/);
  assert.deepEqual(railState(0,120,100),{limit:20,x:0,overflow:true});
  assert.deepEqual(railState(20,120,100),{limit:20,x:20,overflow:true});
  assert.equal(railState(5,100,100).overflow,false);
@@ -111,6 +111,9 @@ test('the two rails use native focusable tracks with drag cues and collections a
 });
 test('footer accordion remains stacked and unique outside the button row',()=>{
  assert.match(html,/<div class="cinema-footer-faq"><section id="ayuda"/);
+ assert.match(html,/<h2 data-landing-text="faq_1">Preguntas frecuentes<\/h2>/);
+ assert.ok(html.lastIndexOf('class="cinema-footer-faq"')<html.lastIndexOf('class="cinema-appendix"'));
+ assert.ok(html.lastIndexOf('class="cinema-appendix"')<html.lastIndexOf('class="cinema-footer-id"'));
  assert.equal((html.match(/<details name="uadav-landing-faq">/g)||[]).length,4);
  assert.equal((html.match(/<section id="ayuda"/g)||[]).length,1);
  assert.doesNotMatch(html,/<footer[\s\S]+data-route="\/promo/);
@@ -126,4 +129,17 @@ test('headroom needs genuine vertical intent, ignores minor noise and stays open
  assert.equal(advanceHeader(119,112,72,false,0).shown,false);
  assert.equal(advanceHeader(150,190,72,false,0,true).shown,true);
  assert.equal(advanceHeader(20,8,72,false,0).shown,true);
+});
+
+test('footer settings have editable defaults, preserve explicit blanks and require HTTPS for social slots',()=>{
+ const def=model.values({});
+ assert.equal(def.footer_instagram_url,'');
+ assert.equal(def.footer_contact_url,'/contacto.html');
+ assert.equal(def.footer_2_url,'/terminos.html');
+ assert.equal(def.footer_copyright,'© UADAV Stream. Todos los derechos reservados.');
+ const setup=values=>({landing_page:{values}});
+ assert.equal(model.values(setup({footer_1:''})).footer_1,'');
+ assert.throws(()=>model.validate(setup({footer_instagram_url:'/fake.html'})),/HTTPS/);
+ assert.throws(()=>model.validate(setup({footer_instagram_url:'https://user@evil.example/'})),/HTTPS/);
+ assert.ok(model.validate(setup({footer_instagram_url:'https://www.instagram.com/example/'})));
 });

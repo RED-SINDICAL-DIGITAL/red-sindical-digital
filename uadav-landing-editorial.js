@@ -50,10 +50,15 @@ if(typeof document==='object')
  function mountRails(doc){
   for(const rail of doc.querySelectorAll('[data-rail-scroll]')){
    if(typeof rail.scrollTo!=='function'||!('PointerEvent' in root))continue;
+   const mobileOnly=rail.hasAttribute('data-mobile-rail');
+   const mobile=mobileOnly?root.matchMedia('(max-width:640px)'):null;
    let drag=null,suppressClickUntil=0;
    const read=()=>railState(rail.scrollLeft,rail.scrollWidth,rail.clientWidth);
    function sync(){
-    rail.toggleAttribute('data-rail-overflow',read().overflow);
+    const overflow=(!mobile||mobile.matches)&&read().overflow;
+    rail.toggleAttribute('data-rail-overflow',overflow);
+    if(mobile){if(overflow)rail.tabIndex=0;else rail.removeAttribute('tabindex');}
+
    }
    function move(step){
     const state=read();
@@ -65,7 +70,7 @@ if(typeof document==='object')
    rail.addEventListener('pointerdown',event=>{
     if(event.pointerType!=='mouse'||event.button!==0||!event.isPrimary)return;
     suppressClickUntil=0;
-    if(!read().overflow)return;
+    if(mobile&&!mobile.matches||!read().overflow)return;
     drag={id:event.pointerId,x:event.clientX,y:event.clientY,left:rail.scrollLeft,active:false};
    });
    root.addEventListener('pointermove',event=>{
@@ -111,6 +116,7 @@ if(typeof document==='object')
     if(event.key==='Home'||event.key==='End')rail.scrollTo({left:event.key==='Home'?0:read().limit,behavior:root.matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});
     else move(event.key==='ArrowRight'?1:-1);
    });
+   mobile?.addEventListener('change',sync);
    root.addEventListener('resize',sync,{passive:true});
    if('ResizeObserver' in root)new root.ResizeObserver(sync).observe(rail);
    if('MutationObserver' in root)new root.MutationObserver(sync).observe(rail,{subtree:true,attributes:true,attributeFilter:['data-nav-off','hidden','style']});

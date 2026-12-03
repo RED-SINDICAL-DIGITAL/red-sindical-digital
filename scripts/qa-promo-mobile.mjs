@@ -7,11 +7,11 @@ const origin='http://127.0.0.1:8765';
 const dir='artifacts/promo-mobile';
 await mkdir(dir,{recursive:true});
 const browser=await chromium.launch({headless:true,args:['--no-sandbox']});
-const devices=[[320,660],[390,760],[412,890],[1366,610]];
+const devices=[[320,660],[393,760],[412,890],[1366,610]];
 const landing={landing_page:{values:{hero_video:'/assets/visual/uadav-portada-demo.mp4'}}};
 try{
  for(const [width,height] of devices){
-  const mobile=width<640;
+  const mobile=width<=640;
   const context=await browser.newContext({viewport:{width,height},hasTouch:mobile,isMobile:mobile,deviceScaleFactor:1,serviceWorkers:'block',reducedMotion:'reduce'});
   let writes=0;
   await context.route('**/*',request=>{
@@ -44,7 +44,9 @@ try{
     posterAspect:ar.width/ar.height,posterWidth:ar.width,trackWidth:r('#cineArtsTrack').width,
     cta:r('.landing-hero .landing-btn.primary').height, font:parseFloat(getComputedStyle(a.querySelector('strong')).fontSize),
     collections: getComputedStyle(grid).gridTemplateColumns.split(' ').filter(x=>parseFloat(x)>0).length,
-    gridOverflow:grid.scrollWidth-grid.clientWidth, deviceFont:parseFloat(getComputedStyle(q('.cinema-devices h2')).fontSize),
+    gridOverflow:grid.scrollWidth-grid.clientWidth,
+    benefitOverflow:q('#cinemaBenefitsTrack').scrollWidth-q('#cinemaBenefitsTrack').clientWidth,
+    collectionWidth:grid.clientWidth, deviceFont:parseFloat(getComputedStyle(q('.cinema-devices h2')).fontSize),
     chapterGaps:[pos('#cineMedia').top-pos('#cineArtsTrack').bottom,pos('.cinema-collection-title').top-pos('#cineMediaTrack').bottom],
     titlesFit:heads.every(e=>e.scrollWidth<=e.clientWidth+1),
     posterBorder:parseFloat(getComputedStyle(a).borderLeftWidth),
@@ -55,8 +57,8 @@ try{
    };
   });
   assert.ok(layout.pageOverflow<=2,JSON.stringify(layout));
-  assert.ok(layout.gridOverflow<=2,JSON.stringify(layout));
-  assert.equal(layout.footerCount,1);assert.equal(layout.tracks,2);assert.equal(layout.arrows,0);
+  if(!mobile)assert.ok(layout.gridOverflow<=2&&layout.benefitOverflow<=2,JSON.stringify(layout));
+  assert.equal(layout.footerCount,1);assert.equal(layout.tracks,4);assert.equal(layout.arrows,0);
   assert.ok(layout.cta>=44,JSON.stringify(layout));
   if(mobile){
    assert.ok(layout.hero<=500,JSON.stringify(layout));
@@ -69,7 +71,7 @@ try{
    assert.ok(layout.chapterGaps.every(n=>n>=20),JSON.stringify(layout));
    assert.ok(layout.ctaBounds[0]>=0&&layout.ctaBounds[1]<=width&&layout.ctaBounds[2]<layout.ctaBounds[3],JSON.stringify(layout));
    assert.ok(layout.devicesBlue.includes('rgb(12, 52, 76)'),layout.devicesBlue);
-   assert.equal(layout.collections,2);
+   assert.ok(layout.gridOverflow>100&&layout.benefitOverflow>100,JSON.stringify(layout));
    assert.ok(layout.deviceFont>=21&&layout.deviceFont<=25.5,JSON.stringify(layout));
   }else{
    assert.ok(layout.posterAspect>1.7,JSON.stringify(layout));
@@ -146,12 +148,69 @@ try{
    await page.getByRole('dialog').locator('a[href="#descubri"]').tap();
    await page.getByRole('dialog').waitFor({state:'hidden'});
    await page.waitForFunction(()=>location.hash==='#descubri');
+   for(const id of ['cinemaCollectionsTrack','cinemaBenefitsTrack']){
+    const track=page.locator('#'+id);
+    await track.scrollIntoViewIfNeeded();
+    await track.focus();
+    assert.equal(await track.getAttribute('tabindex'),'0');
+    await page.keyboard.press('End');await page.waitForFunction(id=>document.getElementById(id).scrollLeft>60,id);
+    await page.keyboard.press('Home');await page.waitForFunction(id=>document.getElementById(id).scrollLeft<=2,id);
+    await track.blur();
+    const box=await track.boundingBox(),py=Math.round(box.y+box.height/2),px=Math.round(box.x+box.width*.83);
+    await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:px,y:py}]});
+    for(let k=1;k<=6;k++)await cdp.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x:px-k*21,y:py}]});
+    await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+    await page.waitForFunction(id=>document.getElementById(id).scrollLeft>40,id);
+   }
    console.log('mobile header order verified '+JSON.stringify({width,menuBrandAccount:await positions(),keyboard:true,drawerNavigation:true}));
    console.log('headroom '+JSON.stringify({width,top:top.top,hiddenBottom:hidden.bottom,up:revealed.top,railMoved:true,menuEscape:true}));
   }else{
    assert.equal(await page.locator('.editorial-header').getAttribute('data-landing-headroom'),null);
+   assert.equal(await page.locator('#cinemaCollectionsTrack').getAttribute('tabindex'),null);
+   assert.equal(await page.locator('#cinemaBenefitsTrack').getAttribute('tabindex'),null);
    assert.equal(await page.locator('.editorial-header').evaluate(e=>getComputedStyle(e).position),'absolute');
    assert.ok(await page.locator('.editorial-header').evaluate(e=>e.querySelector('.landing-brand').getBoundingClientRect().right<e.querySelector('#editorialMenu').getBoundingClientRect().left));
+  }
+  const footer=page.locator('footer');
+  const faq=footer.locator('#ayuda'),heading=faq.getByRole('heading',{name:'Preguntas frecuentes'});
+  assert.ok(await heading.isVisible());
+  const question=faq.getByText('¿Necesito una cuenta?',{exact:true});
+  await question.click();
+  assert.ok(await faq.getByText('Podés explorar sin registrarte.',{exact:false}).isVisible());
+  await faq.getByText('¿Puedo participar si recién empiezo?',{exact:true}).click();
+  assert.equal(await question.evaluate(e=>e.parentElement.open),false);
+  const flow=await footer.evaluate(f=>['#ayuda','.cinema-appendix','.cinema-footer-id','.cinema-footer-legal','.cinema-footer-copyright'].map(s=>f.querySelector(s).getBoundingClientRect().top));
+  assert.ok(flow.every((y,i)=>!i||y>flow[i-1]),JSON.stringify(flow));
+  assert.equal(await footer.locator('.cinema-footer-legal a[href="/terminos.html"]').count(),1);
+  assert.equal(await footer.locator('.cinema-footer-social').isVisible(),false);
+  if(width===393){
+   await page.screenshot({path:dir+'/promo-faq-and-footer-393.png',fullPage:true});
+   const editing=await page.evaluate(()=>{
+    const host=document.createElement('div'),model=window.UADAVLandingContent;model.mountEditor(host,{});
+    const field=k=>host.querySelector('[data-landing-field="'+k+'"]');
+    const saved=field('footer_1').value;
+    field('footer_1').value='';
+    field('footer_instagram_url').value='https://www.instagram.com/example/';
+    field('footer_copyright').value='© UADAV Stream';
+    field('footer_contact').value='Escribinos';
+    field('faq_1').value='Ayuda de prueba';
+    const config=model.capture(host,{});
+    model.validate(config);
+    const read=model.values(JSON.parse(JSON.stringify(config)));
+    model.apply(config,document);
+    return {
+     defaultInstitution:saved,blank:read.footer_1,
+     institutionHidden:document.querySelector('[data-landing-text="footer_1"]').hidden,
+     instagram:document.querySelector('[data-landing-optional-link="footer_instagram_url"]:not([hidden])')?.href,
+     noFakeLinks:document.querySelectorAll('.cinema-footer-social a[href]').length,
+     copyright:document.querySelector('.cinema-footer-copyright').textContent,
+     contact:document.querySelector('[data-landing-text="footer_contact"]').textContent,
+     heading:document.querySelector('#ayuda h2').textContent
+    };
+   });
+   assert.ok(editing.defaultInstitution);
+   assert.deepEqual({...editing,defaultInstitution:undefined},{defaultInstitution:undefined,blank:'',institutionHidden:true,instagram:'https://www.instagram.com/example/',noFakeLinks:1,copyright:'© UADAV Stream',contact:'Escribinos',heading:'Ayuda de prueba'});
+   console.log('editable footer fixture passed '+JSON.stringify(editing));
   }
   assert.equal(writes,0);
   await context.close();

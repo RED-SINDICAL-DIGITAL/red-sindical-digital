@@ -288,11 +288,11 @@ body.cinema-landing[data-page=promo] .cinema-footer{display:block;background:#07
 .cinema-landing .cinema-footer .cinema-faq-gate{display:block;box-sizing:border-box;width:100%;min-width:0;margin:0;border:1px solid #35566b;border-radius:7px;padding:5px;background:#0c1723;text-align:left;}
 .cinema-landing .cinema-footer .cinema-faq-gate>summary{width:100%;margin:0;padding:8px 12px;min-height:44px;justify-content:space-between;list-style:none;border:0;background:#122433;font-size:14px;}
 .cinema-landing .cinema-footer .cinema-faq-gate[open] > summary{margin-bottom:5px;}
-.cinema-landing .cinema-footer .cinema-faq-gate > details{display:block;width:100%;margin:0!important;padding:5px 12px;border:0;border-top:1px solid #213748;background:transparent;}
-.cinema-landing .cinema-footer .cinema-faq-gate > details > summary{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:38px;line-height:1.35;min-width:0;overflow-wrap:anywhere;font-size:13px;color:#e1edf8;}
-.cinema-landing .cinema-footer .cinema-faq-gate > details > p{margin:0;padding:1px 0 10px;max-width:64ch;line-height:1.55;overflow-wrap:anywhere;font-size:13px;color:#bbcedb;}
-.cinema-landing .cinema-footer .cinema-faq-gate .editorial-help-links{display:block;margin:0!important;padding:0 12px;}
-.cinema-landing .cinema-footer .cinema-faq-gate .editorial-help-links a{display:inline-flex;align-items:center;min-height:42px;color:#8fe6fc;text-decoration:underline;}
+.cinema-landing .cinema-footer .cinema-faq-list > details{display:block;width:100%;margin:0!important;padding:5px 12px;border:0;border-top:1px solid #213748;background:transparent;}
+.cinema-landing .cinema-footer .cinema-faq-list > details > summary{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:38px;line-height:1.35;min-width:0;overflow-wrap:anywhere;font-size:13px;color:#e1edf8;}
+.cinema-landing .cinema-footer .cinema-faq-list > details > p{margin:0;padding:1px 0 10px;max-width:64ch;line-height:1.55;overflow-wrap:anywhere;font-size:13px;color:#bbcedb;}
+.cinema-landing .cinema-footer .cinema-faq-list .editorial-help-links{display:block;margin:0!important;padding:0 12px;}
+.cinema-landing .cinema-footer .cinema-faq-list .editorial-help-links a{display:inline-flex;align-items:center;min-height:42px;color:#8fe6fc;text-decoration:underline;}
 .cinema-landing .cinema-footer .cinema-footer-legal{justify-content:center;text-align:center;gap:5px 15px;}
 @media(max-width:920px){.cinema-landing .cinema-strip{grid-auto-columns:calc((100% - 27px)/3.65);}}
 @media(max-width:640px){
@@ -516,4 +516,55 @@ body.cinema-landing[data-page=promo] .cinema-footer{display:block;background:#07
   border-radius:0;border-top:1px solid #334557;background:transparent;padding:9px 4px 5px;
  }
  .cinema-landing .cinema-benefits li svg{color:#74d9f3;}
+}
+
+/* Footer follows the reading order: FAQ, useful actions, then institution and real destinations. */
+.cinema-landing .cinema-footer .cinema-footer-faq{margin:0 auto 20px;}
+.cinema-landing .cinema-footer-faq h2{
+ margin:0 auto 11px;text-align:center;color:#f4faff;font-size:clamp(22px,4vw,29px);line-height:1.2;
+}
+.cinema-landing .cinema-faq-list{
+ box-sizing:border-box;width:100%;margin:0;padding:3px 8px 2px;border:1px solid #35566b;
+ border-radius:7px;background:#0c1723;text-align:left;
+}
+.cinema-landing .cinema-footer .cinema-faq-list > details:first-child{border-top:0;}
+.cinema-landing .cinema-footer .cinema-faq-list > details > summary{min-height:44px;}
+.cinema-landing .cinema-faq-list summary::after{content:"+";font-size:18px;color:#8fe6fc;}
+.cinema-landing .cinema-faq-list details[open] > summary::after{content:"−";}
+.cinema-landing .cinema-footer .cinema-footer-id{margin-top:6px;}
+.cinema-landing .cinema-footer .cinema-footer-legal{width:100%;margin:0;padding-top:9px;}
+.cinema-landing .cinema-footer-social{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 13px;}
+.cinema-landing .cinema-footer-social:not(:has(a:not([hidden]))){display:none;}
+.cinema-landing .cinema-footer-social a{display:inline-flex;align-items:center;min-height:44px;color:#9fe5fa;}
+.cinema-landing .cinema-footer-copyright{margin:0;font-size:12px;color:#a7bac9;text-align:center;}
+.cinema-landing .cinema-mobile-cue{display:none;}
+@media(max-width:640px){
+ .cinema-landing .cinema-mobile-cue{display:inline-block;}
+ .cinema-landing :is(.cinema-mondo,.cinema-benefits):has([data-rail-enhanced]:not([data-rail-overflow])) .cinema-mobile-cue{visibility:hidden;}
+ .cinema-landing .cinema-mondo{padding-top:29px;padding-bottom:4px;}
+ .cinema-landing .cinema-collection-title{margin-bottom:9px;}
+ .cinema-landing .cinema-collection-title h2{font-size:clamp(18px,4.75vw,22px);line-height:1.25;}
+ .cinema-landing .landing-discover-rail.cinema-collections-grid{
+  display:grid;grid-auto-flow:column;grid-auto-columns:minmax(135px,45.5%);grid-template-columns:none;
+  overflow-x:auto;overflow-y:hidden;gap:8px;scroll-snap-type:x proximity;
+  margin-inline:-4px calc(-1 * var(--gutter));padding:4px var(--gutter) 5px 4px;
+  scroll-padding-inline:4px var(--gutter);
+ }
+ .cinema-landing .cinema-collections-grid .landing-discover{aspect-ratio:4/3;scroll-snap-align:start;}
+ .cinema-landing .cinema-benefits-head{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:5px 10px;text-align:left;margin-bottom:9px;}
+ .cinema-landing .cinema-benefits-head h2{margin:0;}
+ .cinema-landing .cinema-benefits .editorial-benefit-grid{
+  grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:minmax(170px,72%);gap:8px;
+  overflow-x:auto;overflow-y:hidden;scroll-snap-type:x proximity;
+  margin-inline:-4px calc(-1 * var(--gutter));padding:4px var(--gutter) 7px 4px;
+  scroll-padding-inline:4px var(--gutter);
+ }
+ .cinema-landing .cinema-benefits li{
+  min-height:122px;justify-content:center;scroll-snap-align:start;padding:14px 10px;
+  border:1px solid #334557;border-radius:6px;background:#0b131d;gap:7px;
+ }
+ .cinema-landing .cinema-benefits li strong{font-size:15px;}
+ .cinema-landing .cinema-benefits li span{font-size:13px;}
+ .cinema-landing .cinema-footer .cinema-appendix{width:min(100%,460px);}
+ .cinema-landing .cinema-footer .cinema-appendix [data-landing-block],.cinema-landing .cinema-footer .cinema-appendix .cinema-footer-entry{flex:1 1 44%;}
 }
