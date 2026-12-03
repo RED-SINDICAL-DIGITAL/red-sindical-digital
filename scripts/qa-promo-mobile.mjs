@@ -102,7 +102,7 @@ try{
      return [name,{left:r.left,right:r.right,width:r.width,height:r.height,y:r.y,scroll:n.scrollWidth,client:n.clientWidth,pad:s.paddingLeft}];
     })));
    const verifyLayout=p=>{
-    assert.ok(p.menu.left>=0&&p.menu.right+3<=p.brand.left&&p.brand.right+3<=p.search.left&&p.search.right+3<=p.account.left&&p.account.right<=width+1,JSON.stringify(p));
+    assert.ok(p.menu.left>=9&&p.menu.right+3<=p.brand.left&&p.brand.right+3<=p.search.left&&p.search.right+3<=p.account.left&&p.account.right<=width-9,JSON.stringify(p));
     for(const box of Object.values(p)){
      assert.ok(box.width>=44&&box.height>=44&&box.scroll<=box.client+1,JSON.stringify(p));
      assert.ok(Math.abs(box.y-p.menu.y)<=1,JSON.stringify(p));
@@ -110,6 +110,7 @@ try{
    };
    const top=await bar();
    verifyLayout(await positions());
+   if(width<=350)assert.equal(await page.locator('.catalogue-account-label').isVisible(),false);
    for(const selector of ['.editorial-skip','#editorialMenu','.editorial-header .landing-brand','.editorial-header .catalogue-search','.editorial-header .editorial-account:not(.catalogue-search)']){
     await page.keyboard.press('Tab');
     assert.equal(await page.locator(selector).evaluate(e=>e===document.activeElement),true,'Tab order: '+selector);

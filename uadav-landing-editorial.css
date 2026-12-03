@@ -952,3 +952,21 @@ html[data-cinematic-preview] body.catalogue-preview.cinematic-landing[data-page=
  .catalogue-arrows button{display:grid;place-items:center;width:44px;height:44px;color:#cbdadd;background:#1d2324;border:1px solid #445154;border-radius:50%;cursor:pointer;}
  .catalogue-arrows button:disabled{opacity:.38;cursor:default;}
 }
+
+@media(min-width:641px){
+ body.catalogue-preview[data-page=promo] .landing-hero{padding-top:98px}
+}
+@media(max-width:460px){
+ body.catalogue-preview[data-page=promo] .editorial-header[data-cinematic-header]{
+  padding-inline:12px;gap:5px;
+ }
+ body.catalogue-preview[data-page=promo] #editorialMenu span{display:none}
+ .catalogue-preview .editorial-header-brand,.catalogue-preview .editorial-header-actions{min-width:0;gap:5px;}
+ .catalogue-preview .editorial-header .landing-brand[data-landing-static-mark]{
+  font-size:clamp(14px,4.1vw,17px);max-width:min(39vw,145px);
+ }
+ .catalogue-preview .editorial-header-actions{flex:none;}
+}
+@media(max-width:350px){
+ .catalogue-preview .catalogue-account-label{display:none;}
+}
