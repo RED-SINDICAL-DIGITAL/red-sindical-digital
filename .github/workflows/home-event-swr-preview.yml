@@ -1,0 +1,20 @@
+name: Home events verified preview
+on:
+  pull_request:
+    paths:
+      - 'index-v117.html'
+      - 'tests/home-event-swr-preview.test.cjs'
+      - '.github/workflows/home-event-swr-preview.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  home-event-preview:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Verify immediate view and strict event-link gate
+        run: node --test tests/home-event-swr-preview.test.cjs
