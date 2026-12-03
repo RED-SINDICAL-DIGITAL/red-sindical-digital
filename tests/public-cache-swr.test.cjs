@@ -40,7 +40,7 @@ test('network errors keep valid cached public data but never mask cold-start fai
  await assert.rejects(cold.fresh,/offline/);
 });
 test('expired cache is not displayed as current or retained after failures',async()=>{
- const key=api+'public/artistas',seed={uadav_public_cache_v123:JSON.stringify({[key]:{time:1000,data:[{id:'OLD'}]}})};
+ const key=api+'public/artistas',seed={uadav_public_cache_v123:JSON.stringify({[key]:{time:-2000000,data:[{id:'OLD'}]}})};
  const h=harness(seed),events=[];
  const q=h.cache.observePublic(key,()=>Promise.reject(Error('offline')),(data)=>events.push(data));
  assert.equal(q.cached,false);assert.equal(events.length,0);
