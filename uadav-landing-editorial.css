@@ -1006,13 +1006,6 @@ html:not([data-landing-visibility-known]) .studio-preview .studio-tile:has(>.stu
 .studio-preview .studio-tile-link:hover .studio-poster-art{transform:scale(1.055);}
 .studio-preview .studio-tile-link:hover .studio-poster,.studio-preview .studio-tile-link:focus-visible .studio-poster{border-color:#7ee3fb;}
 .studio-preview .studio-tile-link strong{display:block;margin:7px 1px 3px;font-size:clamp(13px,1.23vw,16px);font-weight:720;line-height:1.25;overflow-wrap:anywhere;}
-.studio-preview .studio-details{
- position:absolute;top:4px;right:4px;display:inline-flex;align-items:center;justify-content:center;gap:4px;
- min-height:44px;min-width:44px;padding:5px 8px;border-radius:5px;border:1px solid #ffffff4a;
- background:#11191ce8;color:#edf6f8;font:680 12px/1 system-ui;cursor:pointer;
-}
-.studio-preview .studio-details:hover{background:#23343a;color:#aaf0ff}
-.studio-preview .studio-details svg{width:18px;height:18px}
 .studio-preview .catalogue-track{grid-auto-columns:clamp(190px,20.6vw,290px);gap:12px;}
 .studio-preview .cinema-collections-grid .landing-discover{
  text-align:center;align-items:center;padding-inline:7px;border-color:#ffffff3a;
@@ -1072,7 +1065,7 @@ html:has(.studio-dialog[open]){overflow:hidden;}
  body.studio-preview[data-page=promo] #landingTitle{font-size:clamp(29px,8vw,42px);}
  .studio-preview .studio-hero-brand[data-landing-static-mark]{margin-bottom:9px;}
  .studio-preview .catalogue-track{grid-auto-columns:clamp(148px,44vw,190px);gap:9px;}
- .studio-preview .studio-details span:not([aria-hidden]){display:none;}
+
  .studio-preview .studio-dialog{max-height:calc(100svh - 20px);}
  .studio-preview .studio-detail-dialog{margin:auto auto 0;border-radius:12px 12px 0 0;}
  .studio-preview .studio-dialog-content{padding-inline:16px;}
@@ -1182,4 +1175,35 @@ html[data-revista-tv] .revista-preview :is(a,button,summary,input):focus-visible
  .revista-preview .catalogue-benefits li>details>summary{gap:12px;min-height:56px;padding:12px 16px;font-size:15px;}
  .revista-preview .catalogue-benefits li>details>summary>svg{width:24px;height:24px;flex-basis:24px;}
  .revista-preview .catalogue-benefits li>details>p{padding:0 16px 15px 52px;font-size:14px;}
+}
+/* One whole-card action; the pill overlay would duplicate its hit area. */
+.revista-preview .studio-tile-link:focus-visible,.revista-preview .revista-benefit:focus-visible{
+ outline:2px solid #97f1ff;outline-offset:-2px;border-radius:7px;
+}
+.revista-preview .catalogue-benefits li:has(>.revista-benefit:is([data-nav-off],[hidden])){display:none;}
+.revista-preview .revista-benefit{
+ display:flex;align-items:center;gap:9px;min-height:72px;height:100%;box-sizing:border-box;padding:12px;
+ color:#edf3f8;line-height:1.25;font-size:13px;text-align:left;overflow-wrap:anywhere;
+}
+.revista-preview .revista-benefit svg{width:20px;height:20px;flex:0 0 20px;}
+.revista-preview .catalogue-benefits li{min-height:0;}
+.revista-preview .editorial-drawer{
+ width:min(370px,93vw);padding:16px 18px max(18px,env(safe-area-inset-bottom));
+}
+.revista-preview .editorial-drawer-bar{
+ position:sticky;top:-16px;z-index:2;background:#151515;padding:9px 0;margin:0 0 8px;
+}
+.revista-preview .editorial-drawer .editorial-drawer-links{gap:3px 7px;}
+.revista-preview .editorial-drawer .editorial-drawer-links a{
+ min-height:44px;line-height:1.18;padding:8px 9px;background:#ffffff06;border-radius:6px;
+}
+.revista-preview .editorial-drawer .editorial-drawer-links a:hover{background:#ffffff10;}
+.revista-preview .editorial-drawer .editorial-drawer-account{
+ box-sizing:border-box;display:flex;align-items:center;justify-content:center;min-height:44px;
+ border:1px solid #79dff47c;border-radius:7px;color:#a5edff;font-weight:720;
+}
+.revista-preview .editorial-drawer .editorial-drawer-account:hover{background:#193039;}
+@media(min-width:900px){
+ .revista-preview .revista-benefit{min-height:89px;padding:14px 16px;gap:12px;font-size:15px;}
+ .revista-preview .revista-benefit svg{width:24px;height:24px;flex-basis:24px;}
 }

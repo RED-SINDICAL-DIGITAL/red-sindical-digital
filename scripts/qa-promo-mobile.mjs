@@ -47,7 +47,7 @@ try{
   assert.deepEqual(art.map(x=>Math.round(x.width/x.height*100)),[150,150,150,100,100,150],JSON.stringify(art));
   assert.ok(art.every(x=>Math.abs(x.height-x.outer)<2&&x.url.includes('.webp')),JSON.stringify(art));
   assert.equal(new Set(art.map(x=>x.url+x.position)).size,6);
-  const benefitSvg=page.locator('.catalogue-benefits summary svg:visible').first();
+  const benefitSvg=page.locator('.catalogue-benefits .revista-benefit svg:visible').first();
   assert.ok((await benefitSvg.boundingBox()).width<=24);
   await page.screenshot({path:dir+'/promo-'+width+'x'+height+'.png',fullPage:true});
   const layout=await page.evaluate(()=>{
@@ -213,7 +213,9 @@ try{
    await page.getByRole('button',{name:'Abrir menú'}).click();
    const drawer=page.getByRole('dialog');
    const expectLink=(name)=>drawer.getByRole('link',{name,exact:true,includeHidden:true});
-   for(const title of ['Explorar','Artistas y trabajo','Ayuda'])assert.ok(await drawer.getByRole('heading',{name:title,exact:true}).isVisible());
+   for(const title of ['Contenido','Artistas y trabajo','Ayuda'])assert.ok(await drawer.getByRole('heading',{name:title,exact:true}).isVisible());
+   assert.equal(await expectLink('Iniciar sesión').count(),1);
+   assert.equal(await expectLink('Explorá gratis').getAttribute('href'),'/app.html?view=%2Findex-v117.html');
    assert.ok(await expectLink('Radio').isVisible());
    assert.equal(await expectLink('Radio').getAttribute('href'),'/app.html?view=%2Fradio.html');
    for(const key of ['En vivo','Cartelera','Podcasts'])assert.equal(await expectLink(key).isVisible(),false);
@@ -246,8 +248,13 @@ try{
   await more.click();
   assert.ok(await page.locator('#family').isVisible());
   await more.click();
-  const benefit=page.locator('.catalogue-benefits summary').first();
-  await benefit.click();assert.ok(await benefit.evaluate(e=>{const p=e.parentNode.querySelector('p');return e.parentNode.open&&p.getBoundingClientRect().top>=e.getBoundingClientRect().bottom-1&&p.getClientRects().length>0;}));
+  const benefit=page.locator('.catalogue-benefits .revista-benefit').first();
+  await benefit.click();
+  const benefitDetail=page.getByRole('dialog',{name:'Explorá sin cuenta'});
+  assert.ok(await benefitDetail.isVisible());
+  assert.equal(await benefitDetail.getByRole('link',{name:'Explorá gratis'}).getAttribute('href'),'/app.html?view=%2Findex-v117.html');
+  await page.keyboard.press('Escape');
+  assert.ok(await benefit.evaluate(e=>document.activeElement===e));
   assert.ok(await footer.getByRole('link',{name:'Preguntas frecuentes'}).isVisible());
   if(width===393){
    await page.screenshot({path:dir+'/promo-faq-and-footer-393.png',fullPage:true});
@@ -340,11 +347,12 @@ try{
    await page.goto(origin+'/promo.html',{waitUntil:'domcontentloaded'});
    await page.locator('#landingTitle').waitFor({state:'visible'});
    const detail=page.getByRole('dialog',{name:'Circo'});
-   const trigger=page.getByRole('button',{name:'Ver detalles de Circo'});
+   const trigger=page.getByRole('link',{name:'Circo',exact:true}).first();
+   assert.equal(await page.locator('.studio-details').count(),0);
    const direct=page.locator('#cineArtsTrack .studio-tile-link').first();
    await trigger.click();
    await detail.waitFor({state:'visible'});
-   assert.equal(await detail.getByRole('link',{name:'Ver en UADAV Stream'}).getAttribute('href'),await direct.getAttribute('href'));
+   assert.equal(await detail.getByRole('link',{name:'Explorar en UADAV Stream'}).getAttribute('href'),await direct.getAttribute('href'));
    assert.ok(await detail.getByText(/circo, acrobacia y artes/).isVisible());
    await page.screenshot({path:dir+'/sala-details-'+width+'.png'});
    if(mobile)await detail.getByRole('button',{name:'Cerrar detalles'}).click();else await page.keyboard.press('Escape');
@@ -358,8 +366,8 @@ try{
    assert.equal(await searchDialog.locator('input').evaluate(el=>el===document.activeElement),true);
    await page.keyboard.press('Escape');
    assert.equal(await search.evaluate(el=>el===document.activeElement),true);
-   await Promise.all([page.waitForURL(url=>url.pathname==='/app.html'&&url.searchParams.get('view')==='/buscar.html?q=circo'),direct.click()]);
-   console.log('sala: detail opened/closed, focus restored, search opened/closed and direct Circo route navigated '+width);
+   await Promise.all([page.waitForURL(url=>url.pathname==='/app.html'&&url.searchParams.get('view')==='/buscar.html?q=circo'),(async()=>{await direct.click();await detail.getByRole('link',{name:'Explorar en UADAV Stream'}).click();})()]);
+   console.log('sala: whole card opens dialog, returns focus and confirms real route '+width);
   }
   if(width===393||width===1366){
    config={landing_page:{values:{...landing.landing_page.values,faq_1:'Preguntas UADAV de prueba'}}};
@@ -376,7 +384,14 @@ try{
     await first.focus();
     await page.keyboard.press('ArrowRight');
     assert.equal(await page.locator('#cineArtsTrack a').nth(1).evaluate(a=>document.activeElement===a),true);
+    await page.keyboard.press('Enter');
+    const theater=page.getByRole('dialog',{name:'Teatro'});
+    await theater.waitFor({state:'visible'});
+    assert.ok(await theater.locator('#studioDetailLink').evaluate(x=>document.activeElement===x));
     await Promise.all([page.waitForURL(u=>u.pathname==='/app.html'&&u.searchParams.get('tv')==='1'),page.keyboard.press('Enter')]);
+    await page.route('**/uadav-landing-studio.js?*',route=>route.abort());
+    await page.goto(origin+'/promo.html');
+    await Promise.all([page.waitForURL(u=>u.pathname==='/app.html'&&u.searchParams.get('view')==='/buscar.html?q=circo'),page.locator('#cineArtsTrack a').first().click()]);
    }
   }
   assert.equal(writes,0);
