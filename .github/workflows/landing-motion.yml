@@ -6,8 +6,13 @@ on:
       - uadav-landing-motion.js
       - uadav-landing-motion.css
       - uadav-landing-content.js
+      - uadav-landing-editorial.css
+      - uadav-landing-editorial.js
+      - tests/landing-editorial.test.cjs
+      - tests/landing-complete.test.cjs
       - tests/landing-motion.test.cjs
       - assets/visual/uadav-portada-demo.mp4
+      - scripts/qa-promo-mobile.mjs
       - .github/workflows/landing-motion.yml
 permissions:
   contents: read
@@ -19,4 +24,27 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: node --test tests/landing-motion.test.cjs
+      - run: node --test tests/landing-motion.test.cjs tests/landing-editorial.test.cjs tests/landing-complete.test.cjs
+
+  mobile-promo-visual:
+    runs-on: ubuntu-latest
+    container:
+      image: mcr.microsoft.com/playwright:v1.58.2-noble
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Check phone and desktop viewport geometry in real Chromium
+        run: |
+          npm install --no-save --no-package-lock playwright@1.58.2
+          python3 -m http.server 8765 --bind 127.0.0.1 > /tmp/uadav-promo-qa.log 2>&1 &
+          for attempt in 1 2 3 4 5; do curl --silent --fail localhost:8765/promo.html >/dev/null && break; sleep 1; done
+          node scripts/qa-promo-mobile.mjs
+      - name: Save visual comparisons
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: promo-mobile-visual
+          path: artifacts/promo-mobile
+          if-no-files-found: ignore
