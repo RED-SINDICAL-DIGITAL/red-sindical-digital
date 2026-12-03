@@ -46,7 +46,7 @@ test('startup commits config and visibility before revealing the only rendered l
  function run(){
   let pending=true,fireDeadline;
   const legal={href:'https://test.invalid/convenios.html',hidden:false};
-  const events=[],resolve={},document={documentElement:{hasAttribute:()=>pending,removeAttribute:()=>{pending=false;events.push('reveal')},classList:{remove(){}}},querySelectorAll:selector=>selector==='footer [data-site-page]'?[legal]:[],addEventListener(){}};
+  const events=[],resolve={},document={documentElement:{hasAttribute:()=>pending,removeAttribute:()=>{pending=false;events.push('reveal')},classList:{remove(){}}},querySelectorAll:selector=>selector==='[data-site-page]'?[legal]:[],addEventListener(){}};
   const window={PLATFORM_API_BASE:'https://test.invalid/',UADAVLandingStartDeadline:1250,addEventListener(){},UADAVLandingContent:{apply(cfg){assert.equal(pending,true);events.push(cfg.hero)}}};
   vm.runInNewContext(source,{window,document,performance:{now:()=>5},URL,AbortController,location:new URL('https://test.invalid/promo'),setTimeout(fn){fireDeadline=fn;return 1;},clearTimeout(){},fetch:key=>new Promise(done=>{resolve[key.split('/').pop()]=data=>done({ok:true,json:async()=>data});})});
   return {resolve,events,legal,deadline:()=>fireDeadline()};
@@ -120,7 +120,15 @@ test('footer accordion remains stacked and unique outside the button row',()=>{
  assert.equal((html.match(/class="cinema-quiet-link"/g)||[]).length,4);
  assert.doesNotMatch(html,/id="cineMediaTrack"|class="cinema-benefits"/);
  assert.match(html,/<details class="cinema-faq-more"><summary>Más preguntas<\/summary>/);
- assert.equal((html.match(/>Guía de uso</g)||[]).length,1);
+ assert.equal((html.match(/>Guía de uso</g)||[]).length,2);
+ assert.equal((html.split('<footer ')[1].match(/>Guía de uso</g)||[]).length,1);
+ const drawer=html.split('<dialog')[1].split('</dialog>')[0];
+ assert.match(drawer,/id="drawerDiscover">Explorar/);
+ assert.match(drawer,/id="drawerParticipate">Artistas y trabajo/);
+ assert.match(drawer,/id="drawerSupport">Ayuda/);
+ assert.match(drawer,/data-site-page data-landing-link="footer_4_url"/);
+ assert.match(drawer,/view=%2Fcartelera.html">Cartelera/);
+ assert.match(drawer,/view=%2Fradio.html">Radio/);
  assert.doesNotMatch(html,/<footer[\s\S]+data-route="\/promo/);
 });
 

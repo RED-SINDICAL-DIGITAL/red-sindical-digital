@@ -617,3 +617,33 @@ body.cinema-landing[data-page=promo] #publicSiteFooter .cinema-appendix.cinema-q
  body.cinema-landing[data-page=promo] .editorial-header{column-gap:4px;}
  .cinema-landing .editorial-header-actions .editorial-account{padding-inline:5px;gap:3px;}
 }
+
+/* Compact navigation, grouped by what the visitor wants to do. */
+.cinema-landing .editorial-drawer{overflow-y:auto;overscroll-behavior-y:contain;}
+.cinema-landing .editorial-drawer nav{gap:12px;margin-bottom:13px;}
+.cinema-landing .editorial-drawer-group:not(:has(a:not([hidden]):not([data-nav-off]))){display:none;}
+.cinema-landing .editorial-drawer-group h2{
+ margin:0 0 4px;font-size:13px;font-weight:730;line-height:1.25;
+ color:#9bddf1;letter-spacing:.02em;
+}
+.cinema-landing .editorial-drawer-links{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2px 9px;}
+.cinema-landing .editorial-drawer .editorial-drawer-links a,
+.cinema-landing .editorial-drawer .editorial-drawer-entry a{
+ min-height:44px;min-width:0;padding:6px 5px;line-height:1.24;font-size:13px;overflow-wrap:anywhere;
+}
+.cinema-landing .editorial-drawer .editorial-drawer-entry a{max-width:max-content;padding-inline:8px;}
+.cinema-landing .editorial-drawer .editorial-drawer-links a:focus-visible{outline-offset:0;}
+.cinema-landing .editorial-drawer .editorial-drawer-links a[data-landing-link="footer_4_url"]{color:#a8e9ff;text-decoration:underline;text-underline-offset:3px;}
+/* A group opens with a chevron; each expandable answer has an independent + / − marker. */
+.cinema-landing .cinema-footer .cinema-faq-list > .cinema-faq-more > summary::after,
+.cinema-landing .cinema-footer .cinema-faq-list > .cinema-faq-more[open] > summary::after{
+ content:"";width:8px;height:8px;flex:0 0 auto;margin-inline:3px;
+ border-right:1.5px solid currentColor;border-bottom:1.5px solid currentColor;transform:rotate(45deg);
+}
+.cinema-landing .cinema-footer .cinema-faq-list > .cinema-faq-more[open] > summary::after{transform:rotate(225deg);}
+@media(min-width:641px){
+ .cinema-landing .landing-discover-rail.cinema-collections-grid{
+  grid-template-columns:repeat(auto-fit,minmax(0,clamp(146px,20vw,244px)));
+  gap:11px;justify-content:start;justify-items:stretch;scroll-snap-type:none;
+ }
+}

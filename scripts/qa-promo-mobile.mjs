@@ -14,13 +14,15 @@ try{
   const mobile=width<=640;
   const context=await browser.newContext({viewport:{width,height},hasTouch:mobile,isMobile:mobile,deviceScaleFactor:1,serviceWorkers:'block',reducedMotion:'reduce'});
   let writes=0;
+  let flags={live:false,cartelera:false,media:false,radios:true,podcasts:false};
+  let pages={},config=landing;
   await context.route('**/*',request=>{
    const r=request.request(),u=new URL(r.url());
    if(r.method()!=='GET'){writes++;return request.abort();}
    if(u.origin===origin&&!u.pathname.startsWith('/api/'))return request.continue();
    if(u.pathname.startsWith('/api/')){
     const endpoint=u.pathname.split('/').pop();
-    const body=endpoint==='landing_config'?landing:endpoint==='web_visibility'?{live:false,cartelera:false,media:false}:{};
+    const body=endpoint==='landing_config'?config:endpoint==='web_visibility'?flags:endpoint==='site_pages'?pages:{};
     return request.fulfill({json:body,headers:{'access-control-allow-origin':'*'}});
    }
    return request.abort();
@@ -45,6 +47,7 @@ try{
     cta:r('.landing-hero .landing-btn.primary').height, font:parseFloat(getComputedStyle(a.querySelector('strong')).fontSize),
     collections: getComputedStyle(grid).gridTemplateColumns.split(' ').filter(x=>parseFloat(x)>0).length,
     gridOverflow:grid.scrollWidth-grid.clientWidth,
+    collectionBoxes:[...grid.querySelectorAll('a')].filter(a=>a.getClientRects().length).map(a=>({x:a.getBoundingClientRect().x,width:a.getBoundingClientRect().width})),
     collectionWidth:grid.clientWidth, deviceFont:parseFloat(getComputedStyle(q('.cinema-devices h2')).fontSize),
     chapterGap:pos('.cinema-collection-title').top-pos('#cineArtsTrack').bottom,
     titlesFit:heads.every(e=>e.scrollWidth<=e.clientWidth+1),
@@ -74,7 +77,9 @@ try{
    assert.ok(layout.deviceFont>=21&&layout.deviceFont<=25.5,JSON.stringify(layout));
   }else{
    assert.ok(layout.posterAspect>1.7,JSON.stringify(layout));
-   assert.ok(layout.collections>=2,JSON.stringify(layout));
+   assert.equal(layout.collectionBoxes.length,2,JSON.stringify(layout));
+   const [first,second]=layout.collectionBoxes;
+   assert.ok(first.width<=250&&second.width===first.width&&second.x-first.x-first.width>=8&&second.x-first.x-first.width<=16,JSON.stringify(layout.collectionBoxes));
   }
 
   if(mobile){
@@ -169,6 +174,32 @@ try{
    assert.equal(await page.locator('.editorial-header').evaluate(e=>getComputedStyle(e).position),'absolute');
    assert.ok(await page.locator('.editorial-header').evaluate(e=>e.querySelector('.landing-brand').getBoundingClientRect().right<e.querySelector('#editorialMenu').getBoundingClientRect().left));
   }
+  if(width===393||width===1366){
+   await page.getByRole('button',{name:'Abrir menú'}).click();
+   const drawer=page.getByRole('dialog');
+   const expectLink=(name)=>drawer.getByRole('link',{name,exact:true,includeHidden:true});
+   for(const title of ['Explorar','Artistas y trabajo','Ayuda'])assert.ok(await drawer.getByRole('heading',{name:title,exact:true}).isVisible());
+   assert.ok(await expectLink('Radio').isVisible());
+   assert.equal(await expectLink('Radio').getAttribute('href'),'/app.html?view=%2Fradio.html');
+   for(const key of ['En vivo','Cartelera','Podcasts'])assert.equal(await expectLink(key).isVisible(),false);
+   const guide=drawer.getByRole('link',{name:'Guía de uso',exact:true});
+   assert.equal(await guide.getAttribute('href'),'/guia.html');
+   assert.equal(await guide.evaluate(a=>a.closest('section').querySelector('h2').textContent),'Ayuda');
+   assert.ok(await drawer.locator('nav a:visible').evaluateAll(items=>items.every(a=>{const r=a.getBoundingClientRect();return r.height>=44&&a.scrollWidth<=a.clientWidth+1;})));
+   await page.screenshot({path:dir+'/promo-drawer-grouped-'+width+'.png'});
+   if(width===1366){
+    const collection=page.locator('#descubri');
+    await page.keyboard.press('Escape');await drawer.waitFor({state:'hidden'});
+    await collection.scrollIntoViewIfNeeded();
+    await page.screenshot({path:dir+'/promo-two-collections-1366.png'});
+   }else{
+    const response=await Promise.all([page.waitForNavigation(),guide.click()]).then(([r])=>r);
+    assert.equal(new URL(page.url()).pathname,'/guia.html');
+    assert.equal(response.status(),200);
+    await page.goto(origin+'/promo.html',{waitUntil:'domcontentloaded'});
+    await page.locator('#landingTitle').waitFor({state:'visible'});
+   }
+  }
   const footer=page.locator('footer');
   const faq=footer.locator('#ayuda'),heading=faq.getByRole('heading',{name:'Preguntas frecuentes'});
   assert.ok(await heading.isVisible());
@@ -178,8 +209,18 @@ try{
   await faq.getByText('¿Qué opciones son pagas?',{exact:true}).click();
   assert.equal(await question.evaluate(e=>e.parentElement.open),false);
   assert.equal(await faq.getByText('¿UADAV STREAM aloja mis archivos?',{exact:true}).isVisible(),false);
-  await faq.getByText('Más preguntas',{exact:true}).click();
-  await faq.getByText('¿UADAV STREAM aloja mis archivos?',{exact:true}).click();
+  const more=faq.getByText('Más preguntas',{exact:true});
+  const indicator=el=>el.evaluate(node=>({symbol:getComputedStyle(node,'::after').content,rotation:getComputedStyle(node,'::after').transform}));
+  const closedIndicator=await indicator(more);
+  await more.click();
+  const openIndicator=await indicator(more);
+  assert.equal(closedIndicator.symbol,openIndicator.symbol);
+  assert.notEqual(closedIndicator.rotation,openIndicator.rotation);
+  const fileQuestion=faq.getByText('¿UADAV STREAM aloja mis archivos?',{exact:true});
+  const fileClosed=await indicator(fileQuestion);
+  await fileQuestion.click();
+  assert.notEqual((await indicator(fileQuestion)).symbol,fileClosed.symbol);
+  assert.deepEqual(await indicator(more),openIndicator);
   assert.equal(await faq.getByText('El contenido audiovisual se incorpora mediante enlaces',{exact:false}).isVisible(),true);
   assert.equal(await faq.getByRole('link',{name:'Guía de uso'}).count(),1);
   assert.equal(await footer.locator('.cinema-quiet-link:visible').count(),4);
@@ -220,6 +261,25 @@ try{
    assert.ok(editing.defaultInstitution);
    assert.deepEqual({...editing,defaultInstitution:undefined},{defaultInstitution:undefined,blank:'',institutionHidden:true,instagram:'https://www.instagram.com/example/',noFakeLinks:1,copyright:'© UADAV Stream',contact:'Escribinos',heading:'Ayuda de prueba'});
    console.log('editable footer fixture passed '+JSON.stringify(editing));
+   flags={live:true,cartelera:true,media:true,radios:false,podcasts:true,artists:false};
+   pages={guia:{enabled:false}};
+   await page.goto(origin+'/promo.html',{waitUntil:'domcontentloaded'});
+   await page.locator('#landingTitle').waitFor({state:'visible'});
+   await page.getByRole('button',{name:'Abrir menú'}).click();
+   const drawer=page.getByRole('dialog');
+   const named=name=>drawer.getByRole('link',{name,exact:true,includeHidden:true});
+   for(const key of ['En vivo','Cartelera','Podcasts'])assert.ok(await named(key).isVisible());
+   for(const key of ['Radio','Artistas','Para artistas','Guía de uso'])assert.equal(await named(key).isVisible(),false);
+   assert.equal(await named('Cartelera').getAttribute('href'),'/app.html?view=%2Fcartelera.html');
+   assert.equal(await page.locator('footer [data-landing-link="footer_4_url"]').isVisible(),false);
+   config={landing_page:{values:{...landing.landing_page.values,footer_4:'Manual',footer_4_url:'/contacto.html#form'},blocks:[{id:'faq',enabled:false}]}};
+   await page.goto(origin+'/promo.html',{waitUntil:'domcontentloaded'});
+   await page.locator('#landingTitle').waitFor({state:'visible'});
+   await page.getByRole('button',{name:'Abrir menú'}).click();
+   assert.ok(await named('Manual').isVisible());
+   assert.equal(await named('Manual').getAttribute('href'),'/contacto.html#form');
+   assert.equal(await named('Preguntas frecuentes').isVisible(),false);
+   console.log('drawer module toggles, nested route, guide page flags and custom targets passed');
   }
   assert.equal(writes,0);
   await context.close();
