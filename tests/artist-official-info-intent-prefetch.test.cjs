@@ -7,7 +7,7 @@ function setup({ref=UC,saveData=false,offline=false,infoId=UC}={}){
  const root={
   UADAV_API_BASE:'https://uadav-api.uadavstream.workers.dev/api/',
   navigator:{connection:{saveData},onLine:!offline},
-  UADAVArtistDiscovery:{channelRef:()=>ref},
+  UADAVArtistDiscovery:{channelRef:value=>String(value)},
   UADAVPublicCache:{json:async(key,loader)=>{
    if(stored.has(key))return stored.get(key);
    const data=await loader();stored.set(key,data);return data;
@@ -53,8 +53,8 @@ test('save-data and offline entirely disable speculative fetch',async()=>{
 });
 test('prefetch stays limited to two intentional channels per visit',async()=>{
  const {root,calls}=setup();
- await root.UADAVArtistPrefetch.warm('one');
- await root.UADAVArtistPrefetch.warm('two');
- assert.equal(await root.UADAVArtistPrefetch.warm('three'),false);
- assert.equal(calls.length,4);
+ await root.UADAVArtistPrefetch.warm('UCaaaaaaaaaaaaaaaaaaaaaa');
+ await root.UADAVArtistPrefetch.warm('UCbbbbbbbbbbbbbbbbbbbbbb');
+ assert.equal(await root.UADAVArtistPrefetch.warm('UCcccccccccccccccccccccc'),false);
+ assert.equal(calls.length,4,'third channel must not make requests');
 });
