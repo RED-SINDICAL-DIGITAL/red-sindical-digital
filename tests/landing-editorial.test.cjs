@@ -48,7 +48,7 @@ test('startup commits config and visibility before revealing the only rendered l
   const legal={href:'https://test.invalid/convenios.html',hidden:false};
   const events=[],resolve={},document={documentElement:{hasAttribute:()=>pending,removeAttribute:()=>{pending=false;events.push('reveal')},classList:{remove(){}}},querySelectorAll:selector=>selector==='footer [data-site-page]'?[legal]:[],addEventListener(){}};
   const window={PLATFORM_API_BASE:'https://test.invalid/',UADAVLandingStartDeadline:1250,addEventListener(){},UADAVLandingContent:{apply(cfg){assert.equal(pending,true);events.push(cfg.hero)}}};
-  vm.runInNewContext(source,{window,document,performance:{now:()=>5},AbortController,location:new URL('https://test.invalid/promo'),setTimeout(fn){fireDeadline=fn;return 1;},clearTimeout(){},fetch:key=>new Promise(done=>{resolve[key.split('/').pop()]=data=>done({ok:true,json:async()=>data});})});
+  vm.runInNewContext(source,{window,document,performance:{now:()=>5},URL,AbortController,location:new URL('https://test.invalid/promo'),setTimeout(fn){fireDeadline=fn;return 1;},clearTimeout(){},fetch:key=>new Promise(done=>{resolve[key.split('/').pop()]=data=>done({ok:true,json:async()=>data});})});
   return {resolve,events,legal,deadline:()=>fireDeadline()};
  }
  const expect=run();
