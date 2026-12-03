@@ -15,13 +15,14 @@ try{
   const context=await browser.newContext({viewport:{width,height},hasTouch:mobile,isMobile:mobile,deviceScaleFactor:1,serviceWorkers:'block',reducedMotion:'reduce'});
   let writes=0;
   let flags={live:false,cartelera:false,media:false,radios:true,podcasts:false};
-  let pages={},config=landing;
-  await context.route('**/*',request=>{
+  let pages={},config=landing,holdVisibility=false,releaseVisibility;
+  await context.route('**/*',async request=>{
    const r=request.request(),u=new URL(r.url());
    if(r.method()!=='GET'){writes++;return request.abort();}
    if(u.origin===origin&&!u.pathname.startsWith('/api/'))return request.continue();
    if(u.pathname.startsWith('/api/')){
     const endpoint=u.pathname.split('/').pop();
+    if(endpoint==='web_visibility'&&holdVisibility)await new Promise(release=>releaseVisibility=release);
     const body=endpoint==='landing_config'?config:endpoint==='web_visibility'?flags:endpoint==='site_pages'?pages:{};
     return request.fulfill({json:body,headers:{'access-control-allow-origin':'*'}});
    }
@@ -279,7 +280,24 @@ try{
    assert.ok(await named('Manual').isVisible());
    assert.equal(await named('Manual').getAttribute('href'),'/contacto.html#form');
    assert.equal(await named('Preguntas frecuentes').isVisible(),false);
-   console.log('drawer module toggles, nested route, guide page flags and custom targets passed');
+   console.log('drawer module toggles, guide page flags and custom targets passed');
+   config=landing;pages={};flags={live:false,cartelera:false,media:false,radios:true,podcasts:false};
+   holdVisibility=true;
+   await page.goto(origin+'/promo.html',{waitUntil:'domcontentloaded'});
+   await page.locator('#landingTitle').waitFor({state:'visible'});
+   assert.equal(await page.locator('html').getAttribute('data-landing-visibility-known'),null);
+   await page.getByRole('button',{name:'Abrir menú'}).click();
+   assert.ok(await named('Guía de uso').isVisible());
+   assert.ok(await named('Artistas').isVisible());
+   for(const route of ['radio','en-vivo','cartelera','podcasts','peliculas-series'])assert.equal(await drawer.locator('a[href="/app.html?view=%2F'+route+'.html"]').isVisible(),false);
+   assert.equal(await page.locator('#cinemaCollectionsTrack a:visible').count(),2);
+   assert.equal(typeof releaseVisibility,'function');
+   holdVisibility=false;releaseVisibility();
+   await named('Radio').waitFor({state:'visible',timeout:4000});
+   assert.equal(await named('Cartelera').isVisible(),false);
+   assert.equal(await named('En vivo').isVisible(),false);
+   assert.equal(await page.locator('html').getAttribute('data-landing-visibility-known'),'');
+   console.log('held staging visibility: core stays visible; optional destinations never flash; independent Radio reveals after deadline');
   }
   assert.equal(writes,0);
   await context.close();

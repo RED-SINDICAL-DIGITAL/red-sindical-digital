@@ -647,3 +647,6 @@ body.cinema-landing[data-page=promo] #publicSiteFooter .cinema-appendix.cinema-q
   gap:11px;justify-content:start;justify-items:stretch;scroll-snap-type:none;
  }
 }
+
+/* Optional modules stay hidden until their read-only availability is confirmed. */
+html:not([data-landing-visibility-known]) .cinema-landing [data-nav-until-known]{display:none!important;}
