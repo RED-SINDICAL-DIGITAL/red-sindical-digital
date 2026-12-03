@@ -184,7 +184,10 @@ try{
   assert.equal(await faq.getByRole('link',{name:'Guía de uso'}).count(),1);
   assert.equal(await footer.locator('.cinema-quiet-link:visible').count(),4);
   assert.equal(await footer.locator('.landing-btn.primary:visible').count(),0);
-  assert.equal(await footer.locator('.cinema-quiet-link:visible').evaluateAll(links=>links.every(l=>l.getBoundingClientRect().height>=44)),true);
+  assert.equal(await footer.locator('.cinema-quiet-link:visible').evaluateAll(links=>links.every(l=>{
+   const s=getComputedStyle(l);
+   return l.getBoundingClientRect().height>=44&&s.backgroundColor==='rgba(0, 0, 0, 0)'&&s.borderTopWidth==='0px'&&s.boxShadow==='none';
+  })),true);
   const flow=await footer.evaluate(f=>['#ayuda','.cinema-appendix','.cinema-footer-id','.cinema-footer-legal','.cinema-footer-copyright'].map(s=>f.querySelector(s).getBoundingClientRect().top));
   assert.ok(flow.every((y,i)=>!i||y>flow[i-1]),JSON.stringify(flow));
   assert.equal(await footer.locator('.cinema-footer-legal a[href="/terminos.html"]').count(),1);
