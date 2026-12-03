@@ -29,7 +29,7 @@ test('cinema composition is one cinematic hero, one discovery shelf, collections
  assert.deepEqual(markerOrder.map(k=>html.indexOf(k)),markerOrder.map(k=>html.indexOf(k)).sort((a,b)=>a-b));
  for (const s of markerOrder) assert.ok(html.includes(s),s);
  assert.equal((html.match(/class="cinema-strip"/g)||[]).length,1);
- assert.equal((html.match(/class="cinema-thumb"/g)||[]).length,7);
+ assert.equal((html.match(/class="cinema-thumb cinema-/g)||[]).length,8);
  for (const frame of ['cinema-tv','cinema-laptop','cinema-phone'])assert.ok(html.includes(frame),frame);
  assert.match(html,/cinema-mark-star" aria-hidden="true">★<\/span><span class="cinema-mark-name">UADAV <b>STREAM/);
  assert.match(html,/data-landing-link="hero_5_url"/);
@@ -37,7 +37,7 @@ test('cinema composition is one cinematic hero, one discovery shelf, collections
  assert.match(css,/clip-path:polygon/);
  assert.match(css,/scroll-snap-type:x proximity/);
  assert.equal(model.values({landing_page:{values:{hero_2:'Mi portada'}}}).hero_2,'Mi portada');
- assert.equal(model.values({landing_page:{values:{hero_2:'El espectáculo\nvive acá.'}}}).hero_2,'El espectáculo vive acá.');
+ assert.equal(model.values({landing_page:{values:{hero_2:'El espectáculo\nvive acá.'}}}).hero_2,'El talento argentino tiene escenario.');
 });
 
 test('startup commits config and visibility before revealing the only rendered landing',async()=>{
@@ -69,8 +69,8 @@ test('saved previous hero defaults do not replace the current short text or CTA'
   hero_3:'Teatro, espectáculos, conciertos, DJ sets, cine, series, artistas, radio, cartelera, vivo y oportunidades. Todo conectado en una sola experiencia.',
   hero_4:'Entrar a UADAV STREAM'
  }}});
- assert.equal(v.hero_3,'Artistas, música y espectáculos de todo el país.');
- assert.equal(v.hero_4,'Entrar a UADAV Stream');
+ assert.equal(v.hero_3,'Escuchá música argentina y descubrí artistas de todo el país.');
+ assert.equal(v.hero_4,'Explorá gratis');
 });
 
 test('the landing presents one footer, one legal nav, and a text wordmark by default',()=>{
@@ -155,4 +155,20 @@ test('footer settings have editable defaults, preserve explicit blanks and requi
  assert.throws(()=>model.validate(setup({footer_instagram_url:'/fake.html'})),/HTTPS/);
  assert.throws(()=>model.validate(setup({footer_instagram_url:'https://user@evil.example/'})),/HTTPS/);
  assert.ok(model.validate(setup({footer_instagram_url:'https://www.instagram.com/example/'})));
+});
+
+test('music editorial keeps official sources explicit, cycles weekly and declines unapproved public entries',()=>{
+ const music=require('../uadav-landing-music.js');
+ const ids=['one','two','three'],sun=Date.parse('2026-12-07T02:59:59Z'),mon=sun+1000;
+ assert.notDeepEqual(music.rotate(ids,sun),music.rotate(ids,mon));
+ assert.deepEqual(music.rotate(ids,mon),music.rotate(ids,mon+6*86400000));
+ assert.deepEqual(music.parseIds('A,B,A,C,D,E,/invalid'),['A','B','C','D']);
+ assert.throws(()=>model.validate({landing_page:{values:{music_editorial_ids:'https://example.invalid'}}}),/identificadores públicos/);
+ const base={id:'A',nombre:'Artista de prueba',pais:'Argentina',provincia:'Salta',rubro:'Música',visible:true,estado:'publicado'};
+ const province=a=>a.provincia==='Salta'?'Salta':'';
+ assert.deepEqual(music.eligible(base,'A',province),{id:'A',name:'Artista de prueba',province:'Salta'});
+ for(const patch of [{visible:false},{provincia:''},{pais:'Chile'},{rubro:'Circo'},{estado:'oculto'},{id:'B'}])assert.equal(music.eligible({...base,...patch},'A',province),null);
+ assert.equal((html.match(/data-music-source href="https:\/\/www\.youtube\.com\/channel\//g)||[]).length,4);
+ assert.equal((html.match(/CANAL OFICIAL · YOUTUBE/g)||[]).length,4);
+ assert.doesNotMatch(html,/<iframe[^>]+youtube/i);
 });

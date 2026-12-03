@@ -2,7 +2,7 @@
 const base=window.PLATFORM_API_BASE||window.UADAV_API_BASE;const reveal=()=>{document.documentElement.removeAttribute('data-landing-pending');document.documentElement.classList.remove('hero-loading');};if(!base){reveal();return;}const destinations={descubrir:'discover','index-v117':'discover',artistas:'artists','para-artistas':'artists','en-vivo':'live',radio:'radios',cartelera:'cartelera','bolsa-trabajo':'jobs',usuario:'profile',buscar:'search','peliculas-series':'media',podcasts:'podcasts'};
 const blocks={videos:'discover',discover:'discover',creators:'artists',work:'jobs'};
 const optionalKeys=new Set(['live','radios','media','cartelera','podcasts']);
-let visibility={},visibilityKnown=false;
+let visibility={},visibilityKnown=false,editorialMusicIds='';
 const cleanPath=path=>path.replace(/\.html$/i,'').replace(/\/$/,'');
 function applyVisibility(){
   for(const block of document.querySelectorAll('[data-landing-block]')){
@@ -28,6 +28,7 @@ function applyVisibility(){
     link.toggleAttribute('data-nav-off',(!visibilityKnown&&optionalKeys.has(key))||(!entry&&visibility[key]===false)||(nestedRadio&&visibility.radios===false)||localAnchorOff);
   }
   if(visibilityKnown)document.documentElement.setAttribute?.('data-landing-visibility-known','');
+  window.UADAVLandingMusic?.sync(base,editorialMusicIds,visibilityKnown&&visibility.artists!==false&&visibility.discover!==false);
 }
 function acceptVisibility(value){
   if(!value||typeof value!=='object'||Array.isArray(value))return;
@@ -54,7 +55,10 @@ function finish(){
  ctl.abort();
  if(pending&&!document.documentElement.hasAttribute('data-landing-pending'))return;
  try{
-  if(config&&window.UADAVLandingContent)window.UADAVLandingContent.apply(config,document);
+  if(config&&window.UADAVLandingContent){
+   const applied=window.UADAVLandingContent.apply(config,document);
+   editorialMusicIds=applied?.music_editorial_ids||'';
+  }
   applyVisibility();
   if(sitePages)for(const link of document.querySelectorAll('[data-site-page]')){
    const url=new URL(link.href,location.href);

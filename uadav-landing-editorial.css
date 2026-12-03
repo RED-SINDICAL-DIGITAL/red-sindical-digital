@@ -650,3 +650,21 @@ body.cinema-landing[data-page=promo] #publicSiteFooter .cinema-appendix.cinema-q
 
 /* Optional modules stay hidden until their read-only availability is confirmed. */
 html:not([data-landing-visibility-known]) .cinema-landing [data-nav-until-known]{display:none!important;}
+
+/* Original album-inspired text covers, without unverified artist photography. */
+.cinema-landing .cinema-channel-card,.cinema-landing .cinema-music-genre{flex-flow:column;align-items:flex-start;justify-content:flex-end;}
+.cinema-landing .cinema-channel-type{position:relative;color:#dcf4fb;font-size:9px;font-weight:720;letter-spacing:.04em;margin:0 8px 3px;line-height:1.1;}
+.cinema-landing .cinema-channel-card{background:radial-gradient(ellipse at 65% 32%,var(--album-light,#3c7f9e) 0,transparent 56%),linear-gradient(138deg,var(--album-ink,#183346),#08121b 83%);color:white;}
+.cinema-landing .cinema-channel-card::before{content:"";position:absolute;inset:0;z-index:-2;opacity:.55;background:repeating-linear-gradient(135deg,transparent 0 10px,#cbf8ff1a 10px 11px);}
+.cinema-landing .cinema-channel-card::after{background:linear-gradient(0deg,#020508b8,transparent 83%);}
+.cinema-landing .cinema-channel-folk{--album-light:#b17f54;--album-ink:#4a291a;}
+.cinema-landing .cinema-channel-pop{--album-light:#a467ae;--album-ink:#492459;}
+.cinema-landing .cinema-channel-fuse{--album-light:#47a19c;--album-ink:#21484d;}
+.cinema-landing .cinema-channel-urban{--album-light:#615dcf;--album-ink:#252b69;}
+.cinema-landing .cinema-channel-profile{--album-light:#3798bf;--album-ink:#184862;}
+.cinema-landing .cinema-channel-card strong,.cinema-landing .cinema-music-genre strong{padding-top:0;font-size:clamp(13px,1.4vw,19px);overflow-wrap:anywhere;}
+@media(max-width:640px){
+ .cinema-landing #landingTitle{font-size:clamp(29px,8vw,46px);}
+ .cinema-landing .cinema-channel-type{font-size:8px;margin-inline:6px;}
+ .cinema-landing .cinema-channel-card strong{font-size:clamp(13px,3.8vw,17px);}
+}
