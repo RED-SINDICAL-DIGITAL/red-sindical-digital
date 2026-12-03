@@ -1,0 +1,22 @@
+name: Official artist info intent prefetch
+on:
+  pull_request:
+    paths:
+      - 'uadav-artist-prefetch-v1.js'
+      - 'tests/artist-official-info-intent-prefetch.test.cjs'
+      - '.github/workflows/artist-official-info-intent-prefetch.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  intentional-prefetch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Syntax
+        run: node --check uadav-artist-prefetch-v1.js
+      - name: Verify channel identity, intent budget and cache reuse
+        run: node --test tests/artist-official-info-intent-prefetch.test.cjs

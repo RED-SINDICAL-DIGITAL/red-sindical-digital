@@ -12,17 +12,28 @@ async function warm(value){
  const path='youtube/channel_library?id='+encodeURIComponent(ref)+'&kind=videos';
  if(!root.UADAVPublicCache?.json)return false;
  visited.add(ref);requests++;
- try{
-  await root.UADAVPublicCache.json(api+path,async()=>{
-   const response=await root.fetch(api+path,{signal:AbortSignal.timeout(9000),cache:'no-store'});
-   if(!response.ok)throw Error('Channel unavailable');
+ const tasks=[root.UADAVPublicCache.json(api+path,async()=>{
+  const response=await root.fetch(api+path,{signal:AbortSignal.timeout(9000),cache:'no-store'});
+  if(!response.ok)throw Error('Channel unavailable');
+  const data=await response.json();
+  if(!data||!Array.isArray(data.items)||data.items.some(x=>!x||typeof x!=='object'))throw Error('Incomplete channel data');
+  if(/^UC[A-Za-z0-9_-]{22}$/.test(ref)&&data.channel_id&&data.channel_id!==ref)throw Error('Channel mismatch');
+  return data;
+ },300000,86400000)];
+ // Only an explicit channel ID can prewarm the exact profile-info URL.
+ // The profile reads that same public cache key, avoiding its first metadata round-trip.
+ if(/^UC[A-Za-z0-9_-]{22}$/.test(ref)){
+  const infoPath='youtube/channel_library?kind=info&id='+encodeURIComponent(ref);
+  tasks.push(root.UADAVPublicCache.json(api+infoPath,async()=>{
+   const response=await root.fetch(api+infoPath,{signal:AbortSignal.timeout(7000),cache:'no-store'});
+   if(!response.ok)throw Error('Channel info unavailable');
    const data=await response.json();
-   if(!data||!Array.isArray(data.items)||data.items.some(x=>!x||typeof x!=='object'))throw Error('Incomplete channel data');
-   if(/^UC[A-Za-z0-9_-]{22}$/.test(ref)&&data.channel_id&&data.channel_id!==ref)throw Error('Channel mismatch');
+   if(!data||String(data.channelId||'')!==ref||!String(data.nombre||data.title||data.name||'').trim())throw Error('Unverified channel identity');
    return data;
-  },300000,86400000);
-  return true;
- }catch{return false}
+  },120000));
+ }
+ const outcome=await Promise.allSettled(tasks);
+ return outcome.some(result=>result.status==='fulfilled');
 }
 function linkFor(node){return node?.closest?.('#grid a.card[data-channel]')||null}
 function schedule(link){
