@@ -1,0 +1,21 @@
+name: Mobile Lite home and landing
+on:
+  pull_request:
+    paths:
+      - index-v117.html
+      - promo.html
+      - uadav-explore-worlds-two-row.css
+      - uadav-entry-layout.css
+      - tests/mobile-lite-entry.test.cjs
+      - .github/workflows/mobile-lite-entry.yml
+permissions:
+  contents: read
+jobs:
+  mobile-lite:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test tests/mobile-lite-entry.test.cjs
