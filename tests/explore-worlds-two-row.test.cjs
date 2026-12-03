@@ -17,7 +17,7 @@ test('all original discovery routes remain available',()=>{
  assert.match(block,/data-home-search="teatro obras espectáculos"/);
 });
 test('mobile layout shows whole cards and uses an accessible disclosure',()=>{
- assert.match(html,/uadav-explore-worlds-two-row\.css\?v=20261203-lite-1/);
+ assert.match(html,/uadav-explore-worlds-two-row\.css\?v=20261203-lite-2/);
  assert.match(css,/@media\s*\(max-width:700px\)/);
  assert.match(css,/grid-template-columns:repeat\(3,minmax\(0,1fr\)\)/);
  assert.match(css,/grid-auto-flow:row/);

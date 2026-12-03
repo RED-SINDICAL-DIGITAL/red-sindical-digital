@@ -37,6 +37,10 @@ async function main(){
     assert.ok(layout.scrollWidth<=layout.clientWidth+1,'no clipped tile or horizontal scroll at '+width);
     await more.click(); assert.equal(await frame.locator('#homeWorldsGrid .world:visible').count(),15);
     await more.click(); assert.equal(await frame.locator('#homeWorldsGrid .world:visible').count(),6);
+    for(const key of ['live','events'])await frame.locator('[data-world="'+key+'"]').evaluate(el=>el.style.setProperty('display','none','important'));
+    await frame.locator('#worldsSection[data-worlds-primary-count="4"]').waitFor();
+    const compact=await frame.locator('#homeWorldsGrid').evaluate(el=>({cols:getComputedStyle(el).gridTemplateColumns.split(' ').length, count:[...el.querySelectorAll('.world')].filter(c=>c.getClientRects().length).length}));
+    assert.deepEqual(compact,{cols:2,count:4},'four enabled routes create a balanced grid');
    } else {
     assert.equal(layout.visible,15,'all desktop categories stay visible');
     assert.equal(await more.isVisible(),false,'no redundant desktop disclosure');

@@ -9,10 +9,10 @@ test('keeps all original sections and puts the six frequent actions first',()=>{
  assert.match(worlds,/data-world="events"[^>]*data-home-nav="\/cartelera.html"[^>]*data-module="events"/);
 });
 test('more button starts expanded=false and can close after opening',()=>{
- let action;const state={dataset:{}};
+ let action;const state={dataset:{},querySelectorAll(){return Array.from({length:6},(_,i)=>({getClientRects:()=>i<4?[{}]:[]}));}};
  const button={hidden:true,attrs:{},addEventListener(_,fn){action=fn},getAttribute(k){return this.attrs[k]},setAttribute(k,v){this.attrs[k]=v;}};
  vm.runInNewContext(home.match(/<script id="home-worlds-disclosure">([\s\S]*?)<\/script>/)[1],{document:{getElementById:id=>id==='worldsSection'?state:button}});
- assert.equal(state.dataset.worldsExpanded,'false');assert.equal(button.hidden,false);
+ assert.equal(state.dataset.worldsExpanded,'false');assert.equal(state.dataset.worldsPrimaryCount,'4');assert.equal(button.hidden,false);
  action();assert.equal(button.getAttribute('aria-expanded'),'true');assert.match(button.textContent,/menos/);
  action();assert.equal(state.dataset.worldsExpanded,'false');assert.match(button.textContent,/más/);
 });
