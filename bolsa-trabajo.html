@@ -6,7 +6,7 @@
 .jobs-intro{padding:12px 0 18px}.job{position:relative;display:flex;flex-direction:column;gap:14px;padding:22px;margin-bottom:14px;border-radius:22px;background:linear-gradient(145deg,rgba(28,39,57,.85),rgba(11,16,25,.96));box-shadow:0 12px 32px #0003}.job:hover{transform:translateY(-2px);box-shadow:0 20px 44px #0005}.job-top{display:flex;align-items:flex-start;gap:15px}.job-identity{min-width:0;flex:1}.job-identity h3{font-size:clamp(19px,2.5vw,24px);line-height:1.22;margin:3px 0 7px}.job-logo{width:64px;height:64px;flex:none;display:grid;place-items:center;border:1px solid #ffffff1c;border-radius:17px;background:linear-gradient(135deg,#183667,#101a2b);overflow:hidden;color:#a8cbff;font-size:28px;font-weight:900}.job-logo img{width:100%;height:100%;object-fit:contain;background:#fff;padding:5px}.job-tags{display:flex;flex-wrap:wrap;gap:7px}.job-tag{border:1px solid #ffffff20;border-radius:999px;background:#ffffff0a;color:#d3e0f5;font-size:12px;padding:6px 10px;line-height:1.3}.job-source{color:#9bb6dc;font-size:11px;letter-spacing:.07em;font-weight:800;text-transform:uppercase}.job-description{margin:0;color:#c9d4e2;line-height:1.55;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden;white-space:pre-line;overflow-wrap:anywhere}.job-footer{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding-top:14px;border-top:1px solid #ffffff17}.job-footer .btn{min-width:144px}.job-result-empty{padding:30px 12px;text-align:center;color:#becde2}.job-result-empty strong{display:block;color:white;margin-bottom:8px}.jobs-intro .small{letter-spacing:.08em}.search{grid-template-columns:minmax(0,2fr) minmax(0,1fr) minmax(0,1fr) auto}.job-count-label{font-weight:750;color:#c7dbf6!important}@media(max-width:720px){.job{padding:17px}.job-logo{height:52px;width:52px;border-radius:14px}.job-footer .btn{flex:1}.job-top{gap:11px}.search{grid-template-columns:1fr}}
 </style><link rel="stylesheet" href="/uadav-design-v7.2.css">
 <script src="/uadav-brand-v7.2.js" defer></script>
-<script src="/uadav-api-config.js"></script>
+<script src="/uadav-api-config.js"></script><script src="/uadav-public-cache-v123.js?v=20261202-public-swr"></script>
 <link rel="stylesheet" href="/uadav-ui-v8.4.css"><link rel="stylesheet" href="/uadav-design-v118.css?v=12005"><script>
 const STAGING_PUBLIC=window.UADAV_ENV==='staging'||window.PLATFORM_ENV==='staging'||/(?:^|[.-])(?:staging|preview)(?:[.-]|$)/i.test(location.hostname)||/^[^.]+\.[^.]+\.pages\.dev$/i.test(location.hostname);
 const API_REMOTE=String(STAGING_PUBLIC?'https://uadav-api-staging.uadavstream.workers.dev/api/':(window.PLATFORM_API_BASE||window.UADAV_API_BASE||'https://uadav-api.uadavstream.workers.dev/api/')).replace(/\/+$/,'')+'/';
@@ -95,6 +95,7 @@ function jobRows(data){const rows=Array.isArray(data)?data:data?.items;if(!Array
 function jobExternalUrl(job){try{const u=new URL(job?.application_url||job?.source_url||'');return ['https:','http:'].includes(u.protocol)&&!u.username&&!u.password?u.href:''}catch{return ''}}
 let focusedOfferId=null;
 let jobsRefreshFailed=false;
+let jobsPreview=false;
 let jobsVersion=0;
 let pendingJobs=null;
 function load(force=false){
@@ -116,11 +117,33 @@ function load(force=false){
   return promise;
 }
 async function fetchJobs(pref,version){try{
-  let a=[];try{const fd=await apiFetch('public/federated-feed?kind=job&limit=100'+(pref?'&province='+encodeURIComponent(pref):''));a=jobRows(fd)}catch(_){}if(!a.length){a=jobRows(await apiFetch('bolsa_trabajo'))}
+  const feedPath='public/federated-feed?kind=job&limit=100'+(pref?'&province='+encodeURIComponent(pref):'');
+  const cache=window.UADAVPublicCache;
+  let feedVerified=false,a=[];
+  const readPublic=()=>apiFetch(feedPath).then(data=>{const rows=jobRows(data);feedVerified=true;return data});
+  let fd;
+  try{
+    if(cache?.observePublic){
+      const observed=cache.observePublic(API_REMOTE+feedPath,readPublic,(data,meta)=>{
+        if(!meta.cached||version!==jobsVersion)return;
+        const previouslySeen=jobRows(data).filter(job=>{
+          const state=String(job.estado||job.status||'').toLowerCase();
+          const until=String(job.fecha_limite||'').slice(0,10),now=new Date().toISOString().slice(0,10);
+          return !['cerrada','cerrado','cancelada','cancelado','suspendida','suspendido','bloqueada','bloqueado','vencida','vencido'].includes(state)&&(!/^\\d{4}-\\d{2}-\\d{2}$/.test(until)||until>=now);
+        });
+        if(!previouslySeen.length)return;
+        jobsPreview=true;jobsRefreshFailed=false;
+        window.__jobs=previouslySeen;renderJobs();
+      },{maxStale:60000,valid:data=>{try{jobRows(data);return true}catch{return false}}});
+      fd=await observed.fresh;
+    }else fd=await readPublic();
+    if(!feedVerified)throw Error('No se pudo confirmar el listado público');
+    a=jobRows(fd);
+  }catch(_){}
+  if(!a.length)a=jobRows(await apiFetch('bolsa_trabajo'));
   if(version!==jobsVersion)return;
-  jobsRefreshFailed=false;
-  window.__jobs=a;
-  renderJobs();
+  jobsPreview=false;jobsRefreshFailed=false;
+  window.__jobs=a;renderJobs();
 }catch(err){
   if(version!==jobsVersion)return;
   if(Array.isArray(window.__jobs)){
@@ -128,7 +151,10 @@ async function fetchJobs(pref,version){try{
     renderJobs();
     return false;
   }
-  document.getElementById('jobCount').textContent='';document.getElementById('list').innerHTML='<p role="status">No pudimos cargar las oportunidades. Volvé a tocar Buscar para reintentar.</p>';return false}}
+  document.getElementById('jobCount').textContent='';
+  document.getElementById('list').innerHTML='<p role="status">No pudimos cargar las oportunidades. Volvé a tocar Buscar para reintentar.</p>';
+  return false;
+}}
 function emptyJobsMessage(hasOffers,refreshFailed){
   if(refreshFailed){
     return hasOffers
@@ -154,7 +180,7 @@ function renderJobs(){
     const searchable=foldJob([job.titulo,job.descripcion,job.empresa,job.rubro,job.ciudad,job.provincia,job.pais].join(' '));
     return terms.every(term=>searchable.includes(term));
   });
-  document.getElementById('jobCount').textContent=b.length+' '+(b.length===1?'oportunidad':'oportunidades')+(jobsRefreshFailed?' · Mostrando la última lista disponible. Tocá Buscar para actualizar.':'');
+  document.getElementById('jobCount').textContent=b.length+' '+(b.length===1?'oportunidad':'oportunidades')+(jobsPreview?' · Lista anterior, verificando disponibilidad. Las postulaciones están deshabilitadas.':jobsRefreshFailed?' · Mostrando la última lista disponible. Tocá Buscar para actualizar.':'');
   const box=document.getElementById('list');
   box.innerHTML=b.length?b.map(x=>{const ext=x.origen==='externo'||x.application_mode==='external_url';const scope=x.region_scope==='latam'?'Latinoamérica':(x.region_scope==='international'?'Internacional':String(x.pais||'Argentina'));const image=(()=>{try{const u=new URL(String(x.logo_url||''));return u.protocol==='https:'&&!u.username&&!u.password?u.href:''}catch{return ''}})();const localDate=v=>/^\d{4}-\d{2}-\d{2}$/.test(String(v||''))?String(v).slice(8,10)+'/'+String(v).slice(5,7)+'/'+String(v).slice(0,4):String(v||'');const tags=[x.rubro,x.modalidad,x.ciudad||x.provincia||scope,x.fecha?'Fecha: '+localDate(x.fecha):''].filter(Boolean);return `<article class="job" data-job-id="${esc(x.id)}"><div class="job-source">${ext?'Convocatoria externa · '+esc(x.source||'Otra fuente'):'★ UADAV STREAM · Oportunidad gratuita'}</div><div class="job-top"><div class="job-logo" aria-hidden="true">${image?`<img src="${esc(image)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove();this.parentElement.textContent='★'">`:'★'}</div><div class="job-identity"><h3>${esc(x.titulo||'Convocatoria artística')}</h3><div class="small">${esc(x.empresa||'Contratante no especificado')}</div></div></div><div class="job-tags">${tags.map(t=>`<span class="job-tag">${esc(t)}</span>`).join('')}</div><details class="job-details"><summary>Detalles de la oportunidad</summary><p class="job-description">${esc(x.descripcion||'Consultá los detalles de esta oportunidad.')}</p></details><div class="job-footer"><span class="small">${ext?'Se abrirá la convocatoria en su sitio de origen':'Postulación sin costo · sin comisión'}</span><button class="btn primary ${ext?'job-external':'job-apply'}" type="button" data-id="${esc(x.id)}">${ext?'Ver convocatoria ↗':'Postularme'}</button></div></article>`}).join(''):'';
   if(!b.length){
@@ -168,8 +194,10 @@ function renderJobs(){
       selectedCard.focus({preventScroll:true});
     }
   }
-  box.querySelectorAll('.job-apply').forEach(btn=>btn.addEventListener('click',()=>postular(btn.dataset.id)));
-  box.querySelectorAll('.job-external').forEach(btn=>btn.addEventListener('click',()=>{const x=(window.__jobs||[]).find(j=>String(j.id)===String(btn.dataset.id));const u=jobExternalUrl(x);if(u)window.open(u,'_blank','noopener');else document.getElementById('jobCount').textContent='La convocatoria no tiene un enlace válido. Volvé a intentarlo más tarde.'}));
+  box.inert=jobsPreview;
+  box.style.opacity=jobsPreview?'.76':'';
+  box.querySelectorAll('.job-apply').forEach(btn=>btn.addEventListener('click',()=>{if(!jobsPreview)postular(btn.dataset.id)}));
+  box.querySelectorAll('.job-external').forEach(btn=>btn.addEventListener('click',()=>{if(jobsPreview)return;const x=(window.__jobs||[]).find(j=>String(j.id)===String(btn.dataset.id));const u=jobExternalUrl(x);if(u)window.open(u,'_blank','noopener');else document.getElementById('jobCount').textContent='La convocatoria no tiene un enlace válido. Volvé a intentarlo más tarde.'}));
 }
 
 function updateArtistAttachAvailability(){const control=document.getElementById('applyAttachProfile'),message=document.getElementById('applyArtistAvailability');if(!control)return;let linked=false;try{linked=!!localStorage.getItem('uadav_artist_access_token_v1')}catch{}control.disabled=!linked;if(!linked)control.checked=false;if(message){message.textContent=linked?'Tenés un perfil artístico vinculado en este dispositivo. Podés adjuntarlo voluntariamente y confirmar antes de enviar.':'No hay un perfil artístico administrado vinculado en este dispositivo. Podés postularte sin adjuntarlo o vincularlo desde Mi Perfil.';if(!linked){const a=document.createElement('a');a.href='/usuario.html';a.textContent=' Ir a Mi Perfil';message.appendChild(a)}}}
