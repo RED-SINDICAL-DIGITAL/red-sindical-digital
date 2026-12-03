@@ -33,25 +33,26 @@ try{
    });
    const page=await context.newPage(),pageErrors=[];
    page.on('pageerror',error=>pageErrors.push(String(error)));
-   await page.goto(BASE+'/cartelera.html?standalone=1',{waitUntil:'domcontentloaded'});
-   const old=page.locator('#grid .event-card').filter({hasText:'Cartel anterior'});
+   await page.goto(BASE+'/app.html?view='+encodeURIComponent('/cartelera.html'),{waitUntil:'domcontentloaded'});
+   const view=page.frameLocator('#view');
+   const old=view.locator('#grid .event-card').filter({hasText:'Cartel anterior'});
    try{await old.waitFor({state:'visible',timeout:7000})}catch(error){
-    const state=await page.evaluate(()=>({url:location.href,api:window.PLATFORM_API_BASE,cacheReady:!!window.UADAVPublicCache,
+    const state=await view.locator('body').evaluate(()=>({url:location.href,api:window.PLATFORM_API_BASE,cacheReady:!!window.UADAVPublicCache,
       saved:sessionStorage.getItem('uadav_public_cache_v123')?.slice(0,450),grid:document.querySelector('#grid')?.textContent?.slice(0,350),
       count:document.querySelector('#count')?.textContent,ready:document.readyState}));
     throw Error('missing cached preview '+JSON.stringify({state,pageErrors,settled})+' '+String(error.message).slice(0,120));
    }
    assert.equal(settled,0,'public cached first paint must precede API responses');
-   assert.equal(await page.locator('#grid').getAttribute('inert'),'','unverified links cannot be activated');
-   assert.match(await page.locator('#count').innerText(),/verificando vigencia/i);
+   assert.equal(await view.locator('#grid').getAttribute('inert'),'','unverified links cannot be activated');
+   assert.match(await view.locator('#count').innerText(),/verificando vigencia/i);
    if(!offline){
-    await page.locator('#grid .event-card').filter({hasText:'Evento vigente confirmado'}).waitFor({state:'visible',timeout:10000});
-    assert.equal(await page.locator('#grid .event-card').filter({hasText:'Cartel anterior'}).count(),0,'withdrawn cards must disappear on refresh');
-    assert.equal(await page.locator('#grid').getAttribute('inert'),null,'confirmed cards are actionable');
-    assert.doesNotMatch(await page.locator('#count').innerText(),/verificando vigencia/i);
+    await view.locator('#grid .event-card').filter({hasText:'Evento vigente confirmado'}).waitFor({state:'visible',timeout:10000});
+    assert.equal(await view.locator('#grid .event-card').filter({hasText:'Cartel anterior'}).count(),0,'withdrawn cards must disappear on refresh');
+    assert.equal(await view.locator('#grid').getAttribute('inert'),null,'confirmed cards are actionable');
+    assert.doesNotMatch(await view.locator('#count').innerText(),/verificando vigencia/i);
    }else{
-    await page.getByText('Sin conexión, no se puede confirmar entradas ni eventos').waitFor({state:'visible',timeout:10000});
-    assert.equal(await page.locator('#grid').getAttribute('inert'),'','cached items must remain read-only offline');
+    await view.getByText('Sin conexión, no se puede confirmar entradas ni eventos').waitFor({state:'visible',timeout:10000});
+    assert.equal(await view.locator('#grid').getAttribute('inert'),'','cached items must remain read-only offline');
    }
    assert.equal(writes,0,'QA must not change production data');
    console.log('PASS cartelera cache verification',viewport.name,offline?'offline':'refresh',JSON.stringify({writes,settled}));
