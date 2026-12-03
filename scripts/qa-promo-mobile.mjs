@@ -176,6 +176,8 @@ try{
    assert.ok(await page.locator('.editorial-header').evaluate(e=>e.querySelector('.landing-brand').getBoundingClientRect().right<e.querySelector('#editorialMenu').getBoundingClientRect().left));
   }
   if(width===393||width===1366){
+   await page.evaluate(()=>scrollTo(0,0));
+   await page.waitForFunction(()=>document.querySelector('.editorial-header').getBoundingClientRect().top===0);
    await page.getByRole('button',{name:'Abrir menú'}).click();
    const drawer=page.getByRole('dialog');
    const expectLink=(name)=>drawer.getByRole('link',{name,exact:true,includeHidden:true});
