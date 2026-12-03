@@ -108,6 +108,7 @@ try{
    };
    const top=await bar();
    verifyLayout(await positions());
+   assert.ok(await header.evaluate(e=>e.querySelector('.cinema-mark-name').getBoundingClientRect().right<=e.querySelector('.catalogue-search').getBoundingClientRect().left-6));
    assert.ok(await page.locator('.catalogue-account-label').isVisible());
    assert.ok(await page.locator('.revista-profile-entry').isVisible());
    for(const selector of ['.editorial-skip','#editorialMenu','.editorial-header .landing-brand','.editorial-header .catalogue-search','.editorial-header .editorial-account[aria-label="Iniciar sesión"]','.revista-profile-entry']){
@@ -236,7 +237,7 @@ try{
   assert.ok(await page.locator('#family').isVisible());
   await more.click();
   const benefit=page.locator('.catalogue-benefits summary').first();
-  await benefit.click();assert.ok(await benefit.evaluate(e=>e.parentNode.open));
+  await benefit.click();assert.ok(await benefit.evaluate(e=>{const p=e.parentNode.querySelector('p');return e.parentNode.open&&p.getBoundingClientRect().top>=e.getBoundingClientRect().bottom-1&&p.getClientRects().length>0;}));
   assert.ok(await footer.getByRole('link',{name:'Preguntas frecuentes'}).isVisible());
   if(width===393){
    await page.screenshot({path:dir+'/promo-faq-and-footer-393.png',fullPage:true});
