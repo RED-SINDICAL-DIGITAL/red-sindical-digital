@@ -4758,6 +4758,10 @@ async function saveEntityVersion(type,id,data){
       if(request.method==='PUT'){const i=list.findIndex(x=>String(x.id)===String(b.id));if(i<0)return json({error:'Colección no encontrada'},404);await saveEntityVersion('collection',list[i].id,list[i]);list[i]={...list[i],...b,id:list[i].id,actualizado:isoNow()};await putJSON('collections',list);const d1sync=await safeD1('collection_update',()=>syncCollectionsD1([list[i]]));return json({success:true,item:list[i],d1_sync:d1sync});}
       if(request.method==='DELETE'){const id=String(b.id||'');const before=list.find(x=>String(x.id)===id);if(before)await saveEntityVersion('collection',id,before);await putJSON('collections',list.filter(x=>String(x.id)!==id));const d1sync=await safeD1('collection_delete',async()=>{await env.DB.prepare(`DELETE FROM collection_items WHERE collection_id=?`).bind(id).run();return env.DB.prepare(`DELETE FROM collections WHERE id=?`).bind(id).run();});return json({success:true,d1_sync:d1sync});}
     }
+    if(path==='/api/admin/import/artist-delegation-capability' && request.method==='GET'){
+      if(!isAdmin())return json({error:'No autorizado'},401);
+      return json({accepts_artist_delegation:'hidden-reviewed-v1'},200,{'Cache-Control':'no-store'});
+    }
     if(path==='/api/admin/import' && request.method==='POST'){
       if(!isAdmin())return json({error:'No autorizado'},401);
       const b=await request.json().catch(()=>({})); const entity=String(b.entity||'artists'); const rows=Array.isArray(b.rows)?b.rows.slice(0,5000):[]; if(!rows.length)return json({error:'No hay registros para importar'},400);

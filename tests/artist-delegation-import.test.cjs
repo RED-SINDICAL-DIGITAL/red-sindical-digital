@@ -19,10 +19,15 @@ async function request(rows,confirm,allowed=true,d1=true){
 async function checkAdminFlow(){
  const file={name:'Tucumán.json',size:100,text:async()=>JSON.stringify([{Nombre:'Prueba',Ciudad:'Tafí Viejo',Provincia:'Tucumán',Afiliado:'Sí',visible:true}])};
  const nodes={importFile:{files:[file]},importEntity:{value:'artist_delegation'},importOrigin:{value:'Delegación Tucumán'},importVisible:{value:'true'},importPreview:{},importCommit:{},importApproveDelegation:{checked:true},importApproveDelegationLabel:{},delegationImportHint:{}};
- const S={view:'imports',cache:{}},win={},calls=[],confirms=[];
+ const S={view:'imports',cache:{}},win={},calls=[],confirms=[];let supported=false;
  new Function('window','document','S','$','nowId','toast','confirm','api',
   part(admin,'S.importRows=[];S.importBatches=[];','async function fetchExportRows'))(
-   win,{createElement:()=>({set innerHTML(text){this.value=text}})},S,id=>nodes[id],()=>'tmp',()=>{},msg=>(confirms.push(msg),true),async(path,options)=>(calls.push([path,options.body]),{success:true}));
+   win,{createElement:()=>({set innerHTML(text){this.value=text}})},S,id=>nodes[id],()=>'tmp',()=>{},msg=>(confirms.push(msg),true),async(path,options)=>path==='admin/import/artist-delegation-capability'?(supported?{accepts_artist_delegation:'hidden-reviewed-v1'}:{}):(calls.push([path,options.body]),{success:true}));
+ await win.previewImport();
+ assert.equal(nodes.importCommit.disabled,true);
+ assert.match(nodes.importPreview.textContent,/todavía no está habilitada/);
+ assert.equal(calls.length,0);
+ supported=true;
  await win.previewImport();
  assert.match(nodes.importPreview.textContent,/1 Sí, 0 No y 0 sin dato/);
  assert.equal(nodes.importApproveDelegation.checked,false);

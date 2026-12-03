@@ -738,13 +738,12 @@ function normalizeImportRow(r,entity,settings){const visible=settings?settings.v
 function sheetEntity(name){const n=String(name||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]/g,'');const map={artists:'artists',artistas:'artists',productoras:'producers',producers:'producers',radios:'radios',eventos:'events',events:'events',cartelera:'events',bolsa:'jobs',jobs:'jobs',contenido:'content',content:'content',playlists:'playlists',playlist:'playlists',podcast:'podcasts',podcasts:'podcasts',peliculasseries:'media',media:'media',temporadas:'seasons',seasons:'seasons',episodios:'episodes',episodes:'episodes',colecciones:'collections',collections:'collections',secciones:'sections',sections:'sections'};return map[n]||''}
 function importValid(entity,x){if(entity==='content'||entity==='playlists'||entity==='podcasts')return !!x.url;if(entity==='media')return !!x.titulo;if(entity==='events'||entity==='jobs'||entity==='collections'||entity==='sections')return !!(x.titulo||x.nombre);if(entity==='seasons'||entity==='episodes')return !!x.title_id;if(entity==='radios')return !!(x.nombre&&x.stream_url);return !!(x.nombre_artistico||x.nombre)}
 let importPreviewTurn=0;
-function syncArtistDelegationControls(){const delegation=$('importEntity').value==='artist_delegation';$('importVisible').disabled=delegation;$('delegationImportHint').hidden=!delegation;}
 window.previewImport=async()=>{
  if(importCommitBusy)return toast('Esperá que termine el lote en curso antes de revisar otro archivo.','bad');
  const file=$('importFile').files?.[0];if(!file)return toast('Seleccioná un archivo','bad');
  const chosen=$('importEntity').value,settings={visible:$('importVisible').value==='true',origin:$('importOrigin').value.trim()||'Importación Admin'},preview=$('importPreview'),button=$('importCommit'),attempt=++importPreviewTurn;
  const current=()=>attempt===importPreviewTurn&&S.view==='imports'&&$('importPreview')===preview&&$('importFile').files?.[0]===file;
- S.importBatches=[];S.importRows=[];button.disabled=true;$('importApproveDelegation').checked=false;$('importApproveDelegation').disabled=true;$('importApproveDelegationLabel').hidden=true;preview.textContent='Revisando el archivo…';
+ S.importBatches=[];S.importRows=[];button.disabled=true;const approval=$('importApproveDelegation'),approvalLabel=$('importApproveDelegationLabel');if(approval){approval.checked=false;approval.disabled=true;}if(approvalLabel)approvalLabel.hidden=true;preview.textContent='Revisando el archivo…';
  try{
   if(file.size>20*1024*1024)throw Error('El archivo supera 20 MB. Dividilo en planillas más pequeñas.');
   let batches=[];
@@ -765,6 +764,7 @@ window.previewImport=async()=>{
    }
   }else throw Error('No se pudo cargar el lector de Excel');
   batches=window.UADAVJobsImport?window.UADAVJobsImport.splitBatches(batches):batches;
+  if(chosen==='artist_delegation'){const capability=await api('admin/import/artist-delegation-capability').catch(()=>null);if(!current())return;if(capability?.accepts_artist_delegation!=='hidden-reviewed-v1')throw Error('La carga de artistas de delegación todavía no está habilitada en este entorno.');}
   if(!current())return;
   S.importBatches=batches;S.importRows=batches.flatMap(batch=>batch.rows);
   if(!S.importRows.length)throw Error('No encontramos registros válidos para incorporar. Revisá el archivo y sus campos obligatorios.');
@@ -772,7 +772,7 @@ window.previewImport=async()=>{
   button.disabled=!S.importRows.length;button.textContent='2. Confirmar incorporación';
  }catch(error){if(!current())return;S.importBatches=[];S.importRows=[];button.disabled=true;preview.textContent='No se pudo revisar: '+error.message;toast('No se pudo revisar: '+error.message,'bad')}
 };
-window.invalidateImportPreview=()=>{const approval=$('importApproveDelegation');approval.checked=false;approval.disabled=true;$('importApproveDelegationLabel').hidden=true;syncArtistDelegationControls();importPreviewTurn++;S.importRows=[];S.importBatches=[];$('importCommit').disabled=true;$('importCommit').textContent='2. Confirmar incorporación';$('importPreview').textContent='Cambiaste el archivo o sus opciones. Volvé a revisarlo antes de confirmar.'};
+window.invalidateImportPreview=()=>{const approval=$('importApproveDelegation'),approvalLabel=$('importApproveDelegationLabel'),hint=$('delegationImportHint');if(approval){approval.checked=false;approval.disabled=true;}if(approvalLabel)approvalLabel.hidden=true;const delegation=$('importEntity').value==='artist_delegation';$('importVisible').disabled=delegation;if(hint)hint.hidden=!delegation;importPreviewTurn++;S.importRows=[];S.importBatches=[];$('importCommit').disabled=true;$('importCommit').textContent='2. Confirmar incorporación';$('importPreview').textContent='Cambiaste el archivo o sus opciones. Volvé a revisarlo antes de confirmar.'};
 let importCommitBusy=false;
 window.commitImport=async()=>{
  if(importCommitBusy||!S.importBatches?.length||!S.importRows?.length||$('importCommit')?.disabled)return;
