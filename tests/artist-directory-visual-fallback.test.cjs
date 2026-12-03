@@ -18,3 +18,33 @@ test('directory excludes unmanaged Topic only with no text query',()=>{
  assert.match(html,/youtube\/channel_library/);
  assert.match(html,/public\/discover-artist/);
 });
+
+test('loaded empty genre retains Tango and offers a clear link without invented matches',()=>{
+ const vm=require('node:vm');
+ const children=[],genres={firstElementChild:{focus(){},click(){c.activeGenre=''}}},more={};
+ const nodes={q:{value:''},count:{},grid:{firstElementChild:{append(...values){children.push(...values)}}},artistMore:more};
+ const c={$:id=>nodes[id],esc:s=>s,document:{createElement:()=>({})},genreSelect:genres,directoryPending:false,directoryReturn:null,shown:60,card:a=>'<article>'+a.nombre+'</article>',visibleArtists:[],cat:'musica',activeGenre:'Tango',activeProvince:'',restoreDirectoryPosition(){}};
+ vm.runInNewContext(html.slice(html.indexOf('function artistEmptyMessage('),html.indexOf('function isUnmanagedTopic(')),c);
+ c.paintArtists();
+ assert.equal(c.activeGenre,'Tango');
+ assert.match(nodes.grid.innerHTML,/role="status">Todavía no hay perfiles de Tango en el directorio/);
+ assert.equal(children.at(-1).textContent,'Ver todos los géneros');
+ assert.equal(more.hidden,true);
+ c.activeProvince='Santa Fe';
+ assert.match(c.artistEmptyMessage(),/No encontramos perfiles de Tango en esta provincia/);
+ nodes.q.value='Piazzolla';
+ assert.match(c.artistEmptyMessage(),/No encontramos artistas con ese criterio/);
+ const genresSource=html.slice(html.indexOf('const musicGenres='),html.indexOf('const incomingGenre='));
+ const matcherSource=html.slice(html.indexOf('const genreWords='),html.indexOf('const genreSelect='));
+ const genreTextSource=html.slice(html.indexOf('function artistGenreText('),html.indexOf('let orderedCatalog='));
+ const filterSource=html.slice(html.indexOf('function categoryMatches('),html.indexOf('let directoryReturn='));
+ c.norm=s=>String(s).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+ vm.runInNewContext(genresSource+matcherSource+genreTextSource+filterSource,c);
+ c.visibleArtists=[{nombre:'Perfil sintético de Tango',generos:['Tango']},{nombre:'Tango sin género',genero:'Rock'}].filter(c.categoryMatches);
+ nodes.q.value='';c.activeProvince='';
+ c.paintArtists();
+ assert.equal(nodes.grid.innerHTML,'<article>Perfil sintético de Tango</article>');
+ assert.equal(nodes.count.textContent,'1 artista');
+ children.at(-1).onclick();
+ assert.equal(c.activeGenre,'');
+});

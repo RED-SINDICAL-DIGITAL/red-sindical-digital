@@ -32,13 +32,10 @@ try{
   const page=await context.newPage();
   await page.goto(origin+'/promo.html',{waitUntil:'domcontentloaded'});
   await page.locator('h1#landingTitle').waitFor({state:'visible'});
-  assert.equal(await page.locator('.cinema-official-sources a[data-music-source]').count(),4);
-  assert.equal(await page.locator('#cineArtsTrack a[data-music-profile]').count(),0);
-  assert.equal(await page.locator('#cineArtsTrack a').first().getAttribute('href'),'/app.html?view=%2Fdescubrir.html%3Fkind%3Dmusica');
-  assert.equal(await page.locator('#cineArtsTrack a[data-music-seed]').count(),2);
-  assert.deepEqual(await page.locator('#cineArtsTrack > a').evaluateAll(items=>items.slice(1,3).map(a=>a.hasAttribute('data-music-seed'))),[true,true]);
-  assert.equal(await page.locator('.cinema-official-sources a[data-music-source]:visible').count(),0);
-  assert.equal(await page.locator('[data-landing-link="hero_4_url"]').getAttribute('href'),'/app.html?view=%2Findex-v117.html%23musicGenres');
+  assert.equal(await page.locator('a[href*="youtube.com/channel"]').count(),0);
+  assert.equal(await page.locator('#scenePerformers').isVisible(),false);
+  assert.equal(await page.locator('[data-landing-link="hero_4_url"]').getAttribute('href'),'/app.html?view=%2Findex-v117.html');
+  assert.deepEqual(await page.locator('#cineArtsTrack a strong').evaluateAll(items=>items.slice(0,4).map(x=>x.textContent)),['Circo','Teatro','Escena y movimiento','Humor']);
   await page.screenshot({path:dir+'/promo-'+width+'x'+height+'.png',fullPage:true});
   const layout=await page.evaluate(()=>{
    const q=s=>document.querySelector(s),r=s=>q(s).getBoundingClientRect();
@@ -69,7 +66,7 @@ try{
   });
   assert.ok(layout.pageOverflow<=2,JSON.stringify(layout));
   if(!mobile)assert.ok(layout.gridOverflow<=2,JSON.stringify(layout));
-  assert.equal(layout.footerCount,1);assert.equal(layout.tracks,2);assert.equal(layout.arrows,0);
+  assert.equal(layout.footerCount,1);assert.equal(layout.tracks,3);assert.equal(layout.arrows,0);
   assert.ok(layout.cta>=44,JSON.stringify(layout));
   if(mobile){
    assert.ok(layout.hero<=500,JSON.stringify(layout));
@@ -220,27 +217,15 @@ try{
   await faq.getByText('¿Qué opciones son pagas?',{exact:true}).click();
   assert.equal(await question.evaluate(e=>e.parentElement.open),false);
   assert.equal(await faq.getByText('¿UADAV STREAM aloja mis archivos?',{exact:true}).isVisible(),false);
-  const more=faq.getByText('Más preguntas',{exact:true});
-  const indicator=el=>el.evaluate(node=>({symbol:getComputedStyle(node,'::after').content,rotation:getComputedStyle(node,'::after').transform}));
-  const closedIndicator=await indicator(more);
-  await more.click();
-  const openIndicator=await indicator(more);
-  assert.equal(closedIndicator.symbol,openIndicator.symbol);
-  assert.notEqual(closedIndicator.rotation,openIndicator.rotation);
   const fileQuestion=faq.getByText('¿UADAV STREAM aloja mis archivos?',{exact:true});
-  const fileClosed=await indicator(fileQuestion);
+  assert.ok(await faq.getByText('¿Puedo participar si recién empiezo?',{exact:true}).isVisible());
+  assert.ok(await fileQuestion.isVisible());
   await fileQuestion.click();
-  assert.notEqual((await indicator(fileQuestion)).symbol,fileClosed.symbol);
-  assert.deepEqual(await indicator(more),openIndicator);
-  assert.equal(await faq.getByText('El contenido audiovisual se incorpora mediante enlaces',{exact:false}).isVisible(),true);
+  assert.ok(await faq.getByText('El contenido audiovisual se incorpora mediante enlaces',{exact:false}).isVisible());
   assert.equal(await faq.getByRole('link',{name:'Guía de uso'}).count(),1);
-  assert.equal(await footer.locator('.cinema-quiet-link:visible').count(),4);
   assert.equal(await footer.locator('.landing-btn.primary:visible').count(),0);
-  assert.equal(await footer.locator('.cinema-quiet-link:visible').evaluateAll(links=>links.every(l=>{
-   const s=getComputedStyle(l);
-   return l.getBoundingClientRect().height>=44&&s.backgroundColor==='rgba(0, 0, 0, 0)'&&s.borderTopWidth==='0px'&&s.boxShadow==='none';
-  })),true);
-  const flow=await footer.evaluate(f=>['#ayuda','.cinema-appendix','.cinema-footer-id','.cinema-footer-legal','.cinema-footer-copyright'].map(s=>f.querySelector(s).getBoundingClientRect().top));
+  assert.equal(await footer.locator('.cinema-quiet-link:visible').count(),0);
+  const flow=await footer.evaluate(f=>['#ayuda','.cinema-footer-id','.scene-footer-links','.cinema-footer-copyright'].map(s=>f.querySelector(s).getBoundingClientRect().top));
   assert.ok(flow.every((y,i)=>!i||y>flow[i-1]),JSON.stringify(flow));
   assert.equal(await footer.locator('.cinema-footer-legal a[href="/terminos.html"]').count(),1);
   assert.equal(await footer.locator('.cinema-footer-social').isVisible(),false);
@@ -286,7 +271,7 @@ try{
    }
    for(const key of ['Radio','Artistas','Para artistas','Guía de uso'])assert.equal(await named(key).isVisible(),false);
    assert.equal(await named('Cartelera').getAttribute('href'),'/app.html?view=%2Fcartelera.html');
-   assert.equal(await page.locator('#cineArtsTrack [data-music-seed]:visible').count(),0);
+   assert.equal(await page.locator('#scenePerformers').isVisible(),false);
    assert.equal(await page.locator('footer [data-landing-link="footer_4_url"]').isVisible(),false);
    config={landing_page:{values:{...landing.landing_page.values,footer_4:'Manual',footer_4_url:'/contacto.html#form'},blocks:[{id:'faq',enabled:false}]}};
    await page.goto(origin+'/promo.html',{waitUntil:'domcontentloaded'});
@@ -313,18 +298,23 @@ try{
    assert.equal(await named('En vivo').isVisible(),false);
    assert.equal(await page.locator('html').getAttribute('data-landing-visibility-known'),'');
    console.log('held staging visibility: core stays visible; optional destinations never flash; independent Radio reveals after deadline');
-   config={landing_page:{values:{...landing.landing_page.values,music_editorial_ids:'QA-MUSIC, QA-HIDDEN, QA-OTHER'}}};
-   profiles['QA-MUSIC']={id:'QA-MUSIC',nombre:'Perfil musical de prueba',rubro:'Música',provincia:'Santa Fe',visible:true,estado:'publicado'};
+   config={landing_page:{values:{...landing.landing_page.values,scene_editorial_ids:'QA-MUSIC, QA-HIDDEN, QA-OTHER'}}};
+   profiles['QA-MUSIC']={id:'QA-MUSIC',nombre:'Perfil musical de prueba',rubro:'Música',foto:'/assets/visual/show-stage.webp',provincia:'Santa Fe',visible:true,estado:'publicado'};
    profiles['QA-HIDDEN']={...profiles['QA-MUSIC'],id:'QA-HIDDEN',visible:false};
    profiles['QA-OTHER']={...profiles['QA-MUSIC'],id:'QA-OTHER',provincia:''};
    await page.goto(origin+'/promo.html',{waitUntil:'domcontentloaded'});
-   const editorial=page.locator('#cineArtsTrack a[data-music-profile]');
+   const editorial=page.locator('#scenePerformerTrack a.scene-performer');
    await editorial.first().waitFor({state:'visible',timeout:4000});
    assert.equal(await editorial.count(),1);
    assert.equal(await editorial.getAttribute('href'),'/app.html?view=%2Fartista.html%3Fid%3DQA-MUSIC');
    assert.ok((await editorial.textContent()).includes('Perfil musical de prueba'));
-   assert.equal(await page.locator('.cinema-official-sources a[data-music-source]').count(),4);
-   console.log('curated profile fixture: only exact published Argentine music profile linked; hidden/incomplete records omitted');
+   assert.equal(await editorial.locator('img').evaluate(x=>getComputedStyle(x).borderRadius),'100%');
+   console.log('public profile fixture: only eligible pictured profile linked');
+   await page.goto(origin+'/promo.html?tema=escena',{waitUntil:'domcontentloaded'});
+   await page.locator('#landingTitle').waitFor({state:'visible'});
+   assert.equal(await page.locator('html').getAttribute('data-landing-palette'),'escena');
+   assert.equal(await page.locator('.landing-hero .landing-btn.primary').evaluate(e=>getComputedStyle(e).backgroundColor),'rgb(255, 154, 134)');
+   await page.screenshot({path:dir+'/promo-escena-393.png',fullPage:true});
   }
   assert.equal(writes,0);
   await context.close();
