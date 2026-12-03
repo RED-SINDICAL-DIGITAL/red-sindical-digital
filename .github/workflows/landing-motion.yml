@@ -10,6 +10,10 @@ on:
       - uadav-landing-editorial.js
       - tests/landing-editorial.test.cjs
       - tests/landing-complete.test.cjs
+      - uadav-landing-live*.js
+      - uadav-landing-live-spot.css
+      - tests/landing-live-*.test.cjs
+      - scripts/qa-promo-manual-live.mjs
       - tests/landing-motion.test.cjs
       - assets/visual/uadav-portada-demo.mp4
       - scripts/qa-promo-mobile.mjs
@@ -24,7 +28,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: node --test tests/landing-motion.test.cjs tests/landing-editorial.test.cjs tests/landing-complete.test.cjs
+      - run: node --test tests/landing-motion.test.cjs tests/landing-editorial.test.cjs tests/landing-complete.test.cjs tests/landing-live-manual.test.cjs tests/landing-live-spot.test.cjs
 
   mobile-promo-visual:
     runs-on: ubuntu-latest

@@ -2,7 +2,8 @@
 const base=window.PLATFORM_API_BASE||window.UADAV_API_BASE;const reveal=()=>{document.documentElement.removeAttribute('data-landing-pending');document.documentElement.classList.remove('hero-loading');};if(!base){reveal();return;}const destinations={descubrir:'discover','index-v117':'discover',artistas:'artists',artista:'artists','para-artistas':'artists','en-vivo':'live',radio:'radios',cartelera:'cartelera','bolsa-trabajo':'jobs',usuario:'profile',buscar:'search','peliculas-series':'media',podcasts:'podcasts'};
 const blocks={videos:'discover',discover:'discover',creators:'artists',work:'jobs'};
 const optionalKeys=new Set(['live','radios','media','cartelera','podcasts']);
-let visibility={},visibilityKnown=false,editorialSceneIds='';
+let visibility={},visibilityKnown=false,editorialSceneIds='',liveConfig=null,refreshRun=0;
+const syncLiveSpot=()=>window.UADAVLandingLiveSpot?.sync(document,liveConfig,visibilityKnown?visibility:null);
 const cleanPath=path=>path.replace(/\.html$/i,'').replace(/\/$/,'');
 function applyVisibility(){
   for(const block of document.querySelectorAll('[data-landing-block]')){
@@ -29,6 +30,7 @@ function applyVisibility(){
     link.toggleAttribute('data-nav-off',(!visibilityKnown&&optionalKeys.has(key))||(!entry&&visibility[key]===false)||(nestedRadio&&visibility.radios===false)||localAnchorOff);
   }
   if(visibilityKnown)document.documentElement.setAttribute?.('data-landing-visibility-known','');
+  syncLiveSpot();
   window.UADAVLandingScene?.sync(base,editorialSceneIds,visibilityKnown&&visibility.artists!==false&&visibility.discover!==false);
 }
 function acceptVisibility(value){
@@ -37,9 +39,16 @@ function acceptVisibility(value){
 }
 const visibilitySignal=()=>typeof AbortSignal==='function'&&typeof AbortSignal.timeout==='function'?AbortSignal.timeout(12000):null;
 async function refreshVisibility(){
+  const run=++refreshRun;
+  const dataReady=window.UADAVLandingLiveSpot?read('landing_config',visibilitySignal()).catch(()=>null):Promise.resolve(null);
+  liveConfig=null;syncLiveSpot();
   try{
-    const response=await fetch(base+'web_visibility',{cache:'no-store',signal:visibilitySignal()});
-    if(response.ok){const data=await response.json();acceptVisibility(data.data||data);applyVisibility()}
+    const next=await read('web_visibility',visibilitySignal());
+    if(run!==refreshRun||!next)return;
+    acceptVisibility(next);applyVisibility();
+    const nextLive=await dataReady;
+    if(run!==refreshRun)return;
+    liveConfig=nextLive;syncLiveSpot();
   }catch{}
 }
 
@@ -60,7 +69,7 @@ function finish(){
    const applied=window.UADAVLandingContent.apply(config,document);
    editorialSceneIds=applied?.scene_editorial_ids||'';
   }
-  applyVisibility();
+  liveConfig=config;applyVisibility();
   if(sitePages)for(const link of document.querySelectorAll('[data-site-page]')){
    const url=new URL(link.href,location.href);
    if(url.origin!==location.origin)continue;
