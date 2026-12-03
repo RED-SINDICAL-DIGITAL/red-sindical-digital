@@ -117,6 +117,7 @@ summary.nav-group-title{cursor:pointer;list-style:none;padding:14px 12px!importa
 <div id="toasts" class="toast-stack"></div>
 
 <script src="/uadav-jobs-migration-admin.js?v=11763.2"></script>
+<script src="/uadav-guardian-observer.js?v=20261202-observer1"></script>
 <script src="/uadav-jobs-expiry-admin.js?v=11763.1"></script>
 <script src="/uadav-jobs-import.js?v=11762.1"></script>
 <script>
@@ -147,7 +148,7 @@ function moduleValues(prefix){const values={...obj(S.cache.config?.modules)};for
 const nowId=p=>p+'-'+Date.now().toString(36).toUpperCase()+'-'+Math.random().toString(36).slice(2,6).toUpperCase();
 
 const NAV=[
- {g:'INICIO Y TAREAS',items:[['dashboard','◫','Resumen de hoy'],['pending','☷','Pendientes'],['requests','◎','Consultas'],['announcements','🔔','Avisos a usuarios']]},
+ {g:'INICIO Y TAREAS',items:[...(ADMIN_STAGING_HOST?[['guardian','◈','Guardian observador']]:[]),['dashboard','◫','Resumen de hoy'],['pending','☷','Pendientes'],['requests','◎','Consultas'],['announcements','🔔','Avisos a usuarios']]},
  {g:'ARTISTAS Y COMUNIDAD',items:[['artists','★','Artistas y perfiles'],['accounts','♙','Cuentas'],['contacts','✉','Usuarios y contactos'],['producers','◆','Productoras'],['jobs','✦','Bolsa de Trabajo'],['work','▦','Contrataciones'],['events','▣','Cartelera']]},
  {g:'ENTRETENIMIENTO',items:[['content','▶','Videos y música'],['collections','▦','Categorías y colecciones'],['radios','◉','Radios y operadores'],['live','◍','En Vivo y TV'],['playlists','♫','Playlists'],['podcasts','◉','Podcasts'],['media','▤','Películas y series']]},
  {g:'PUBLICIDAD E INGRESOS',items:[['ads','▰','Campañas y banners'],['monetization','◆','Campañas y promociones'],['commercialRequests','✉','Consultas comerciales']]},
@@ -155,7 +156,7 @@ const NAV=[
  {g:'GESTIÓN SINDICAL',items:[['cct','⚖','Convenio y fiscalización']]},
  {g:'ADMINISTRACIÓN TÉCNICA',items:[['sources','◎','Fuentes automáticas'],['imports','⇅','Importar y exportar'],['prospecting','⌕','Descubrimiento'],['restrictions','⊘','Restricciones'],['moderation','◉','Moderación'],['system','⚙','Sistema'],['audit','≡','Auditoría'],['diagnostics','✚','Diagnóstico'],['manuals','?','Ayuda']]}
 ];
-const TITLES={agreements:'Convenios y beneficios',siteState:'Estado y Analytics',commercialRequests:'Consultas comerciales · Santa Fe',announcements:"Mensajes a usuarios",accounts:'Cuentas personales',contacts:'Usuarios y contactos',pending:'Pendientes',moderation:'Moderación de la comunidad',dashboard:'Resumen de hoy',home:'Portada y destacados',content:'Contenido',collections:'Colecciones y categorías',playlists:'Playlists',podcasts:'Podcast',pages:'Identidad, colores, íconos y SEO',artists:'Artistas y perfiles',producers:'Productoras',radios:'Radio',live:'En vivo y TV autorizada',events:'Cartelera y eventos',media:'Cine & Historias',jobs:'Bolsa de trabajo',work:'Contrataciones',cct:'Convenio y fiscalización',prospecting:'Descubrimiento / Prospección',restrictions:'Restricciones',ads:'Publicidad',monetization:'Cobros y destacados',requests:'Consultas y comunidad',sources:'Fuentes automáticas',imports:'Importar / exportar',manuals:'Ayuda y manuales',system:'Sistema y automatización',audit:'Historial de cambios',diagnostics:'Diagnóstico'};
+const TITLES={guardian:'Guardian observador',agreements:'Convenios y beneficios',siteState:'Estado y Analytics',commercialRequests:'Consultas comerciales · Santa Fe',announcements:"Mensajes a usuarios",accounts:'Cuentas personales',contacts:'Usuarios y contactos',pending:'Pendientes',moderation:'Moderación de la comunidad',dashboard:'Resumen de hoy',home:'Portada y destacados',content:'Contenido',collections:'Colecciones y categorías',playlists:'Playlists',podcasts:'Podcast',pages:'Identidad, colores, íconos y SEO',artists:'Artistas y perfiles',producers:'Productoras',radios:'Radio',live:'En vivo y TV autorizada',events:'Cartelera y eventos',media:'Cine & Historias',jobs:'Bolsa de trabajo',work:'Contrataciones',cct:'Convenio y fiscalización',prospecting:'Descubrimiento / Prospección',restrictions:'Restricciones',ads:'Publicidad',monetization:'Cobros y destacados',requests:'Consultas y comunidad',sources:'Fuentes automáticas',imports:'Importar / exportar',manuals:'Ayuda y manuales',system:'Sistema y automatización',audit:'Historial de cambios',diagnostics:'Diagnóstico'};
 const PLATFORM_TAXONOMY={
  'Música y shows':['Cantante','Solista','Banda','Dúo','Músico','Instrumentista','DJ','DJ Set','Concierto / Recital','Festival musical','Coro','Orquesta'],
  'En escena · Teatro y actuación':['Actor / Actriz','Compañía teatral','Teatro independiente','Teatro musical','Espectáculo teatral','Improvisación','Títeres / Marionetas'],
@@ -863,6 +864,34 @@ window.exportAll=async()=>{try{const r=await api('v7/export',{raw:true});if(!r.o
 window.downloadRights=async()=>{const r=await api('admin/rights-export?month='+new Date().toISOString().slice(0,7),{raw:true});downloadBlob(await r.blob(),'uadav-rights.csv')};
 window.exportCurrent=async type=>{try{const data=spreadsheetRows(await fetchExportRows(type));downloadBlob(new Blob(['\ufeff'+toCSV(data)],{type:'text/csv;charset=utf-8'}),`UADAV STREAM-${type}-${new Date().toISOString().slice(0,10)}.csv`)}catch(e){toast('No se pudo exportar: '+e.message,'bad')}};
 function toCSV(list){if(!list.length)return'';const keys=Array.from(new Set(list.flatMap(x=>Object.keys(x))));const cell=v=>'"'+String(v??'').replace(/"/g,'""')+'"';return [keys.map(cell).join(','),...list.map(x=>keys.map(k=>cell(x[k])).join(','))].join('\r\n')}function downloadBlob(blob,name){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}
+
+// Guardian V1: staging-only, read-only. No account/CBU fields or secrets are exposed.
+VIEWS.guardian=async()=>{
+ if(!ADMIN_STAGING_HOST)throw Error('Guardian Observador solo está disponible en staging.');
+ if(!ADMIN_KEY)throw Error('Se requiere una sesión administrativa válida.');
+ if(!window.UADAVGuardianObserver)throw Error('Módulo Guardian no disponible.');
+ const nav=S.navigationId;
+ const data=await window.UADAVGuardianObserver.collect(path=>{
+   if(!['health','admin/d1/status','admin/stats?days=7','admin/exceptions'].includes(path))throw Error('Lectura no permitida');
+   return api(path,path==='health'?{auth:false,method:'GET'}:{method:'GET'});
+ });
+ if(nav!==S.navigationId||S.view!=='guardian')return;
+ S.guardianReadOnlyReport=data;
+ const label=v=>v===null||v===undefined?'Sin verificar':esc(v);
+ const quality=v=>v==='ok'?'<span class="badge ok">Confirmado</span>':v==='review'?'<span class="badge warn">Revisar</span>':'<span class="badge warn">Sin verificar</span>';
+ $('main').innerHTML=head('UADAV Guardian','Supervisor administrativo en modo observador · solo lectura · staging.',`<button type="button" class="btn btn-secondary" onclick="go('guardian',true)">↻ Revisar ahora</button> <button type="button" class="btn btn-secondary" id="guardianCopy">Copiar informe</button>`)+
+ `<div class="callout"><strong>Sin permisos de escritura.</strong> No modifica artistas, cuentas, campañas, precios, CBU, seguridad ni producción. No verifica pagos bancarios.</div>`+
+ `<div class="grid stats-grid">${stat('♬','Artistas',label(data.counts.artists),'Perfiles reportados por API','stat-violet')}${stat('◉','Radios',label(data.counts.radios),'Emisoras reportadas','stat-cyan')}${stat('▣','Eventos',label(data.counts.publishedEvents),'Eventos publicados reportados','stat-green')}${stat('!','Incidentes',label(data.counts.incidents),'Incidencias críticas detectadas','stat-yellow')}</div>`+
+ `<section class="card card-pad" style="margin-top:14px"><div class="section-title"><div><h2>Estado de los servicios</h2><small>Hora de control: ${esc(data.checkedAt)} · Los datos ausentes no se consideran normales</small></div></div>`+
+ `<div class="grid">${Object.entries(data.services).map(([key,item])=>`<div class="card card-pad"><strong>${esc(key==='api'?'API Worker':key==='d1'?'Base de datos D1':key==='metrics'?'Estadísticas':'Incidencias')}</strong> ${quality(item.state)}<p class="muted">${esc(item.note)}</p></div>`).join('')}</div>`+
+ `<p class="muted">Alertas no críticas: ${label(data.counts.warnings)} · Requiere revisión: ${data.needsAttention?'Sí':'No'}.</p></section>`;
+ const copy=$('guardianCopy');
+ if(copy)copy.onclick=async()=>{
+  const report=window.UADAVGuardianObserver.summary(S.guardianReadOnlyReport);
+  try{await navigator.clipboard.writeText(report);toast('Informe copiado','ok')}
+  catch{toast('No se pudo copiar. Probá desde un navegador seguro.','bad')}
+ };
+};
 
 VIEWS.diagnostics=async()=>{const [h,d1,search]=await Promise.all([api('health',{auth:false}),api('admin/d1/status'),api('admin/search-diagnostic?q=UADAV STREAM').catch(e=>({status:'ERROR',error:e.message}))]);$('main').innerHTML=head('Diagnóstico','Estado real del Worker, D1 y búsqueda.',`<button class="btn btn-primary" onclick="go('diagnostics',true)">Ejecutar de nuevo</button>`)+`<div class="grid" style="grid-template-columns:repeat(3,minmax(0,1fr))"><section class="card card-pad"><div class="section-title"><h2>Worker</h2>${h.ok?'<span class="badge ok">OK</span>':'<span class="badge bad">ERROR</span>'}</div><div class="json-box">${esc(JSON.stringify(h,null,2))}</div></section><section class="card card-pad"><div class="section-title"><h2>D1</h2>${d1.configured?'<span class="badge ok">OK</span>':'<span class="badge warn">NO</span>'}</div><div class="json-box">${esc(JSON.stringify(d1,null,2))}</div></section><section class="card card-pad"><div class="section-title"><h2>Búsqueda</h2>${search.status==='OK'?'<span class="badge ok">OK</span>':'<span class="badge warn">Revisar</span>'}</div><div class="json-box">${esc(JSON.stringify(search,null,2))}</div></section></div>`};
 
