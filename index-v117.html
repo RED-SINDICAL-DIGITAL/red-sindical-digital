@@ -62,23 +62,26 @@ async function loadAdminHomeSections(){const [sections,content,collections]=awai
 }
 async function loadEvents(){
  const path='public/federated-feed?kind=event&limit=20',shared=window.UADAVPublicCache;
+ const valid=data=>data?.ok!==false&&data?.success!==false&&!data?.error&&
+  (Array.isArray(data)||['items','data','events','results'].some(key=>Array.isArray(data?.[key])));
  let feed=null,confirmed=false;
  if(shared?.observePublic){
   try{
    const result=shared.observePublic(API+path,async()=>{
     const data=await cfg(path);
-    if(data===null||data?.ok===false||data?.success===false)throw Error('Agenda pública no disponible');
+    if(!valid(data))throw Error('Agenda pública no disponible');
     confirmed=true;
     return data;
    },(data,meta)=>{if(meta.cached)homeEventPreview(arr(data),{verified:false})},
-   {maxStale:120000,valid:data=>Array.isArray(data)||Array.isArray(data?.items)||Array.isArray(data?.data)||Array.isArray(data?.events)||Array.isArray(data?.results)});
+   {maxStale:120000,valid});
    feed=await result.fresh;
   }catch{}
- }else{feed=await cfg(path);confirmed=feed!==null&&feed?.ok!==false&&feed?.success!==false}
+ }else{feed=await cfg(path);confirmed=valid(feed)}
+ confirmed=confirmed&&valid(feed);
  let list=confirmed?arr(feed):null;
  if(!confirmed){
   const fallback=await cfg('cartelera');
-  if(fallback!==null&&fallback?.ok!==false&&fallback?.success!==false)list=arr(fallback);
+  if(valid(fallback))list=arr(fallback);
  }
  if(list!==null)homeEventPreview(list,{verified:true});
  else if($('eventRail')?.inert){

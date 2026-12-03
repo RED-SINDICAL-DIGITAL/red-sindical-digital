@@ -3,7 +3,7 @@ const html=fs.readFileSync('index-v117.html','utf8');
 const start=html.indexOf('function homeEventPreview('),end=html.indexOf('async function loadMedia()',start);
 if(start<0||end<0)throw Error('Home event preview source not found');
 const source=html.slice(start,end);
-function setup({cached,feed,fallback,feedDelay=false}={}){
+function setup({cached,feed,fallback,feedDelay=false,realCache=false}={}){
  let freshResolve,fetchResolve,requested=[],wired=0;
  const rail={inert:false,style:{},innerHTML:'',before(el){section.note=el},replaceChildren(){this.innerHTML=''}};
  const section={hidden:false,note:null,querySelector(){return this.note}};
@@ -21,7 +21,14 @@ function setup({cached,feed,fallback,feedDelay=false}={}){
    return {cached:true,fresh};
   }};
  }
- vm.createContext(sandbox);vm.runInContext(source,sandbox);
+ vm.createContext(sandbox);
+ if(realCache){
+  const key=sandbox.API+'public/federated-feed?kind=event&limit=20';
+  sandbox.URL=URL;sandbox.location={origin:'https://uadavstream.com.ar'};
+  sandbox.sessionStorage={getItem:()=>JSON.stringify(cached?{[key]:{time:Date.now(),data:cached}}:{}),setItem(){}};
+  vm.runInContext(fs.readFileSync('uadav-public-cache-v123.js','utf8'),sandbox);
+ }
+ vm.runInContext(source,sandbox);
  return {sandbox,rail,section,requested,wireCount:()=>wired,release:data=>{if(!fetchResolve)throw Error('fetch unresolved');fetchResolve(data)}};
 }
 test('cached events are shown immediately and inert before network',async()=>{
@@ -61,4 +68,29 @@ test('withdrawn, canceled and past preview items remain hidden',()=>{
  h.sandbox.homeEventPreview([{id:'PAST',fecha:'2020-01-01'},{id:'CANCEL',cancelado:true},{id:'HIDDEN',visible:false},{id:'GOOD',fecha:'2099-01-01'}],{verified:false});
  assert.equal(h.rail.innerHTML,'<article>GOOD</article>');
  assert.equal(h.rail.inert,true);
+});
+
+test('invalid network data cannot activate cached links; confirmed fallback replaces them',async()=>{
+ const h=setup({realCache:true,cached:[{id:'OLD'}],feed:{message:'Unavailable'},fallback:{events:[{id:'LIVE'}]}});
+ await h.sandbox.loadEvents();
+ assert.deepEqual(h.requested,['public/federated-feed?kind=event&limit=20','cartelera']);
+ assert.equal(h.rail.innerHTML,'<article>LIVE</article>');
+ assert.equal(h.rail.inert,false);assert.equal(h.wireCount(),1);
+});
+test('unvalidated responses keep the preview inactive when both routes fail',async()=>{
+ const h=setup({realCache:true,cached:[{id:'OLD'}],feed:{error:'Unavailable',items:[]},fallback:{message:'Unavailable'}});
+ await h.sandbox.loadEvents();
+ assert.equal(h.rail.innerHTML,'<article>OLD</article>');
+ assert.equal(h.rail.inert,true);assert.equal(h.wireCount(),0);
+});
+test('without a cache, malformed input still tries the confirmed fallback',async()=>{
+ const h=setup({feed:{message:'Unavailable'},fallback:{items:[{id:'LIVE'}]}});
+ await h.sandbox.loadEvents();
+ assert.equal(h.rail.innerHTML,'<article>LIVE</article>');assert.equal(h.wireCount(),1);
+});
+test('identical valid cached and network events are confirmed by the real cache',async()=>{
+ const data=[{id:'GOOD'}],h=setup({realCache:true,cached:data,feed:data});
+ await h.sandbox.loadEvents();
+ assert.equal(h.rail.inert,false);assert.equal(h.wireCount(),1);
+ assert.equal(h.requested.includes('cartelera'),false);
 });
