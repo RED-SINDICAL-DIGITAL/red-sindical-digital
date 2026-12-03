@@ -133,7 +133,7 @@ Avisos de severidad: informativo, atención, crítico; limitar ruido y repetici�
 - Roles: `owner` (define políticas), `guardian_service` (scopes mínimos), `admin_operator` (revisión limitada), `finance_reviewer` (sólo finanzas), `auditor_readonly` (bitácora). No dar contraseñas del dueño al agente.
 - Dos controles complementarios: `policy engine` independiente y DB constraints/transacciones. No depender sólo de IA para dinero, propiedad o permisos.
 - Prohibido enviar al LLM claves, datos de pago completos, documentos fiscales privados, formularios sin minimización o datos sensibles. Considerar inyección de prompts en mensajes de clientes: tratarlos siempre como datos, nunca órdenes.
-- Protección: verificación de webhook, replay window, HMAC, idempotencia, límites por cliente/hora, antibot, alertas de discrepancias, manejo de cuotas y cortacircuitos ante errores repetidos.
+- Protección: validez y procedencia de los extractos oficiales, firmas/verificación bancaria si el banco las admite, hashes de archivos, IDs bancarios únicos, idempotencia, límites por cliente/hora, antibot, alertas de discrepancias y cortacircuitos ante errores repetidos. Si existe API bancaria, validar su autenticación y sus permisos de solo lectura.
 - Pruebas de ataques: comprobante falsificado, importación bancaria adulterada, crédito duplicado, coincidencia ambigua de importe, moneda incorrecta, CBU cambiado, reversión posterior, permisos revocados, precio no autorizado, campaña vencida, fallos de Cloudflare, prompt injection de soporte.
 - No prometer “seguridad total”; exigir QA, auditoría y revisión especializada antes de cobros reales.
 
