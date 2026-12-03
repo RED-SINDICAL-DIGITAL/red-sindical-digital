@@ -216,7 +216,6 @@ try{
   assert.ok(await faq.getByText('Podés explorar sin registrarte.',{exact:false}).isVisible());
   await faq.getByText('¿Qué opciones son pagas?',{exact:true}).click();
   assert.equal(await question.evaluate(e=>e.parentElement.open),false);
-  assert.equal(await faq.getByText('¿UADAV STREAM aloja mis archivos?',{exact:true}).isVisible(),false);
   const fileQuestion=faq.getByText('¿UADAV STREAM aloja mis archivos?',{exact:true});
   assert.ok(await faq.getByText('¿Puedo participar si recién empiezo?',{exact:true}).isVisible());
   assert.ok(await fileQuestion.isVisible());
@@ -227,7 +226,7 @@ try{
   assert.equal(await footer.locator('.cinema-quiet-link:visible').count(),0);
   const flow=await footer.evaluate(f=>['#ayuda','.cinema-footer-id','.scene-footer-links','.cinema-footer-copyright'].map(s=>f.querySelector(s).getBoundingClientRect().top));
   assert.ok(flow.every((y,i)=>!i||y>flow[i-1]),JSON.stringify(flow));
-  assert.equal(await footer.locator('.cinema-footer-legal a[href="/terminos.html"]').count(),1);
+  assert.equal(await footer.locator('.scene-footer-links a[href="/terminos.html"]').count(),1);
   assert.equal(await footer.locator('.cinema-footer-social').isVisible(),false);
   if(width===393){
    await page.screenshot({path:dir+'/promo-faq-and-footer-393.png',fullPage:true});

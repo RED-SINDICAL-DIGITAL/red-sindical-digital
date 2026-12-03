@@ -29,7 +29,7 @@ test('cinema composition is one cinematic hero, one discovery shelf, collections
  assert.deepEqual(markerOrder.map(k=>html.indexOf(k)),markerOrder.map(k=>html.indexOf(k)).sort((a,b)=>a-b));
  for (const s of markerOrder) assert.ok(html.includes(s),s);
  assert.equal((html.match(/class="cinema-strip"/g)||[]).length,1);
- assert.equal((html.match(/class="cinema-thumb cinema-/g)||[]).length,10);
+ assert.equal((html.match(/class="cinema-thumb scene-discipline"/g)||[]).length,10);
  for (const frame of ['cinema-tv','cinema-laptop','cinema-phone'])assert.ok(html.includes(frame),frame);
  assert.match(html,/cinema-mark-star" aria-hidden="true">★<\/span><span class="cinema-mark-name">UADAV <b>STREAM/);
  assert.match(html,/data-landing-link="hero_5_url"/);
