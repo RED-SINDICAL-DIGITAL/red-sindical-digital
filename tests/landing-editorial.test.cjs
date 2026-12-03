@@ -88,3 +88,23 @@ test('the landing presents one footer, one legal nav, and a text wordmark by def
  assert.equal(model.values({landing_page:{values:{brand_image:'https://example.test/logo.webp'}}}).brand_image,'https://example.test/logo.webp');
  assert.equal(model.values({landing_page:{values:{creators_7:'Mi texto propio'}}}).creators_7,'Mi texto propio');
 });
+
+test('three shelves expose focusable native tracks plus separately labeled controls with real endpoints',()=>{
+ const {railState,nextScroll}=require('../uadav-landing-editorial.js');
+ for(const track of ['cineArtsTrack','cineMediaTrack','cinemaCollectionsTrack']){
+  assert.match(html,new RegExp('id="'+track+'" tabindex="0" data-rail-scroll'));
+  assert.equal((html.match(new RegExp('aria-controls="'+track+'"','g'))||[]).length,2);
+ }
+ assert.deepEqual(railState(0,120,100),{limit:20,x:0,overflow:true,back:false,next:true});
+ assert.deepEqual(railState(20,120,100),{limit:20,x:20,overflow:true,back:true,next:false});
+ assert.equal(railState(5,100,100).overflow,false);
+ assert.equal(nextScroll(railState(0,820,400),[0,101,202,303,404],1,310),303);
+ assert.equal(nextScroll(railState(303,820,400),[0,101,202,303,404],1,310),420);
+ assert.equal(nextScroll(railState(420,820,400),[0,101,202,303,404],-1,310),101);
+});
+test('footer accordion remains stacked and unique outside the button row',()=>{
+ assert.match(html,/<div class="cinema-footer-faq"><section id="ayuda"/);
+ assert.equal((html.match(/<details name="uadav-landing-faq">/g)||[]).length,4);
+ assert.equal((html.match(/<section id="ayuda"/g)||[]).length,1);
+ assert.doesNotMatch(html,/<footer[\s\S]+data-route="\/promo/);
+});
