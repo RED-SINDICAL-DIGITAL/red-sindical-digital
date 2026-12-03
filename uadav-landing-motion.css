@@ -28,4 +28,5 @@ body[data-page=promo] .landing-motion-control[hidden]{display:none!important}
  body[data-page=promo] .landing-motion-control{top:82px;bottom:auto;right:18px}
 }
 /* Keep the existing commercial contact, not the unfinished kit, on this landing. */
-body[data-page=promo] #publicSiteFooter a[href="/mediakit.html"]{display:none}
+body[data-page=promo] [data-deferred-kit],
+body[data-page=promo] #publicSiteFooter a[href="/mediakit.html"]{display:none!important}

@@ -28,3 +28,11 @@ test('background tap reveals motion setting without interrupting playback or hij
  x.he.keydown({key:'Escape'});assert.equal(open(),false);
  x.he.click({target:x.art});x.de.click({target:x.outside});assert.equal(open(),false);
 });
+
+test('the landing keeps commercial contact but defers Media Kit promotion without dropping editable fields',()=>{
+ const html=fs.readFileSync('promo.html','utf8'),css=fs.readFileSync('uadav-landing-motion.css','utf8');
+ assert.match(html,/href="\/consultar-publicidad\.html"/);
+ assert.match(html,/<a hidden data-deferred-kit [^>]+data-landing-link="advertising_5_url">/);
+ assert.match(css,/#publicSiteFooter a\[href="\/mediakit\.html"\]\{display:none!important\}/);
+ assert.match(model.values({}).advertising_3,/en UADAV Stream\./);
+});
