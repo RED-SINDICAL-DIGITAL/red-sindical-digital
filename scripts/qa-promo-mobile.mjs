@@ -162,7 +162,7 @@ try{
    await page.getByRole('dialog').locator('a[href="#descubri"]').tap();
    await page.getByRole('dialog').waitFor({state:'hidden'});
    await page.waitForFunction(()=>location.hash==='#descubri');
-   assert.ok(await page.locator('#descubri').evaluate(e=>e.getBoundingClientRect().top>=document.querySelector('.editorial-header').getBoundingClientRect().bottom-1));
+   await page.waitForFunction(()=>document.getElementById('descubri').getBoundingClientRect().top>=document.querySelector('.editorial-header').getBoundingClientRect().bottom-1);
    for(const id of ['cinemaCollectionsTrack']){
     const track=page.locator('#'+id);
     await track.scrollIntoViewIfNeeded();
@@ -241,6 +241,7 @@ try{
   assert.equal(columns.length,3);
   assert.ok(columns.every(c=>Math.abs(c.x-c.ax)<=1&&c.ay>c.y&&c.h>=44),JSON.stringify(columns));
   if(!mobile)assert.ok(columns.every((c,i)=>Math.abs(c.y-columns[0].y)<=1&&(!i||c.x>columns[i-1].x)),JSON.stringify(columns));
+  if(mobile)assert.ok(Math.abs(columns[1].y-columns[0].y)<=1&&columns[1].x>columns[0].x&&columns[2].y>columns[1].y&&columns[2].x===columns[0].x,JSON.stringify(columns));
   assert.equal(await footer.locator('.scene-footer-links a[href="/terminos.html"]').count(),1);
   assert.equal(await footer.locator('.cinema-footer-social').isVisible(),false);
   if(width===393){
