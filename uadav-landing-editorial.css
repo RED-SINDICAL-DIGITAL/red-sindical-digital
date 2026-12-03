@@ -607,7 +607,7 @@ body.cinema-landing[data-page=promo] .cinema-footer{display:block;background:#07
 .cinema-landing .cinema-footer .cinema-quick-links a.cinema-quiet-link:hover{color:#8febff;background:transparent;}
 @media(max-width:640px){
  .cinema-landing .cinema-mondo{padding-top:23px;}
- .cinema-landing .landing-discover-rail.cinema-collections-grid{grid-auto-columns:minmax(152px,53%);}
+ .cinema-landing .landing-discover-rail.cinema-collections-grid{grid-auto-columns:max(176px,calc(65vw - var(--gutter)));}
  .cinema-landing .editorial-header-brand .landing-brand{max-width:min(40vw,205px);}
  .cinema-landing .editorial-header-brand .landing-brand img{max-width:100%!important;}
  .cinema-landing .editorial-header-brand .cinema-mark-name{overflow:visible;}
