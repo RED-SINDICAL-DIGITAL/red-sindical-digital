@@ -285,6 +285,7 @@ try{
    }
    for(const key of ['Radio','Artistas','Para artistas','Guía de uso'])assert.equal(await named(key).isVisible(),false);
    assert.equal(await named('Cartelera').getAttribute('href'),'/app.html?view=%2Fcartelera.html');
+   assert.equal(await page.locator('#cineArtsTrack [data-music-seed]:visible').count(),0);
    assert.equal(await page.locator('footer [data-landing-link="footer_4_url"]').isVisible(),false);
    config={landing_page:{values:{...landing.landing_page.values,footer_4:'Manual',footer_4_url:'/contacto.html#form'},blocks:[{id:'faq',enabled:false}]}};
    await page.goto(origin+'/promo.html',{waitUntil:'domcontentloaded'});
