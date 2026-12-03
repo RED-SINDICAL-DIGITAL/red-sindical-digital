@@ -1,11 +1,11 @@
 (()=>{'use strict';const memory=new Map(),pending=new Map(),KEY='uadav_public_cache_v123',MAX=24,LIMIT=350000;let entries={};try{entries=JSON.parse(sessionStorage.getItem(KEY)||'{}')}catch{}function save(){try{const list=Object.entries(entries).sort((a,b)=>b[1].time-a[1].time).slice(0,MAX);entries=Object.fromEntries(list);let raw=JSON.stringify(entries);while(raw.length>LIMIT&&list.length){list.pop();entries=Object.fromEntries(list);raw=JSON.stringify(entries)}sessionStorage.setItem(KEY,raw)}catch{}}// Opt-in for PUBLIC metadata only. Does not change the established json() behavior.
-const publicPaths=new Set(['cartelera','radios','landing_config','cartelera_slider']);
+const publicPaths=new Set(['public/artistas','public/artista','public/artistas-regional','public/federated-feed','public/artist-shorts','cartelera','radios','landing_config','cartelera_slider']);
 function allowedPublicKey(key){
  try{
   const u=new URL(key,location.origin),p=u.pathname.split('/api/')[1];
   if(!/^https?:$/.test(u.protocol)||!p||u.username||u.password)return false;
   if(/[?&](?:token|key|auth|access_token|email|session|password)=/i.test(u.search))return false;
-  return p.startsWith('public/')||publicPaths.has(p);
+  return publicPaths.has(p);
  }catch{return false}
 }
 function clone(x){return JSON.parse(JSON.stringify(x))}
