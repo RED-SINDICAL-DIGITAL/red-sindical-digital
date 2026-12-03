@@ -16,6 +16,8 @@ async function main(){
    const frame=page.frameLocator('#view');
    const buttons=frame.locator('#worldsSection .world[data-world]');
    await buttons.first().waitFor({state:'visible',timeout:20000});
+   const more=frame.locator('#homeWorldsMore');
+   if(width<=700)await more.waitFor({state:'visible',timeout:6000});
    const layout=await frame.locator('#worldsSection .worlds').evaluate(rail=>{
      const style=getComputedStyle(rail);const nodes=[...rail.querySelectorAll('.world')];
      const visible=nodes.filter(el=>getComputedStyle(el).display!=='none');
@@ -23,18 +25,35 @@ async function main(){
       total:nodes.length,visible:visible.length,scrollWidth:rail.scrollWidth,clientWidth:rail.clientWidth,
       first:visible[0]?.getBoundingClientRect().toJSON(),
       second:visible[1]?.getBoundingClientRect().toJSON(),
-      third:visible[2]?.getBoundingClientRect().toJSON()};
+      third:visible[2]?.getBoundingClientRect().toJSON(),
+      fourth:visible[3]?.getBoundingClientRect().toJSON()};
    });
    assert.equal(layout.total,15,'no category removed at '+width);
    if(width<=700){
-    assert.ok(layout.rows.split(' ').length===2,'two rows at '+width+': '+layout.rows);
-    assert.ok(layout.second.y>layout.first.y+35,'second card below first at '+width);
-    assert.ok(Math.abs(layout.third.y-layout.first.y)<10,'third card begins next column at '+width);
-    assert.ok(layout.scrollWidth>layout.clientWidth,'horizontal overflow remains scrollable at '+width);
+    assert.equal(layout.visible,6,'only the main destinations initially visible at '+width);
+    assert.equal(layout.rows.split(' ').length,2,'two compact rows at '+width);
+    assert.ok(Math.abs(layout.second.y-layout.first.y)<10&&Math.abs(layout.third.y-layout.first.y)<10,'three tiles on the first row at '+width);
+    assert.ok(layout.fourth.y>layout.first.y+35,'fourth card starts the second row at '+width);
+    assert.ok(layout.scrollWidth<=layout.clientWidth+1,'no clipped tile or horizontal scroll at '+width);
+    await more.click(); assert.equal(await frame.locator('#homeWorldsGrid .world:visible').count(),15);
+    await more.click(); assert.equal(await frame.locator('#homeWorldsGrid .world:visible').count(),6);
+   } else {
+    assert.equal(layout.visible,15,'all desktop categories stay visible');
+    assert.equal(await more.isVisible(),false,'no redundant desktop disclosure');
    }
    await buttons.first().click();
    await frame.locator('#musicGenres').waitFor({state:'visible',timeout:10000});
    console.log('PASS WORLDS '+width+'px '+JSON.stringify({rows:layout.rows,flow:layout.flow,total:layout.total,visible:layout.visible}));
+   if(width<=650){
+    await page.goto(ORIGIN+'/promo.html',{waitUntil:'domcontentloaded'});
+    const rail=page.locator('.landing-discover-rail');
+    assert.equal(await rail.locator('.landing-discover:visible').count(),4);
+    const dims=await rail.evaluate(el=>({w:el.clientWidth,scroll:el.scrollWidth,columns:getComputedStyle(el).gridTemplateColumns.split(' ').length}));
+    assert.equal(dims.columns,2,'landing has two columns');
+    assert.ok(dims.scroll<=dims.w+1,'landing categories fit without horizontal overflow');
+    const entry=await page.locator('.landing-actions .landing-btn.primary').boundingBox();
+    assert.ok(entry&&entry.height>=44&&entry.y+entry.height<=850,'main entry is reachable on first screen');
+   }
    await page.close();
   }
  }finally{if(browser)await browser.close();server.kill('SIGTERM')}

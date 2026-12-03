@@ -5,7 +5,7 @@ const fs=require('node:fs');
 const html=fs.readFileSync('index-v117.html','utf8');
 const css=fs.readFileSync('uadav-explore-worlds-two-row.css','utf8');
 test('all original discovery routes remain available',()=>{
- const block=html.match(/<div class="worlds rail"[\s\S]*?<\/div>/)?.[0];
+ const block=html.match(/<div id="homeWorldsGrid" class="worlds rail"[\s\S]*?<\/div>/)?.[0];
  assert.ok(block,'worlds rail exists');
  const worlds=[...block.matchAll(/data-world="([^"]+)"/g)].map(x=>x[1]);
  assert.equal(worlds.length,15);
@@ -16,12 +16,12 @@ test('all original discovery routes remain available',()=>{
  assert.match(block,/data-home-nav="\/radio\.html"/);
  assert.match(block,/data-home-search="teatro obras espectáculos"/);
 });
-test('two-row mobile design does not change desktop or TV behavior',()=>{
- assert.match(html,/uadav-explore-worlds-two-row\.css\?v=20261202-1/);
- assert.match(css,/@media \(max-width:700px\)/);
- assert.match(css,/grid-template-rows:repeat\(2,minmax\(110px,auto\)\)/);
- assert.match(css,/grid-auto-flow:column/);
- assert.match(css,/overflow-x:auto/);
- assert.doesNotMatch(css,/display\s*:\s*none/);
+test('mobile layout shows whole cards and uses an accessible disclosure',()=>{
+ assert.match(html,/uadav-explore-worlds-two-row\.css\?v=20261203-lite-1/);
+ assert.match(css,/@media\s*\(max-width:700px\)/);
+ assert.match(css,/grid-template-columns:repeat\(3,minmax\(0,1fr\)\)/);
+ assert.match(css,/grid-auto-flow:row/);
+ assert.match(css,/overflow:visible/);
+ assert.match(html,/id="homeWorldsMore"[^>]*aria-controls="homeWorldsGrid"[^>]*aria-expanded="false"/);
  assert.doesNotMatch(css,/pointer-events\s*:\s*none/);
 });

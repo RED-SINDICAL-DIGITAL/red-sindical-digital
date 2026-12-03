@@ -10,11 +10,12 @@ test('all four screens have narrow, page-scoped CSS and preserve responsive cont
   assert.match(src[file],/min-height:44px/);
   if(file==='index-v117.html') {
    assert.match(src[file],/<link rel="stylesheet" href="\/uadav-explore-readable-titles\.css\?v=20261202-1">/);
-   assert.match(src[file],/<link rel="stylesheet" href="\/uadav-explore-worlds-two-row\.css\?v=20261202-1"><\/head>/);
+   assert.match(src[file],/<link rel="stylesheet" href="\/uadav-explore-worlds-two-row\.css\?v=20261203-lite-1"><\/head>/);
    const worlds=fs.readFileSync('uadav-explore-worlds-two-row.css','utf8');
    assert.match(worlds, /body\[data-page="index-v117"\]/);
-   assert.match(worlds, /@media \(max-width:700px\)/);
-   assert.doesNotMatch(worlds,/display\s*:\s*none/);
+   assert.match(worlds, /@media\s*\(max-width:700px\)/);
+   assert.match(worlds,/\[data-worlds-expanded="false"\] \[data-world-extra\]\{display:none!important\}/);
+   assert.match(src[file],/aria-controls="homeWorldsGrid" aria-expanded="false"/);
    const extra=fs.readFileSync('uadav-explore-readable-titles.css','utf8');
    assert.match(extra,/body\[data-page="index-v117"\]/);
    assert.doesNotMatch(extra,/display\s*:\s*none/);
