@@ -845,7 +845,7 @@ body.cinematic-landing[data-page=promo] #publicSiteFooter .scene-footer-links{
  display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px 17px;align-items:start;
 }
 body.cinematic-landing[data-page=promo] #publicSiteFooter .scene-footer-links .scene-footer-column{
- display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-start;
+ grid-column:auto;display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-start;
  text-align:left;gap:0;min-width:0;width:100%;margin:0;padding:0;
 }
 body.cinematic-landing[data-page=promo] #publicSiteFooter .scene-footer-links .scene-footer-column>h2{
