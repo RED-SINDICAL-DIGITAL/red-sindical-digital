@@ -162,6 +162,7 @@ try{
    await page.getByRole('dialog').locator('a[href="#descubri"]').tap();
    await page.getByRole('dialog').waitFor({state:'hidden'});
    await page.waitForFunction(()=>location.hash==='#descubri');
+   assert.ok(await page.locator('#descubri').evaluate(e=>e.getBoundingClientRect().top>=document.querySelector('.editorial-header').getBoundingClientRect().bottom-1));
    for(const id of ['cinemaCollectionsTrack']){
     const track=page.locator('#'+id);
     await track.scrollIntoViewIfNeeded();
@@ -232,8 +233,14 @@ try{
   assert.equal(await faq.getByRole('link',{name:'Guía de uso'}).count(),1);
   assert.equal(await footer.locator('.landing-btn.primary:visible').count(),0);
   assert.equal(await footer.locator('.cinema-quiet-link:visible').count(),0);
-  const flow=await footer.evaluate(f=>['#ayuda','.cinema-footer-id','.scene-footer-links','.cinema-footer-copyright'].map(s=>f.querySelector(s).getBoundingClientRect().top));
-  assert.ok(flow.every((y,i)=>!i||y>flow[i-1]),JSON.stringify(flow));
+  const flow=await footer.evaluate(f=>['#ayuda','.cinema-footer-id','.scene-footer-links','.cinema-footer-copyright'].map(s=>{const r=f.querySelector(s).getBoundingClientRect();return {x:r.x,y:r.y,bottom:r.bottom};}));
+  const [faqBox,brandBox,linksBox,copyBox]=flow;
+  assert.ok(faqBox.bottom<=brandBox.y&&copyBox.y>=linksBox.bottom,JSON.stringify(flow));
+  assert.ok(mobile?linksBox.y>=brandBox.bottom:Math.abs(linksBox.y-brandBox.y)<=2&&linksBox.x>brandBox.x,JSON.stringify(flow));
+  const columns=await footer.locator('.scene-footer-column:visible').evaluateAll(cols=>cols.map(c=>{const h=c.querySelector('h2').getBoundingClientRect(),a=c.querySelector('a').getBoundingClientRect();return {x:h.x,y:h.y,ax:a.x,ay:a.y,h:a.height};}));
+  assert.equal(columns.length,3);
+  assert.ok(columns.every(c=>Math.abs(c.x-c.ax)<=1&&c.ay>c.y&&c.h>=44),JSON.stringify(columns));
+  if(!mobile)assert.ok(columns.every((c,i)=>Math.abs(c.y-columns[0].y)<=1&&(!i||c.x>columns[i-1].x)),JSON.stringify(columns));
   assert.equal(await footer.locator('.scene-footer-links a[href="/terminos.html"]').count(),1);
   assert.equal(await footer.locator('.cinema-footer-social').isVisible(),false);
   if(width===393){
