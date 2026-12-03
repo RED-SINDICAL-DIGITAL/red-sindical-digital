@@ -16,22 +16,29 @@
   });
   dialog.addEventListener('close',()=>openers.get(dialog)?.focus({preventScroll:true}));
  }
- for(const trigger of document.querySelectorAll('[data-studio-detail]')){
-  const tile=trigger.parentElement.querySelector('.studio-tile-link');
-  const art=tile?.querySelector('.studio-poster-art');
-  const title=tile?.querySelector('strong')?.textContent;
-  if(!tile||!title||!art)continue;
-  trigger.hidden=false;
-  trigger.addEventListener('click',()=>{
-   if(tile.hasAttribute('data-nav-off')||!tile.getClientRects().length)return;
-   const path=new URL(tile.href,location.href);
-   if(path.origin!==location.origin||path.pathname!=='/app.html'||!path.searchParams.get('view'))return;
+ const action=document.getElementById('studioDetailLink');
+ const detailVisible=trigger=>trigger?.getClientRects().length&&!trigger.closest('[hidden],[data-nav-off]');
+ action.addEventListener('click',event=>{
+  if(!detailVisible(openers.get(detail))){event.preventDefault();detail.close();}
+  else if(new URL(action.href).pathname!=='/app.html')event.stopPropagation();
+ });
+ for(const trigger of document.querySelectorAll('a[data-studio-detail]')){
+  trigger.setAttribute('aria-haspopup','dialog');
+  trigger.addEventListener('click',event=>{
+   if(event.defaultPrevented||event.button||event.altKey||event.ctrlKey||event.metaKey||event.shiftKey||!detailVisible(trigger))return;
+   const title=trigger.querySelector('strong')?.textContent?.trim();
+   const path=new URL(trigger.href,location.href);
+   if(!title||path.origin!==location.origin||!(path.pathname==='/guia.html'||(path.pathname==='/app.html'&&path.searchParams.get('view'))))return;
    document.getElementById('studioDetailTitle').textContent=title;
    document.getElementById('studioDetailText').textContent=trigger.dataset.studioDetail;
-   document.getElementById('studioDetailLink').setAttribute('href',path.pathname+path.search);
+   document.getElementById('studioDetailAction').textContent=trigger.dataset.studioAction;
+   action.setAttribute('href',path.pathname+path.search+path.hash);
+   const art=trigger.querySelector('.studio-poster-art')||trigger;
    const preview=detail.querySelector('.studio-detail-art');
    for(const key of ['--x','--y'])preview.style.setProperty(key,art.style.getPropertyValue(key));
    show(detail,trigger);
+   event.preventDefault();
+   if(document.documentElement.hasAttribute('data-revista-tv'))action.focus();
   });
  }
  searchOrigin?.addEventListener('click',event=>{
