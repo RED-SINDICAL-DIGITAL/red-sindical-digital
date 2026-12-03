@@ -1,0 +1,66 @@
+/* Shared shell polish. Routes, media, forms and visibility flags stay unchanged. */
+body[data-page="app"] {
+  --shell-mark: #59d7fa;
+  --shell-surface: #0b1726;
+}
+body[data-page="app"] #top {
+  background: var(--shell-surface)!important;
+  border: 1px solid #a7d9fc20;
+}
+body[data-page="app"] #shellBrand {
+  min-width: 44px;
+  min-height: 44px;
+  justify-content: flex-start;
+  letter-spacing: -.025em;
+}
+body[data-page="app"] #shellBrand:focus-visible {
+  outline: 2px solid var(--shell-mark);
+  outline-offset: 3px;
+}
+body[data-page="app"] .shell-brand-stream { color: var(--shell-mark); }
+body[data-page="app"] #top .nav button.active {
+  color: var(--shell-mark)!important;
+  background: #16374c!important;
+}
+body[data-page="app"] #top #userBtn {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 44px;
+  height: 44px;
+}
+body[data-page="app"] #top #userBtn.active {
+  color: var(--shell-mark);
+  border-color: #59d7fa80;
+}
+body[data-page="app"] :is(#top,#mobile) :is([data-nav-off],[data-platform-disabled],[hidden]) {
+  display: none!important;
+}
+
+@media (max-width: 1024px) {
+  body[data-page="app"] #top { border-width: 0 0 1px; }
+  body[data-page="app"] #mobile {
+    grid-template-columns: none!important;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0,1fr);
+    border-top: 1px solid #a7d9fc20;
+  }
+  body[data-page="app"] #mobile button.active { color: var(--shell-mark)!important; }
+  /* Only suppress an actual duplicate; don't make a hidden mobile button the fallback. */
+  body[data-page="app"]:has(#mobile [data-route="/usuario.html"]:not([hidden]):not([data-nav-off]):not([data-platform-disabled])) #top #userBtn {
+    display: none!important;
+  }
+}
+@media (min-width: 390px) and (max-width: 1024px) {
+  body[data-page="app"] #shellBrand [data-brand-name] {
+    display: inline;
+    font-size: clamp(10px, 2.4vw, 15px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  body[data-page="app"] #top .searchbox { transition: none; }
+}
+/* Standalone pages retain their own home control, including bookmarked links. */
+html.uadav-app-embedded body:is([data-page="bolsa-trabajo"],[data-page="radio"]) > .shell > .top {
+  display: none!important;
+}
