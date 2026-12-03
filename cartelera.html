@@ -37,7 +37,7 @@ async function load(){
  let pref='';try{pref=localStorage.getItem('uadav_region_preference')||''}catch{}
  const cachedParts={};let previewShown=false;const confirmedSources=new Set();
  const publicSource=(path,part)=>{
-  const cache=window.UADAVPublicCache;
+  const cache=typeof window!=='undefined'?window.UADAVPublicCache:null;
   if(!cache?.observePublic)return api(path).then(data=>{if(eventRows({status:'fulfilled',value:data})===null)throw Error('Catálogo inválido');confirmedSources.add(part);return data});
   const observer=cache.observePublic(API+path,()=>api(path).then(data=>{if(eventRows({status:'fulfilled',value:data})===null)throw Error('Catálogo inválido');confirmedSources.add(part);return data}),(data,meta)=>{
    if(!meta.cached)return;
