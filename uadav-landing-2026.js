@@ -28,7 +28,7 @@ async function refreshVisibility(){
 const pending=document.documentElement.hasAttribute('data-landing-pending');
 const until=Number(window.UADAVLandingStartDeadline)||performance.now()+1250;
 const ctl=new AbortController();
-let config, firstVisibility, settled=false;
+let config, firstVisibility, sitePages, settled=false;
 function finish(){
  if(settled)return;
  settled=true;
@@ -39,6 +39,13 @@ function finish(){
   if(config&&window.UADAVLandingContent)window.UADAVLandingContent.apply(config,document);
   if(firstVisibility)visibility=firstVisibility;
   applyVisibility();
+  if(sitePages)for(const link of document.querySelectorAll('footer [data-site-page]')){
+   const url=new URL(link.href,location.href);
+   if(url.origin!==location.origin)continue;
+   const slug=url.pathname.slice(1).replace(/\.html$/,'');
+   const page=sitePages[slug];
+   if(page?.enabled===false)link.hidden=true;
+  }
  }finally{reveal();}
 }
 const deadline=setTimeout(finish,Math.max(0,until-performance.now()));
@@ -50,7 +57,8 @@ async function read(key){
 }
 Promise.allSettled([
  read('landing_config').then(value=>{if(!settled)config=value;}),
- read('web_visibility').then(value=>{if(!settled)firstVisibility=value;})
+ read('web_visibility').then(value=>{if(!settled)firstVisibility=value;}),
+ read('site_pages').then(value=>{if(!settled)sitePages=value;})
 ]).then(finish);
 document.addEventListener('visibilitychange',()=>{if(settled&&!document.hidden)refreshVisibility()});
 })();

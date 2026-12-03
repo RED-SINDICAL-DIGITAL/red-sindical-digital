@@ -207,3 +207,56 @@ body.cinema-landing[data-page=promo] .landing-hero-bottom a:hover{color:#bff5ff;
  .cinema-landing .cinema-thumb strong{padding:7px 7px 8px;}
 }
 @media(prefers-reduced-motion:reduce){.cinema-landing .cinema-thumb{transition:none;}}
+
+/* Text-first identity mirrors the app and stays stable until explicit landing branding is applied. */
+body.cinema-landing[data-page=promo]{font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
+.cinema-landing .landing-brand[data-landing-static-mark]{display:inline-flex;align-items:center;gap:.28em;min-width:0;line-height:1;color:#fff;font-size:clamp(17px,1.55vw,24px);letter-spacing:-.055em;font-weight:850;white-space:nowrap}
+.cinema-landing .landing-brand .cinema-mark-star{font-size:1.08em;color:#36c6f4;line-height:1}
+.cinema-landing .landing-brand .cinema-mark-name{color:#fff;min-width:0;font-weight:850}
+.cinema-landing .landing-brand .cinema-mark-name b{color:#58dbff;font-weight:850}
+body.cinema-landing[data-page=promo] #editorialMenu{
+ display:inline-flex;gap:5px;align-items:center;justify-content:center;width:auto;min-width:44px;height:44px;padding:0 9px;border:1px solid #b0d4ec35;border-radius:7px;color:#f2f8ff;background:#0e1c29a8;font-size:13px;font-weight:650;
+}
+body.cinema-landing[data-page=promo] #editorialMenu:hover,.cinema-landing .editorial-account:hover{background:#28445a}
+.cinema-landing .editorial-account{min-height:44px;padding:8px 10px;border:1px solid #b0d4ec30;background:#0e1c29a8}
+.cinema-landing .editorial-drawer nav a{display:flex;align-items:center;border-bottom:1px solid #223743;gap:8px;min-height:46px;color:#eaf6ff;font-weight:650}
+.cinema-landing .editorial-drawer .editorial-drawer-account{min-width:0;width:100%;}
+.cinema-landing :is(a,button,summary):focus-visible{outline:2px solid #8feaef;outline-offset:3px}
+.cinema-landing .cinema-thumb .cinema-thumb-art--genres{background-image:url('/assets/visual/music-genres.webp');aspect-ratio:1;--focus-y:41%;}
+.cinema-landing .cinema-thumb .cinema-thumb-art--stage{background-image:url('/assets/visual/show-stage.webp');background-size:cover;background-position:var(--w) var(--h);aspect-ratio:16/9;--focus-y:50%;}
+.cinema-landing .cinema-rail:nth-child(2) .cinema-thumb{border-color:#3a5669;}
+.cinema-landing .cinema-rail:nth-child(2) .cinema-thumb strong{background:linear-gradient(0deg,#030910cf,transparent);width:100%;padding-top:14px;}
+body.cinema-landing[data-page=promo] .cinema-footer{display:block;background:#070d15;border-top:1px solid #273744;border-bottom:0;padding:26px var(--gutter) 18px;margin:0;text-align:left;color:#e0ecf6}
+.cinema-footer-main{display:grid;grid-template-columns:minmax(156px,1fr) 3fr;gap:16px;align-items:start}
+.cinema-footer-id{padding-top:10px;}
+.cinema-footer-id p{font-size:12px;color:#a7bac9;margin:10px 0 0;}
+.cinema-landing .cinema-footer .cinema-appendix{display:flex;border:0;gap:8px;justify-content:flex-end;align-items:flex-start;flex-wrap:wrap;padding:0;}
+.cinema-landing .cinema-footer .cinema-appendix [data-landing-block],.cinema-landing .cinema-footer .cinema-appendix #ayuda,.cinema-footer-entry{
+ flex:0 1 auto;margin:0;max-width:none;width:auto;padding:0!important;
+}
+.cinema-landing .cinema-footer .cinema-appendix [data-landing-block]:not(#ayuda) a:not([hidden]),.cinema-landing .cinema-faq-gate>summary,.cinema-landing .cinema-footer-entry .landing-btn.primary{
+ box-sizing:border-box;min-height:44px;min-width:0;padding:7px 11px;border:1px solid #426176;border-radius:5px;box-shadow:none;color:#dbeef7;background:#112130;font-size:13px;font-weight:690;line-height:1.14;white-space:normal;
+}
+.cinema-landing .cinema-footer .cinema-appendix [data-landing-block]:not(#ayuda) a:not([hidden]){
+ justify-content:flex-start;align-items:center;
+}
+.cinema-landing .cinema-footer-entry .landing-btn.primary{background:#66deff;color:#081926;border-color:#66deff;}
+.cinema-landing .cinema-footer .cinema-appendix [data-landing-block]:not(#ayuda) a:not([hidden]):hover,.cinema-landing .cinema-faq-gate>summary:hover{background:#1e3a4e}
+.cinema-landing .cinema-footer .cinema-faq-gate>summary{margin:0;display:flex;align-items:center;gap:9px;justify-content:space-between}
+.cinema-landing .cinema-footer .cinema-appendix #ayuda details[open] details,.cinema-landing .cinema-footer #ayuda details[open] .editorial-help-links{margin:8px 7px;}
+.cinema-landing .cinema-footer .cinema-appendix #ayuda:has(.cinema-faq-gate[open]){flex-basis:100%;max-width:560px;}
+.cinema-landing .cinema-footer .cinema-footer-legal{display:flex;flex-wrap:wrap;gap:7px 17px;border-top:1px solid #203241;margin:16px 0 0;padding:11px 0 0;justify-content:flex-start;font-size:12px;color:#afc2cf;}
+.cinema-landing .cinema-footer-legal a{display:inline-flex;align-items:center;min-height:32px;}
+.cinema-landing .cinema-footer-legal a:hover{text-decoration:underline;}
+@media(max-width:720px){
+ .cinema-footer-main{grid-template-columns:minmax(0,1fr);gap:12px;}
+ .cinema-landing .cinema-footer .cinema-appendix{justify-content:flex-start;}
+ .cinema-landing .cinema-footer .cinema-appendix [data-landing-block],.cinema-landing .cinema-footer .cinema-appendix #ayuda,.cinema-footer-entry{flex:1 1 auto;}
+ .cinema-landing .cinema-footer .cinema-appendix [data-landing-block]:not(#ayuda) a:not([hidden]),.cinema-landing .cinema-footer-entry .landing-btn.primary{width:100%;}
+}
+@media(max-width:365px){
+ .cinema-landing .landing-brand[data-landing-static-mark]{font-size:15px;}
+ body.cinema-landing[data-page=promo] #editorialMenu{gap:3px;padding:0 6px;font-size:11px;}
+ body.cinema-landing[data-page=promo] #editorialMenu svg{width:19px;}
+ .cinema-landing .editorial-account{gap:4px;padding-inline:7px;}
+}

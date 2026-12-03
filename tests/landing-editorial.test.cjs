@@ -14,7 +14,7 @@ test('new editorial blocks exist and saved off switches stay off',()=>{
 test('exact previous default copy updates but custom editor copy remains',()=>{
  assert.match(model.values({landing_page:{values:{devices_2:'Entrá. Explorá.\nHacela tuya.'}}}).devices_2,/cuando quieras/);
  assert.equal(model.values({landing_page:{values:{devices_2:'Mi título'}}}).devices_2,'Mi título');
- assert.equal(model.values({landing_page:{values:{faq_1:'Antes de entrar'}}}).faq_1,'Centro de ayuda');
+ assert.equal(model.values({landing_page:{values:{faq_1:'Antes de entrar'}}}).faq_1,'Preguntas frecuentes');
 });
 test('public entry and account destinations are distinct; no store badge or imported subscription',()=>{
  assert.match(html,/data-enter href="\/app\.html\?view=%2Fusuario\.html%3Fvista%3Dcuenta"/);
@@ -31,7 +31,7 @@ test('cinema composition is a fullscreen hero, two horizontal rails, oversized d
  assert.equal((html.match(/class="cinema-strip"/g)||[]).length,2);
  assert.equal((html.match(/class="cinema-thumb"/g)||[]).length,16);
  for (const frame of ['cinema-tv','cinema-laptop','cinema-phone'])assert.ok(html.includes(frame),frame);
- assert.match(html,/src="\/assets\/comercial\/uadav-stream\.webp"/);
+ assert.match(html,/cinema-mark-star" aria-hidden="true">★<\/span><span class="cinema-mark-name">UADAV <b>STREAM/);
  assert.match(html,/data-landing-link="hero_5_url"/);
  assert.match(html,/data-deferred-kit/);
  assert.match(css,/clip-path:polygon/);
@@ -45,19 +45,23 @@ test('startup commits config and visibility before revealing the only rendered l
  const turn=()=>new Promise(resolve=>setImmediate(resolve));
  function run(){
   let pending=true,fireDeadline;
-  const events=[],resolve={},document={documentElement:{hasAttribute:()=>pending,removeAttribute:()=>{pending=false;events.push('reveal')},classList:{remove(){}}},querySelectorAll:()=>[],addEventListener(){}};
+  const legal={href:'https://test.invalid/convenios.html',hidden:false};
+  const events=[],resolve={},document={documentElement:{hasAttribute:()=>pending,removeAttribute:()=>{pending=false;events.push('reveal')},classList:{remove(){}}},querySelectorAll:selector=>selector==='footer [data-site-page]'?[legal]:[],addEventListener(){}};
   const window={PLATFORM_API_BASE:'https://test.invalid/',UADAVLandingStartDeadline:1250,addEventListener(){},UADAVLandingContent:{apply(cfg){assert.equal(pending,true);events.push(cfg.hero)}}};
   vm.runInNewContext(source,{window,document,performance:{now:()=>5},AbortController,location:new URL('https://test.invalid/promo'),setTimeout(fn){fireDeadline=fn;return 1;},clearTimeout(){},fetch:key=>new Promise(done=>{resolve[key.split('/').pop()]=data=>done({ok:true,json:async()=>data});})});
-  return {resolve,events,deadline:()=>fireDeadline()};
+  return {resolve,events,legal,deadline:()=>fireDeadline()};
  }
  const expect=run();
  expect.resolve.landing_config({hero:'custom'}); await turn();
  assert.deepEqual(expect.events,[]);
  expect.resolve.web_visibility({}); await turn();
+ assert.deepEqual(expect.events,[]);
+ expect.resolve.site_pages({convenios:{enabled:false}}); await turn();
+ assert.equal(expect.legal.hidden,true);
  assert.deepEqual(expect.events,['custom','reveal']);
  expect.deadline(); assert.deepEqual(expect.events,['custom','reveal']);
  const slow=run(); slow.deadline();
- slow.resolve.landing_config({hero:'late'}); slow.resolve.web_visibility({}); await turn();
+ slow.resolve.landing_config({hero:'late'}); slow.resolve.web_visibility({}); slow.resolve.site_pages({}); await turn();
  assert.deepEqual(slow.events,['reveal']);
 });
 test('saved previous hero defaults do not replace the current short text or CTA',()=>{
@@ -67,4 +71,20 @@ test('saved previous hero defaults do not replace the current short text or CTA'
  }}});
  assert.equal(v.hero_3,'Artistas, música y espectáculos de todo el país.');
  assert.equal(v.hero_4,'Entrar a UADAV Stream');
+});
+
+test('the landing presents one footer, one legal nav, and a text wordmark by default',()=>{
+ const footer=html.split('<footer class="landing-footer cinema-footer"')[1]?.split('</footer>')[0]||'';
+ assert.ok(footer);
+ assert.equal((html.match(/<footer /g)||[]).length,1);
+ assert.match(footer,/data-landing-link="creators_7_url"/);
+ assert.match(footer,/data-landing-link="work_4_url"/);
+ assert.match(footer,/data-landing-link="advertising_4_url"/);
+ assert.match(footer,/data-landing-text="faq_1">Preguntas frecuentes/);
+ assert.match(footer,/data-landing-link="footer_5_url"/);
+ assert.doesNotMatch(html,/uadav-public-footer\.js|\/assets\/comercial\/uadav-stream\.webp/);
+ assert.match(html,/id="editorialMenu"[\s\S]*?<span>Menú<\/span>/);
+ assert.equal(model.values({}).brand_image,'');
+ assert.equal(model.values({landing_page:{values:{brand_image:'https://example.test/logo.webp'}}}).brand_image,'https://example.test/logo.webp');
+ assert.equal(model.values({landing_page:{values:{creators_7:'Mi texto propio'}}}).creators_7,'Mi texto propio');
 });
