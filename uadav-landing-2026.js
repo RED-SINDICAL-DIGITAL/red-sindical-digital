@@ -1,5 +1,5 @@
 (function(){'use strict';document.addEventListener('click',event=>{const link=event.target.closest('a[data-enter]');if(link)window.UADAVFirstVisit?.markEntry()});window.addEventListener('beforeinstallprompt',event=>event.preventDefault());
-const base=window.PLATFORM_API_BASE||window.UADAV_API_BASE;const reveal=()=>document.documentElement.classList.remove('hero-loading');if(!base){reveal();return;}const destinations={descubrir:'discover','index-v117':'discover',artistas:'artists','para-artistas':'artists','en-vivo':'live',radio:'radios',cartelera:'cartelera','bolsa-trabajo':'jobs',usuario:'profile',buscar:'search','peliculas-series':'media',podcasts:'podcasts'};
+const base=window.PLATFORM_API_BASE||window.UADAV_API_BASE;const reveal=()=>{document.documentElement.removeAttribute('data-landing-pending');document.documentElement.classList.remove('hero-loading');};if(!base){reveal();return;}const destinations={descubrir:'discover','index-v117':'discover',artistas:'artists','para-artistas':'artists','en-vivo':'live',radio:'radios',cartelera:'cartelera','bolsa-trabajo':'jobs',usuario:'profile',buscar:'search','peliculas-series':'media',podcasts:'podcasts'};
 const blocks={videos:'discover',discover:'discover',creators:'artists',work:'jobs'};
 let visibility={};
 function applyVisibility(){
@@ -22,6 +22,35 @@ async function refreshVisibility(){
     if(response.ok){const data=await response.json();visibility=data.data||data;applyVisibility()}
   }catch{}
 }
-refreshVisibility();
-document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshVisibility()});
-const ctl=new AbortController(),timer=setTimeout(()=>ctl.abort(),4000);fetch(base+'landing_config',{cache:'no-store',signal:ctl.signal}).then(r=>r.ok?r.json():{}).then(raw=>{const config=raw?.data||raw||{};if(window.UADAVLandingContent){window.UADAVLandingContent.apply(config,document);return;}const title=document.getElementById('landingTitle'),description=document.getElementById('landingDescription');if(config.promo_title&&title)title.textContent=String(config.promo_title).slice(0,180);if(config.promo_description&&description)description.textContent=String(config.promo_description).slice(0,320);if(config.promo_image){try{const u=new URL(config.promo_image);if(u.protocol==='https:'&&!u.username&&!u.password)document.getElementById('landingArtwork').style.backgroundImage='linear-gradient(90deg,#071019e8,#07101966 60%,transparent),linear-gradient(0deg,#071019,transparent 45%),url("'+u.href.replace(/["\\\n\r]/g,'')+'")'}catch{}}}).catch(()=>{}).finally(()=>{clearTimeout(timer);applyVisibility();reveal()});})();
+
+// Config and public visibility are resolved together before the first landing view.
+// A slow request may not redraw what the visitor has already started reading.
+const pending=document.documentElement.hasAttribute('data-landing-pending');
+const until=Number(window.UADAVLandingStartDeadline)||performance.now()+1250;
+const ctl=new AbortController();
+let config, firstVisibility, settled=false;
+function finish(){
+ if(settled)return;
+ settled=true;
+ clearTimeout(deadline);
+ ctl.abort();
+ if(pending&&!document.documentElement.hasAttribute('data-landing-pending'))return;
+ try{
+  if(config&&window.UADAVLandingContent)window.UADAVLandingContent.apply(config,document);
+  if(firstVisibility)visibility=firstVisibility;
+  applyVisibility();
+ }finally{reveal();}
+}
+const deadline=setTimeout(finish,Math.max(0,until-performance.now()));
+async function read(key){
+ const response=await fetch(base+key,{cache:'no-store',signal:ctl.signal});
+ if(!response.ok)return null;
+ const raw=await response.json();
+ return raw?.data||raw||null;
+}
+Promise.allSettled([
+ read('landing_config').then(value=>{if(!settled)config=value;}),
+ read('web_visibility').then(value=>{if(!settled)firstVisibility=value;})
+]).then(finish);
+document.addEventListener('visibilitychange',()=>{if(settled&&!document.hidden)refreshVisibility()});
+})();

@@ -39,3 +39,32 @@ test('cinema composition is a fullscreen hero, two horizontal rails, oversized d
  assert.equal(model.values({landing_page:{values:{hero_2:'Mi portada'}}}).hero_2,'Mi portada');
  assert.equal(model.values({landing_page:{values:{hero_2:'El espectáculo\nvive acá.'}}}).hero_2,'El espectáculo vive acá.');
 });
+
+test('startup commits config and visibility before revealing the only rendered landing',async()=>{
+ const vm=require('node:vm'),source=fs.readFileSync(require('node:path').join(__dirname,'../uadav-landing-2026.js'),'utf8');
+ const turn=()=>new Promise(resolve=>setImmediate(resolve));
+ function run(){
+  let pending=true,fireDeadline;
+  const events=[],resolve={},document={documentElement:{hasAttribute:()=>pending,removeAttribute:()=>{pending=false;events.push('reveal')},classList:{remove(){}}},querySelectorAll:()=>[],addEventListener(){}};
+  const window={PLATFORM_API_BASE:'https://test.invalid/',UADAVLandingStartDeadline:1250,addEventListener(){},UADAVLandingContent:{apply(cfg){assert.equal(pending,true);events.push(cfg.hero)}}};
+  vm.runInNewContext(source,{window,document,performance:{now:()=>5},AbortController,location:new URL('https://test.invalid/promo'),setTimeout(fn){fireDeadline=fn;return 1;},clearTimeout(){},fetch:key=>new Promise(done=>{resolve[key.split('/').pop()]=data=>done({ok:true,json:async()=>data});})});
+  return {resolve,events,deadline:()=>fireDeadline()};
+ }
+ const expect=run();
+ expect.resolve.landing_config({hero:'custom'}); await turn();
+ assert.deepEqual(expect.events,[]);
+ expect.resolve.web_visibility({}); await turn();
+ assert.deepEqual(expect.events,['custom','reveal']);
+ expect.deadline(); assert.deepEqual(expect.events,['custom','reveal']);
+ const slow=run(); slow.deadline();
+ slow.resolve.landing_config({hero:'late'}); slow.resolve.web_visibility({}); await turn();
+ assert.deepEqual(slow.events,['reveal']);
+});
+test('saved previous hero defaults do not replace the current short text or CTA',()=>{
+ const v=model.values({landing_page:{values:{
+  hero_3:'Teatro, espectáculos, conciertos, DJ sets, cine, series, artistas, radio, cartelera, vivo y oportunidades. Todo conectado en una sola experiencia.',
+  hero_4:'Entrar a UADAV STREAM'
+ }}});
+ assert.equal(v.hero_3,'Artistas, música y espectáculos de todo el país.');
+ assert.equal(v.hero_4,'Entrar a UADAV Stream');
+});
