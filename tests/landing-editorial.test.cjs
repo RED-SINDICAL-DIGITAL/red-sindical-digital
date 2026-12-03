@@ -22,3 +22,20 @@ test('public entry and account destinations are distinct; no store badge or impo
  assert.match(html,/aria-controls="editorialDrawer"/);
  assert.doesNotMatch(html,/play\.google\.com|suscribite|teatrix\.com/i);
 });
+
+test('cinema composition is a fullscreen hero, two horizontal rails, oversized device showcase, benefits and a compact appendix',()=>{
+ const css=fs.readFileSync(require('node:path').join(__dirname,'../uadav-landing-editorial.css'),'utf8');
+ const markerOrder=['class="landing-hero"','class="cinema-catalog"','class="cinema-mondo"','class="landing-device cinema-devices"','class="cinema-benefits"','class="cinema-appendix"'];
+ assert.deepEqual(markerOrder.map(k=>html.indexOf(k)),markerOrder.map(k=>html.indexOf(k)).sort((a,b)=>a-b));
+ for (const s of markerOrder) assert.ok(html.includes(s),s);
+ assert.equal((html.match(/class="cinema-strip"/g)||[]).length,2);
+ assert.equal((html.match(/class="cinema-thumb"/g)||[]).length,12);
+ for (const frame of ['cinema-tv','cinema-laptop','cinema-phone'])assert.ok(html.includes(frame),frame);
+ assert.match(html,/src="\/assets\/comercial\/uadav-stream\.webp"/);
+ assert.match(html,/data-landing-link="hero_5_url"/);
+ assert.match(html,/data-deferred-kit/);
+ assert.match(css,/clip-path:polygon/);
+ assert.match(css,/scroll-snap-type:x proximity/);
+ assert.equal(model.values({landing_page:{values:{hero_2:'Mi portada'}}}).hero_2,'Mi portada');
+ assert.equal(model.values({landing_page:{values:{hero_2:'El espectáculo\nvive acá.'}}}).hero_2,'El espectáculo vive acá.');
+});
