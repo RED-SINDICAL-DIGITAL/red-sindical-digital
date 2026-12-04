@@ -39,7 +39,7 @@ try{
   assert.equal(await page.locator('#landingTitle').textContent(),'La plataforma de los artistas de variedades.');
   assert.equal(await page.locator('#landingDescription').textContent(),'Mirá, descubrí y escuchá artistas de todo el país');
   assert.equal(await page.getByRole('link',{name:'Creá tu perfil',exact:true}).count(),0);
-  assert.equal(await page.locator('.editorial-header-actions [aria-label="Iniciar sesión"]').getAttribute('href'),'/app.html?view=%2Fusuario.html%3Fvista%3Dcuenta');
+  assert.equal(await page.locator('.editorial-header-actions [aria-label="Entrar a mi cuenta"]').getAttribute('href'),'/app.html?view=%2Fusuario.html%3Fvista%3Dcuenta');
   const art=await page.locator('#cinemaCollectionsTrack .landing-card-art').evaluateAll(cards=>cards.map(card=>{
    const s=getComputedStyle(card,'::before');
    return {outer:card.getBoundingClientRect().height,width:parseFloat(s.width),height:parseFloat(s.height),url:s.backgroundImage,position:s.backgroundPosition};
@@ -114,7 +114,7 @@ try{
    const header=page.locator('.editorial-header');
    const bar=()=>header.evaluate(e=>({top:e.getBoundingClientRect().top,bottom:e.getBoundingClientRect().bottom,width:e.scrollWidth,client:e.clientWidth,position:getComputedStyle(e).position,bg:getComputedStyle(e).backgroundColor,away:e.hasAttribute('data-landing-headroom-away')}));
    const positions=()=>header.evaluate(e=>Object.fromEntries(
-    [['menu','#editorialMenu'],['brand','.landing-brand'],['search','.catalogue-search'],['account','.editorial-header-actions [aria-label="Iniciar sesión"]']].map(([name,sel])=>{
+    [['menu','#editorialMenu'],['brand','.landing-brand'],['search','.catalogue-search'],['account','.editorial-header-actions [aria-label="Entrar a mi cuenta"]']].map(([name,sel])=>{
      const n=e.querySelector(sel),r=n.getBoundingClientRect(),s=getComputedStyle(n);
      return [name,{left:r.left,right:r.right,width:r.width,height:r.height,y:r.y,scroll:n.scrollWidth,client:n.clientWidth,pad:s.paddingLeft}];
     })));
@@ -128,12 +128,16 @@ try{
    const top=await bar();
    verifyLayout(await positions());
    assert.ok(await header.evaluate(e=>e.querySelector('.cinema-mark-name').getBoundingClientRect().right<=e.querySelector('.catalogue-search').getBoundingClientRect().left-6));
-   assert.ok(await page.locator('.catalogue-account-label').isVisible());
-   for(const selector of ['.editorial-skip','#editorialMenu','.editorial-header .landing-brand','.editorial-header .catalogue-search','.editorial-header .editorial-account[aria-label="Iniciar sesión"]']){
+   assert.equal(await page.locator('.catalogue-account-label').textContent(),'Entrar');
+   assert.ok(await header.evaluate(e=>{
+    const name=e.querySelector('.cinema-mark-name'),stream=name.querySelector('b');
+    return Math.abs(name.getClientRects()[0].top-stream.getClientRects()[0].top)<=1;
+   }));
+   for(const selector of ['.editorial-skip','#editorialMenu','.editorial-header .landing-brand','.editorial-header .catalogue-search','.editorial-header .editorial-account[aria-label="Entrar a mi cuenta"]']){
     await page.keyboard.press('Tab');
     assert.equal(await page.locator(selector).evaluate(e=>e===document.activeElement),true,'Tab order: '+selector);
    }
-   await page.locator('.editorial-account[aria-label="Iniciar sesión"]').blur();
+   await page.locator('.editorial-account[aria-label="Entrar a mi cuenta"]').blur();
    assert.equal(top.position,'fixed');assert.equal(top.top,26);assert.ok(top.width<=top.client+1);
    const topCT=await page.locator('#landingTitle').boundingBox();
    assert.ok(topCT.y>top.bottom,JSON.stringify({top,topCT}));
@@ -169,7 +173,7 @@ try{
    await page.waitForFunction(x=>document.querySelector('#cineArtsTrack').scrollLeft<x-15,beforeSwipeBack);
    assert.ok(Math.abs(await page.evaluate(()=>Math.round(scrollY))-revealedY)<=2);
    assert.equal((await bar()).away,false);
-   const account=page.getByRole('link',{name:'Iniciar sesión'});
+   const account=page.getByRole('link',{name:'Entrar a mi cuenta'});
    assert.equal(await account.getAttribute('href'),'/app.html?view=%2Fusuario.html%3Fvista%3Dcuenta');
    const menu=page.getByRole('button',{name:'Abrir menú'});
    await menu.click();await page.getByRole('dialog').waitFor({state:'visible'});
@@ -222,7 +226,8 @@ try{
    const drawer=page.getByRole('dialog');
    const expectLink=(name)=>drawer.getByRole('link',{name,exact:true,includeHidden:true});
    for(const title of ['Contenido','Artistas y trabajo','Ayuda'])assert.ok(await drawer.getByRole('heading',{name:title,exact:true}).isVisible());
-   assert.equal(await expectLink('Iniciar sesión').count(),1);
+   assert.equal(await expectLink('Entrar a mi cuenta').count(),1);
+   assert.ok(await drawer.locator('.editorial-drawer-links a:visible').evaluateAll(xs=>xs.every(x=>x.querySelector('svg[aria-hidden=true]'))));
    const accountVisible=await drawer.evaluate(d=>{
     const r=d.getBoundingClientRect(),account=d.querySelector('.editorial-drawer-account'),a=account.getBoundingClientRect(),nav=d.querySelector('nav'),n=nav.getBoundingClientRect();
     return a.top>=n.bottom&&a.bottom<=Math.min(innerHeight,r.bottom)&&a.height>=44&&getComputedStyle(nav).overflowY==='auto'&&getComputedStyle(document.documentElement).overflowY==='hidden';
@@ -320,7 +325,7 @@ try{
    const inner=drawer.locator('.revista-drawer-nav');
    await named('Dispositivos').focus();
    assert.ok(await inner.evaluate(e=>{const link=e.querySelector('a[href="#dispositivos"]'),r=link.getBoundingClientRect(),n=e.getBoundingClientRect();return r.top>=n.top&&r.bottom<=n.bottom+1;}));
-   assert.ok(await named('Iniciar sesión').evaluate(a=>a.getBoundingClientRect().bottom<=innerHeight));
+   assert.ok(await named('Entrar a mi cuenta').evaluate(a=>a.getBoundingClientRect().bottom<=innerHeight));
    assert.equal(await page.locator('#scenePerformers').isVisible(),false);
    assert.equal(await page.locator('footer [data-landing-link="footer_4_url"]').isVisible(),false);
    config={landing_page:{values:{...landing.landing_page.values,footer_4:'Manual',footer_4_url:'/contacto.html#form'},blocks:[{id:'faq',enabled:false}]}};
@@ -424,4 +429,27 @@ try{
   await context.close();
   console.log(JSON.stringify({width,height,...layout}));
  }
+
+ const fallback=await browser.newContext({viewport:{width:1366,height:768},serviceWorkers:'block'});
+ await fallback.addInitScript(()=>{
+  const original=HTMLMediaElement.prototype.play;
+  HTMLMediaElement.prototype.play=function(){
+   if(this.id==='landingHeroVideo'&&!this.dataset.testAutoplayBlocked){
+    this.dataset.testAutoplayBlocked='true';
+    return Promise.reject(new DOMException('Test blocked autoplay','NotAllowedError'));
+   }
+   return original.call(this);
+  };
+ });
+ await fallback.route('**/api/**',route=>route.fulfill({json:route.request().url().endsWith('landing_config')?landing:{},headers:{'access-control-allow-origin':'*'}}));
+ const page=await fallback.newPage();
+ await page.goto(origin+'/promo.html');
+ const ctl=page.getByRole('button',{name:'Reproducir video'});
+ await page.locator('[data-motion-needs-start]').waitFor();
+ const ownership=await ctl.evaluate(e=>getComputedStyle(e).pointerEvents==='auto'&&getComputedStyle(e).opacity==='1');
+ assert.ok(ownership,'autoplay failure reveals a visually actionable control');
+ await ctl.click();
+ await page.locator('#landingHeroVideo').waitFor({state:'visible'});
+ assert.ok(await page.locator('#landingHeroVideo').evaluate(v=>v.muted&&!v.paused));
+ await fallback.close();
 }finally{await browser.close();}
