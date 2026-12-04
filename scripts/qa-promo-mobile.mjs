@@ -100,6 +100,11 @@ try{
    assert.ok(layout.gridOverflow>18,JSON.stringify(layout));
    assert.ok(layout.deviceFont>=21&&layout.deviceFont<=25.5,JSON.stringify(layout));
   }else{
+   const sides=await page.evaluate(()=>['#cineArtsTrack','#concertsTrack','#cinemaCollectionsTrack'].map(sel=>{
+    const children=[...document.querySelector(sel).children].filter(e=>e.getClientRects().length),r=e=>e.getBoundingClientRect();
+    return [sel,r(children[0]).left,document.documentElement.clientWidth-r(children.at(-1)).right];
+   }));
+   assert.ok(sides.every(([,a,b])=>Math.abs(a-b)<=2),JSON.stringify(sides));
    assert.equal(layout.collectionBoxes.length,6,JSON.stringify(layout));
    const [first,second]=layout.collectionBoxes;
    assert.ok(first.width<=250&&second.width===first.width&&second.x-first.x-first.width>=8&&second.x-first.x-first.width<=16,JSON.stringify(layout.collectionBoxes));
@@ -251,7 +256,7 @@ try{
   const footer=page.locator('footer');
   assert.equal(await footer.getByRole('link',{name:'Preguntas frecuentes'}).getAttribute('href'),'/guia.html#preguntas-frecuentes');
   assert.equal(await footer.locator('.revista-footer-links a:visible').count(),8);
-  assert.equal(await footer.getByRole('link',{name:'Créditos de fotografías'}).getAttribute('href'),'/creditos-portada.html');
+  assert.equal(await footer.getByRole('link',{name:'Créditos de portada'}).getAttribute('href'),'/creditos-portada.html');
   assert.equal(await footer.locator('.cinema-footer-social').isVisible(),false);
   assert.equal(await page.locator('[data-editorial-live-slot]').isVisible(),false);
   assert.equal(await page.locator('[data-editorial-recent-slot]').isVisible(),false);

@@ -1269,3 +1269,28 @@ html:has(.revista-preview #editorialDrawer[open]){overflow:hidden;overscroll-beh
 }
 .revista-preview #editorialDrawer .editorial-drawer-account:hover{background:#23424c;}
 .revista-preview #editorialDrawer :is(a,button):focus-visible{outline-offset:-2px;}
+
+/* This verified clip is a stage-only default; Admin artwork remains inline. */
+html[data-cinematic-preview] .revista-preview .landing-art{
+ background-image:linear-gradient(0deg,#071019ad 0%,#0710191a 50%),url('/assets/visual/landing-fotos/portada-danza-real.webp');
+ background-position:56% 48%;
+}
+.revista-preview .landing-hero[data-landing-performer-motion] .landing-hero-video{
+ opacity:.98;mix-blend-mode:normal;object-position:56% 48%;
+}
+.revista-preview .landing-hero[data-landing-performer-motion]:has(.landing-hero-video:not([hidden])) .landing-art{opacity:0;}
+@media(max-width:640px){
+ html[data-cinematic-preview] .revista-preview .landing-art{background-position:56% 50%;}
+ .revista-preview .landing-hero[data-landing-performer-motion] .landing-hero-video{object-position:56% 50%;}
+}
+
+/* Fit exactly the curated, full rows on desktop; if more items are added the
+   ordinary horizontal rail (including its overflow controls) takes over. */
+@media(min-width:1000px){
+ .revista-preview :is(#cineArtsTrack,#concertsTrack):has(>.studio-tile:nth-child(4):last-child){
+  grid-auto-columns:calc((100% - 36px)/4);gap:12px;
+ }
+ .revista-preview #cinemaCollectionsTrack:has(>.revista-collection:nth-child(6):last-child):not(:has(>.revista-collection[data-nav-off])){
+  grid-auto-columns:calc((100% - 60px)/6);gap:12px;
+ }
+}

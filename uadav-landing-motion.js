@@ -9,11 +9,12 @@
   const video=doc.getElementById('landingHeroVideo'),button=doc.getElementById('landingMotionControl');
   if(!video||!button)return;
   const hero=video.closest('.landing-hero');
-  const demo=/^(?:[a-z0-9-]+\.)?uadav-stream-staging\.pages\.dev$/i.test(win.location.hostname)?'/assets/visual/uadav-portada-demo.mp4':'';
+  const demo=/^(?:[a-z0-9-]+\.)?uadav-stream-staging\.pages\.dev$/i.test(win.location.hostname)?'/assets/visual/landing-fotos/portada-danza-real.mp4':'';
+  const drawer=doc.getElementById('editorialDrawer');
   const reduced=win.matchMedia('(prefers-reduced-motion: reduce)');
   let source='',visible=true,manual=null,failed=false,playingTime=0;
   video.muted=true;
-  function wanted(){return (manual===null?!reduced.matches&&!win.navigator.connection?.saveData:manual)&&visible&&!doc.hidden&&!hero.hidden;}
+  function wanted(){return (manual===null?!reduced.matches&&!win.navigator.connection?.saveData:manual)&&visible&&!doc.hidden&&!hero.hidden&&!drawer?.open;}
   function toggleLabel(){button.textContent=video.paused?'Reproducir fondo':'Pausar fondo';}
   function sync(){button.hidden=!source||failed; if(!source||failed){video.hidden=true;video.pause();return;}
    if(!wanted()){video.pause();toggleLabel();return;}
@@ -21,7 +22,7 @@
    const attempt=++playingTime;
    video.play().catch(()=>{if(attempt===playingTime&&video.paused){video.hidden=true;toggleLabel();}});
   }
-  function refresh(){const next=safeSource(video.dataset.configuredSource||demo,win.location.origin);if(next!==source){source=next;failed=false;playingTime++;video.hidden=true;video.pause();video.removeAttribute('src');video.load();}sync();}
+  function refresh(){const next=safeSource(video.dataset.configuredSource||demo,win.location.origin);if(next!==source){source=next;hero.toggleAttribute('data-landing-performer-motion',!!demo&&next===safeSource(demo,win.location.origin));failed=false;playingTime++;video.hidden=true;video.pause();video.removeAttribute('src');video.load();}sync();}
   button.addEventListener('click',()=>{manual=video.paused;sync();});
   hero.addEventListener('click',event=>{
    if(button.hidden||event.target.closest('a,button,input,select,textarea,label,summary,[role="button"],[contenteditable]'))return;
@@ -38,6 +39,7 @@
   video.addEventListener('error',()=>{if(video.getAttribute('src')){failed=true;sync();}});
   video.addEventListener('uadav:hero-video-config',refresh);
   doc.addEventListener('visibilitychange',sync);
+  if(drawer&&typeof win.MutationObserver==='function')new win.MutationObserver(sync).observe(drawer,{attributes:true,attributeFilter:['open']});
   reduced.addEventListener?.('change',sync);
   if('IntersectionObserver' in win)new win.IntersectionObserver(entries=>{visible=entries[0]?.isIntersecting===true;sync();},{threshold:.05}).observe(hero);
   refresh();

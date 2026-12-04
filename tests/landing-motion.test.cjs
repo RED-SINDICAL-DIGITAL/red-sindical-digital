@@ -10,17 +10,29 @@ test('video permits HTTPS or a site file, rejects unsafe / non-video links',()=>
 function fixture({reduce=false,save=false,staging=false,configured='/clip.mp4'}={}){
  const events={},be={},he={},de={},attributes=new Set();
  const art={closest:()=>null},link={closest:()=>true},outside={};
- const hero={hidden:false,addEventListener:(n,f)=>he[n]=f,toggleAttribute:n=>attributes.has(n)?attributes.delete(n):attributes.add(n),removeAttribute:n=>attributes.delete(n),contains:target=>target!==outside},button={hidden:true,addEventListener:(n,f)=>be[n]=f};
+ const hero={hidden:false,addEventListener:(n,f)=>he[n]=f,toggleAttribute:(n,on=!attributes.has(n))=>on?attributes.add(n):attributes.delete(n),removeAttribute:n=>attributes.delete(n),contains:target=>target!==outside},button={hidden:true,addEventListener:(n,f)=>be[n]=f};
  const video={dataset:{configuredSource:configured},hidden:true,paused:true,attrs:{},closest:()=>hero,addEventListener:(n,f)=>events[n]=f,pause(){this.paused=true;events.pause?.()},load(){},getAttribute(k){return this.attrs[k]},removeAttribute(k){delete this.attrs[k]},set src(v){this.attrs.src=v},play(){this.paused=false;events.playing();return Promise.resolve()}};
- const doc={hidden:false,getElementById:id=>id==='landingHeroVideo'?video:button,addEventListener:(n,f)=>de[n]=f};
+ const drawer={open:false};
+ const doc={hidden:false,getElementById:id=>id==='landingHeroVideo'?video:id==='editorialDrawer'?drawer:button,addEventListener:(n,f)=>de[n]=f};
  const hostname=staging?'test.uadav-stream-staging.pages.dev':'uadavstream.com.ar';
- mount({location:{hostname,origin:'https://'+hostname},navigator:{connection:{saveData:save}},matchMedia:()=>({matches:reduce})},doc);
- return {video,button,be,events,he,de,art,link,outside,attributes};
+ mount({location:{hostname,origin:'https://'+hostname},navigator:{connection:{saveData:save}},matchMedia:()=>({matches:reduce}),MutationObserver:class{constructor(cb){de.mutate=cb}observe(){}},IntersectionObserver:class{constructor(cb){de.intersect=cb}observe(){}}},doc);
+ return {video,button,be,events,he,de,art,link,outside,attributes,drawer,doc};
 }
 test('poster stays until playback; pause and play work',()=>{const x=fixture();assert.equal(x.video.hidden,false);assert.equal(x.button.textContent,'Pausar fondo');x.be.click();assert.equal(x.video.paused,true);x.be.click();assert.equal(x.video.paused,false)});
 test('motion or data preferences do not fetch the video unless requested',()=>{for(const flags of [{reduce:true},{save:true}]){const x=fixture(flags);assert.equal(x.video.attrs.src,undefined);assert.equal(x.video.hidden,true);assert.equal(x.button.hidden,false);x.be.click();assert.match(x.video.attrs.src,/clip.mp4/) }});
-test('demonstration video is explicit in staging only',()=>{const p=fixture({configured:''});assert.equal(p.video.attrs.src,undefined);assert.equal(p.button.hidden,true);const s=fixture({configured:'',staging:true});assert.match(s.video.attrs.src,/uadav-portada-demo\.mp4$/);s.events.error();assert.equal(s.button.hidden,true);assert.equal(s.video.hidden,true);});
+test('demonstration video is explicit in staging only',()=>{const p=fixture({configured:''});assert.equal(p.video.attrs.src,undefined);assert.equal(p.button.hidden,true);const s=fixture({configured:'',staging:true});assert.match(s.video.attrs.src,/portada-danza-real\.mp4$/);s.events.error();assert.equal(s.button.hidden,true);assert.equal(s.video.hidden,true);});
 
+test('explicit configured video is kept separate from the real staging clip',()=>{
+ const x=fixture({staging:true,configured:'/clip.mp4'});assert.match(x.video.attrs.src,/clip\.mp4$/);
+ assert.equal(x.attributes.has('data-landing-performer-motion'),false);
+ const s=fixture({staging:true,configured:''});assert.equal(s.attributes.has('data-landing-performer-motion'),true);
+ s.drawer.open=true;s.de.mutate();assert.equal(s.video.paused,true);
+ s.drawer.open=false;s.de.mutate();assert.equal(s.video.paused,false);
+ s.be.click();s.drawer.open=true;s.de.mutate();s.drawer.open=false;s.de.mutate();assert.equal(s.video.paused,true);
+ s.be.click();s.de.intersect([{isIntersecting:false}]);assert.equal(s.video.paused,true);
+ s.de.intersect([{isIntersecting:true}]);assert.equal(s.video.paused,false);
+ s.doc.hidden=true;s.de.visibilitychange();assert.equal(s.video.paused,true);
+});
 test('background tap reveals motion setting without interrupting playback or hijacking links',()=>{
  const x=fixture(), open=()=>x.attributes.has('data-motion-control-open');
  x.he.click({target:x.link});assert.equal(open(),false);
