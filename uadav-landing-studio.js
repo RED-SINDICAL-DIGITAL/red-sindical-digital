@@ -6,6 +6,8 @@
  function show(dialog,opener){
   openers.set(dialog,opener);
   dialog.showModal();
+  const interior=dialog.querySelector('.studio-detail-scroller');
+  if(interior)interior.scrollTop=0;
  }
  for(const dialog of [detail,search]){
   dialog.querySelector('[data-studio-close]')?.addEventListener('click',()=>dialog.close());
