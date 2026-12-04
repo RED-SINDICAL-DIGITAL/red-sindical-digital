@@ -282,6 +282,7 @@ try{
   const artistBlock=page.getByRole('region',{name:'Un lugar para los artistas'});
   const routes=artistBlock.getByRole('link');
   assert.equal(await routes.count(),2);
+  assert.equal(await artistBlock.getByRole('link',{name:/^Cartelera/}).count(),0);
   const measurements=await routes.evaluateAll(links=>links.map(a=>{const b=a.getBoundingClientRect();return {x:b.x,y:b.y,h:b.height,end:b.bottom,scroll:a.scrollWidth,client:a.clientWidth,dialog:a.hasAttribute('data-studio-detail')};}));
   assert.ok(measurements.every(a=>a.h>=44&&a.scroll<=a.client+1&&!a.dialog));
   assert.ok(Math.abs(measurements[0].x-measurements[1].x)<1&&measurements[1].y>=measurements[0].end);
@@ -439,6 +440,19 @@ try{
     await page.goto(origin+'/promo.html');
     await Promise.all([page.waitForURL(u=>u.pathname==='/app.html'&&u.searchParams.get('view')==='/buscar.html?q=circo'),page.locator('#cineArtsTrack a').first().click()]);
    }
+  }
+  if(width===393||width===1366){
+   flags={...flags,cartelera:true,profile:true,jobs:true};pages={};config=landing;
+   await page.goto(origin+'/promo.html');
+   const block=page.getByRole('region',{name:'Un lugar para los artistas'});
+   const shows=block.getByRole('link',{name:/^Cartelera/});
+   await shows.waitFor({state:'visible'});
+   assert.equal(await block.getByRole('link').count(),3);
+   assert.equal(await shows.getAttribute('href'),'/app.html?view=%2Fcartelera.html');
+   assert.equal(await shows.getAttribute('data-studio-detail'),null);
+   await block.screenshot({path:dir+'/lugar-artistas-cartelera-'+width+'.png'});
+   await Promise.all([page.waitForURL(u=>u.pathname==='/app.html'&&u.searchParams.get('view')==='/cartelera.html'),shows.click()]);
+   assert.equal(await page.locator('#studioDetails[open]').count(),0);
   }
   assert.equal(writes,0);
   await context.close();
