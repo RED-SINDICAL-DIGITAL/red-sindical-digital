@@ -218,6 +218,11 @@ try{
    const expectLink=(name)=>drawer.getByRole('link',{name,exact:true,includeHidden:true});
    for(const title of ['Contenido','Artistas y trabajo','Ayuda'])assert.ok(await drawer.getByRole('heading',{name:title,exact:true}).isVisible());
    assert.equal(await expectLink('Iniciar sesión').count(),1);
+   const accountVisible=await drawer.evaluate(d=>{
+    const r=d.getBoundingClientRect(),account=d.querySelector('.editorial-drawer-account'),a=account.getBoundingClientRect(),nav=d.querySelector('nav'),n=nav.getBoundingClientRect();
+    return a.top>=n.bottom&&a.bottom<=Math.min(innerHeight,r.bottom)&&a.height>=44&&getComputedStyle(nav).overflowY==='auto'&&getComputedStyle(document.documentElement).overflowY==='hidden';
+   });
+   assert.ok(accountVisible,'account remains visible below the inner scroll area');
    assert.deepEqual(await drawer.locator('.revista-drawer-main a:visible').evaluateAll(links=>links.map(a=>a.getAttribute('aria-label')||a.textContent.trim())),['Catálogo','Artistas']);
    assert.equal(await expectLink('Explorá gratis').getAttribute('href'),'/app.html?view=%2Findex-v117.html');
    assert.ok(await expectLink('Radio').isVisible());
@@ -230,7 +235,9 @@ try{
    await page.screenshot({path:dir+'/promo-drawer-grouped-'+width+'.png'});
    if(width===1366){
     const collection=page.locator('#descubri');
+    const lockedPosition=await page.evaluate(()=>scrollY);
     await page.keyboard.press('Escape');await drawer.waitFor({state:'hidden'});
+    assert.ok(await page.evaluate(y=>Math.abs(scrollY-y)<=1&&getComputedStyle(document.documentElement).overflowY!=='hidden',lockedPosition));
     await collection.scrollIntoViewIfNeeded();
     await page.screenshot({path:dir+'/promo-two-collections-1366.png'});
    }else{
@@ -305,6 +312,10 @@ try{
    }
    for(const key of ['Radio','Artistas','Para artistas','Guía de uso'])assert.equal(await named(key).isVisible(),false);
    assert.equal(await named('Cartelera').getAttribute('href'),'/app.html?view=%2Fcartelera.html');
+   const inner=drawer.locator('.revista-drawer-nav');
+   await named('Dispositivos').focus();
+   assert.ok(await inner.evaluate(e=>{const link=e.querySelector('a[href="#dispositivos"]'),r=link.getBoundingClientRect(),n=e.getBoundingClientRect();return r.top>=n.top&&r.bottom<=n.bottom+1;}));
+   assert.ok(await named('Iniciar sesión').evaluate(a=>a.getBoundingClientRect().bottom<=innerHeight));
    assert.equal(await page.locator('#scenePerformers').isVisible(),false);
    assert.equal(await page.locator('footer [data-landing-link="footer_4_url"]').isVisible(),false);
    config={landing_page:{values:{...landing.landing_page.values,footer_4:'Manual',footer_4_url:'/contacto.html#form'},blocks:[{id:'faq',enabled:false}]}};
