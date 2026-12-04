@@ -545,4 +545,40 @@ try{
   assert.equal(await page.locator('#studioDetails[open]').count(),0);
  }
  await fallback.close();
+
+ for(const recover of [true,false]){
+  const ctx=await browser.newContext({viewport:{width:393,height:740},serviceWorkers:'block'});
+  let requests=0,markRetry,unblock;
+  const retryArrived=new Promise(r=>{markRetry=r;});
+  const held=new Promise(r=>{unblock=r;});
+  await ctx.route('**/api/**',async route=>{
+   if(!new URL(route.request().url()).pathname.endsWith('/web_visibility'))return route.fulfill({json:{},headers:{'access-control-allow-origin':'*'}});
+   requests++;
+   if(requests===1)return route.abort('timedout');
+   if(requests===2){markRetry();await held;}
+   if(!recover)return route.abort('failed');
+   return route.fulfill({json:{profile:true,jobs:true,cartelera:false,radios:true},headers:{'access-control-allow-origin':'*'}});
+  });
+  const tab=await ctx.newPage();
+  await tab.goto(origin+'/promo.html',{waitUntil:'domcontentloaded'});
+  await tab.locator('#landingTitle').waitFor({state:'visible'});
+  const artists=tab.locator('.revista-artists');
+  assert.equal(await artists.getByRole('link').count(),0);
+  await Promise.race([retryArrived,new Promise((_,reject)=>setTimeout(()=>reject(Error('visibility retry did not arrive')),4000))]);
+  await tab.evaluate(()=>{document.dispatchEvent(new Event('visibilitychange'));document.dispatchEvent(new Event('visibilitychange'));});
+  assert.equal(requests,2,'tab focus must not fork a request during retry');
+  unblock();
+  if(recover){
+   await artists.getByRole('link',{name:/Tu perfil artístico/}).waitFor({state:'visible'});
+   assert.equal(await artists.getByRole('link').count(),2);
+   assert.equal(await artists.getByRole('link',{name:/^Cartelera/}).count(),0);
+  }else{
+   // Wait longer than the one permitted retry delay, then check it didn't repeat.
+   await new Promise(r=>setTimeout(r,1350));
+   assert.equal(await artists.getByRole('link').count(),0);
+   assert.equal(await tab.locator('html').getAttribute('data-landing-visibility-known'),null);
+  }
+  assert.equal(requests,2,'only one automatic visibility retry');
+  await ctx.close();
+ }
 }finally{await browser.close();}
