@@ -1311,9 +1311,7 @@ html[data-cinematic-preview] .revista-preview .landing-hero::after{
  box-shadow:0 5px 21px #071d3180;
 }
 .revista-preview .landing-hero .landing-hero-copy .landing-btn.primary:hover{background:#a0efff;}
-body.revista-preview.cinema-landing[data-page=promo] .landing-hero[data-motion-needs-start] .landing-motion-control:not([hidden]){
- opacity:1;pointer-events:auto;min-height:44px;
-}
+
 @media(max-width:440px){
  body.revista-preview[data-page=promo] .editorial-header .landing-brand .cinema-mark-name{
   display:inline;white-space:nowrap;font-size:clamp(11px,3.25vw,15px);letter-spacing:-.045em;line-height:1;
@@ -1322,3 +1320,17 @@ body.revista-preview.cinema-landing[data-page=promo] .landing-hero[data-motion-n
   flex:none;min-width:44px;gap:3px;
  }
 }
+
+.revista-preview #editorialDrawer .revista-drawer-group{min-width:0;}
+.revista-preview #editorialDrawer .revista-drawer-group summary{
+ display:flex;align-items:center;min-height:44px;box-sizing:border-box;gap:13px;padding:8px 12px;
+ border:1px solid #70d8f04f;border-radius:8px;background:#162227;color:#f1faff;font-size:15px;
+ font-weight:650;cursor:pointer;list-style:none;
+}
+.revista-preview #editorialDrawer .revista-drawer-group summary::-webkit-details-marker{display:none;}
+.revista-preview #editorialDrawer .revista-drawer-group summary:is(:hover,:focus-visible){background:#203137;}
+.revista-preview #editorialDrawer .revista-drawer-group summary:focus-visible{outline:2px solid #9de9ff;outline-offset:-2px;}
+.revista-preview #editorialDrawer .revista-drawer-group summary svg{flex:none;color:#8ae4f8;}
+.revista-preview #editorialDrawer .revista-drawer-chevron{margin-inline-start:auto;}
+.revista-preview #editorialDrawer .revista-drawer-group[open] .revista-drawer-chevron{transform:rotate(180deg);}
+.revista-preview #editorialDrawer .revista-drawer-group>.editorial-drawer-links{margin:4px 0 1px;padding-inline:4px;}
