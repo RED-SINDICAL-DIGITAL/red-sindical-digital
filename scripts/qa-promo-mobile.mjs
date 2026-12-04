@@ -47,8 +47,6 @@ try{
   assert.deepEqual(art.map(x=>Math.round(x.width/x.height*100)),[150,150,150,100,100,150],JSON.stringify(art));
   assert.ok(art.every(x=>Math.abs(x.height-x.outer)<2&&x.url.includes('.webp')),JSON.stringify(art));
   assert.equal(new Set(art.map(x=>x.url+x.position)).size,6);
-  const benefitSvg=page.locator('.catalogue-benefits .revista-benefit svg:visible').first();
-  assert.ok((await benefitSvg.boundingBox()).width<=24);
   const photos=await page.locator('main .revista-card-photo[src]').evaluateAll(nodes=>nodes.map(img=>img.getAttribute('src')));
   assert.equal(photos.length,21);assert.equal(new Set(photos).size,21);
   assert.ok(await page.locator('#cineArtsTrack .revista-card-photo').first().evaluate(img=>getComputedStyle(img).objectFit==='cover'));
@@ -281,15 +279,16 @@ try{
   await more.click();
   assert.ok(await page.locator('#family').isVisible());
   await more.click();
-  const benefit=page.locator('.catalogue-benefits .revista-benefit').first();
-  await benefit.click();
-  const benefitDetail=page.getByRole('dialog',{name:'Explorá sin cuenta'});
-  assert.ok(await benefitDetail.isVisible());
-  assert.ok(await benefitDetail.locator('.studio-detail-symbol svg').isVisible());
-  assert.equal(await benefitDetail.locator('.studio-detail-art').isVisible(),false);
-  assert.equal(await benefitDetail.getByRole('link',{name:'Explorá gratis'}).getAttribute('href'),'/app.html?view=%2Findex-v117.html');
-  await page.keyboard.press('Escape');
-  assert.ok(await benefit.evaluate(e=>document.activeElement===e));
+  const artistBlock=page.getByRole('region',{name:'Un lugar para los artistas'});
+  const routes=artistBlock.getByRole('link');
+  assert.equal(await routes.count(),2);
+  const measurements=await routes.evaluateAll(links=>links.map(a=>{const b=a.getBoundingClientRect();return {x:b.x,y:b.y,h:b.height,end:b.bottom,scroll:a.scrollWidth,client:a.clientWidth,dialog:a.hasAttribute('data-studio-detail')};}));
+  assert.ok(measurements.every(a=>a.h>=44&&a.scroll<=a.client+1&&!a.dialog));
+  assert.ok(Math.abs(measurements[0].x-measurements[1].x)<1&&measurements[1].y>=measurements[0].end);
+  assert.equal(await routes.nth(0).getAttribute('href'),'/app.html?view=%2Fusuario.html%3Fvista%3Dartista');
+  assert.equal(await routes.nth(1).getAttribute('href'),'/app.html?view=%2Fbolsa-trabajo.html');
+  assert.equal(await artistBlock.locator('.revista-artists-mission').count(),1);
+  assert.equal(await page.locator('.catalogue-benefits,.catalogue-mission').count(),0);
   assert.ok(await footer.getByRole('link',{name:'Preguntas frecuentes'}).isVisible());
   if(width===393){
    await page.screenshot({path:dir+'/promo-faq-and-footer-393.png',fullPage:true});
@@ -526,12 +525,10 @@ try{
    assert.ok(await sheet.getByRole('link').evaluate(a=>a.getBoundingClientRect().bottom<=innerHeight-11));
    await close.click();await sheet.waitFor({state:'hidden'});
   }
-  const benefit=page.getByRole('link',{name:'Explorá sin cuenta',exact:true});
-  await benefit.click();
-  const smaller=page.getByRole('dialog',{name:'Explorá sin cuenta'});
-  assert.ok(await smaller.evaluate(d=>{const b=d.getBoundingClientRect();return b.top>=11&&Math.abs(b.top-(innerHeight-b.bottom))<=2;}));
-  await page.keyboard.press('Escape');await smaller.waitFor({state:'hidden'});
-  assert.ok(await benefit.evaluate(a=>a===document.activeElement));
+  const target=viewport.width<=640?'/usuario.html?vista=artista':'/bolsa-trabajo.html';
+  const route=page.locator('.revista-artists a').nth(viewport.width<=640?0:1);
+  await Promise.all([page.waitForURL(u=>u.pathname==='/app.html'&&u.searchParams.get('view')===target),route.click()]);
+  assert.equal(await page.locator('#studioDetails[open]').count(),0);
  }
  await fallback.close();
 }finally{await browser.close();}
