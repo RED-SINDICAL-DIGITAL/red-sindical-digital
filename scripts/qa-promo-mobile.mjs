@@ -131,7 +131,8 @@ try{
    assert.equal(await page.locator('.catalogue-account-label').textContent(),'Entrar');
    assert.ok(await header.evaluate(e=>{
     const name=e.querySelector('.cinema-mark-name'),stream=name.querySelector('b');
-    return Math.abs(name.getClientRects()[0].top-stream.getClientRects()[0].top)<=1;
+    const a=name.getClientRects()[0], b=stream.getBoundingClientRect();
+    return name.getClientRects().length===1&&b.left>a.left&&Math.abs((a.top+a.height/2)-(b.top+b.height/2))<=5;
    }));
    for(const selector of ['.editorial-skip','#editorialMenu','.editorial-header .landing-brand','.editorial-header .catalogue-search','.editorial-header .editorial-account[aria-label="Entrar a mi cuenta"]']){
     await page.keyboard.press('Tab');
