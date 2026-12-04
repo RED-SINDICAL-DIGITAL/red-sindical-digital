@@ -33,9 +33,24 @@
    document.getElementById('studioDetailText').textContent=trigger.dataset.studioDetail;
    document.getElementById('studioDetailAction').textContent=trigger.dataset.studioAction;
    action.setAttribute('href',path.pathname+path.search+path.hash);
-   const art=trigger.querySelector('.studio-poster-art')||trigger;
-   const preview=detail.querySelector('.studio-detail-art');
-   for(const key of ['--x','--y'])preview.style.setProperty(key,art.style.getPropertyValue(key));
+   const art=trigger.querySelector('.studio-poster-art');
+   const triggerPhoto=art?.querySelector('img');
+   const detailPhoto=detail.querySelector('.studio-detail-art img');
+   if(detailPhoto){
+    detailPhoto.hidden=!triggerPhoto;
+    if(triggerPhoto){detailPhoto.src=triggerPhoto.currentSrc||triggerPhoto.src;detailPhoto.style.objectPosition=triggerPhoto.style.objectPosition;}
+    else detailPhoto.removeAttribute('src');
+   }
+   const preview=detail.querySelector('.studio-detail-art'),symbol=detail.querySelector('.studio-detail-symbol');
+   preview.hidden=!art;
+   symbol.hidden=!!art;
+   symbol.replaceChildren();
+   detail.toggleAttribute('data-detail-benefit',!art);
+   if(art)for(const key of ['--x','--y','--detail-photo','--detail-position'])preview.style.setProperty(key,art.style.getPropertyValue(key));
+   else{
+    const icon=trigger.querySelector('svg');
+    if(icon)symbol.append(icon.cloneNode(true));
+   }
    show(detail,trigger);
    event.preventDefault();
    if(document.documentElement.hasAttribute('data-revista-tv'))action.focus();
