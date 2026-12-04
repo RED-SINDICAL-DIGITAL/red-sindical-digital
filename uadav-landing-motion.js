@@ -14,13 +14,15 @@
   const reduced=win.matchMedia('(prefers-reduced-motion: reduce)');
   let source='',visible=true,manual=null,failed=false,playingTime=0;
   video.muted=true;
+  video.defaultMuted=true;
+  video.playsInline=true;
   function wanted(){return (manual===null?!reduced.matches&&!win.navigator.connection?.saveData:manual)&&visible&&!doc.hidden&&!hero.hidden&&!drawer?.open;}
-  function toggleLabel(){button.textContent=video.paused?'Reproducir fondo':'Pausar fondo';}
-  function sync(){button.hidden=!source||failed; if(!source||failed){video.hidden=true;video.pause();return;}
-   if(!wanted()){video.pause();toggleLabel();return;}
+  function toggleLabel(){button.textContent=video.paused?'Reproducir video':'Pausar video';}
+  function sync(){button.hidden=!source||failed; if(!source||failed){hero.toggleAttribute('data-motion-needs-start',false);video.hidden=true;video.pause();return;}
+   if(!wanted()){playingTime++;video.pause();toggleLabel();hero.toggleAttribute('data-motion-needs-start',video.hidden&&visible&&!doc.hidden&&!hero.hidden&&!drawer?.open);return;}
    if(video.getAttribute('src')!==source)video.src=source;
    const attempt=++playingTime;
-   video.play().catch(()=>{if(attempt===playingTime&&video.paused){video.hidden=true;toggleLabel();}});
+   video.play().catch(()=>{if(attempt===playingTime&&video.paused){video.hidden=true;toggleLabel();hero.toggleAttribute('data-motion-needs-start',true);}});
   }
   function refresh(){const next=safeSource(video.dataset.configuredSource||demo,win.location.origin);if(next!==source){source=next;hero.toggleAttribute('data-landing-performer-motion',!!demo&&next===safeSource(demo,win.location.origin));failed=false;playingTime++;video.hidden=true;video.pause();video.removeAttribute('src');video.load();}sync();}
   button.addEventListener('click',()=>{manual=video.paused;sync();});
@@ -34,7 +36,7 @@
   hero.addEventListener('keydown',event=>{
    if(event.key==='Escape')hero.removeAttribute('data-motion-control-open');
   });
-  video.addEventListener('playing',()=>{video.hidden=false;toggleLabel();});
+  video.addEventListener('playing',()=>{video.hidden=false;hero.toggleAttribute('data-motion-needs-start',false);toggleLabel();});
   video.addEventListener('pause',toggleLabel);
   video.addEventListener('error',()=>{if(video.getAttribute('src')){failed=true;sync();}});
   video.addEventListener('uadav:hero-video-config',refresh);

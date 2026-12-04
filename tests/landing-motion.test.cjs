@@ -7,18 +7,18 @@ test('video permits HTTPS or a site file, rejects unsafe / non-video links',()=>
  assert.throws(()=>model.validate({landing_page:{values:{hero_video:'https://host.example/landing'}}}));
  assert.equal(model.values({}).hero_video,'');
 });
-function fixture({reduce=false,save=false,staging=false,configured='/clip.mp4'}={}){
+function fixture({reduce=false,save=false,staging=false,configured='/clip.mp4',denyFirst=false}={}){
  const events={},be={},he={},de={},attributes=new Set();
  const art={closest:()=>null},link={closest:()=>true},outside={};
  const hero={hidden:false,addEventListener:(n,f)=>he[n]=f,toggleAttribute:(n,on=!attributes.has(n))=>on?attributes.add(n):attributes.delete(n),removeAttribute:n=>attributes.delete(n),contains:target=>target!==outside},button={hidden:true,addEventListener:(n,f)=>be[n]=f};
- const video={dataset:{configuredSource:configured},hidden:true,paused:true,attrs:{},closest:()=>hero,addEventListener:(n,f)=>events[n]=f,pause(){this.paused=true;events.pause?.()},load(){},getAttribute(k){return this.attrs[k]},removeAttribute(k){delete this.attrs[k]},set src(v){this.attrs.src=v},play(){this.paused=false;events.playing();return Promise.resolve()}};
+ const video={dataset:{configuredSource:configured},hidden:true,paused:true,attrs:{},closest:()=>hero,addEventListener:(n,f)=>events[n]=f,pause(){this.paused=true;events.pause?.()},load(){},getAttribute(k){return this.attrs[k]},removeAttribute(k){delete this.attrs[k]},set src(v){this.attrs.src=v},play(){if(denyFirst){denyFirst=false;return Promise.reject(new Error('NotAllowedError'));}this.paused=false;events.playing();return Promise.resolve()}};
  const drawer={open:false};
  const doc={hidden:false,getElementById:id=>id==='landingHeroVideo'?video:id==='editorialDrawer'?drawer:button,addEventListener:(n,f)=>de[n]=f};
  const hostname=staging?'test.uadav-stream-staging.pages.dev':'uadavstream.com.ar';
  mount({location:{hostname,origin:'https://'+hostname},navigator:{connection:{saveData:save}},matchMedia:()=>({matches:reduce}),MutationObserver:class{constructor(cb){de.mutate=cb}observe(){}},IntersectionObserver:class{constructor(cb){de.intersect=cb}observe(){}}},doc);
  return {video,button,be,events,he,de,art,link,outside,attributes,drawer,doc};
 }
-test('poster stays until playback; pause and play work',()=>{const x=fixture();assert.equal(x.video.hidden,false);assert.equal(x.button.textContent,'Pausar fondo');x.be.click();assert.equal(x.video.paused,true);x.be.click();assert.equal(x.video.paused,false)});
+test('poster stays until playback; pause and play work',()=>{const x=fixture();assert.equal(x.video.hidden,false);assert.equal(x.button.textContent,'Pausar video');x.be.click();assert.equal(x.video.paused,true);x.be.click();assert.equal(x.video.paused,false)});
 test('motion or data preferences do not fetch the video unless requested',()=>{for(const flags of [{reduce:true},{save:true}]){const x=fixture(flags);assert.equal(x.video.attrs.src,undefined);assert.equal(x.video.hidden,true);assert.equal(x.button.hidden,false);x.be.click();assert.match(x.video.attrs.src,/clip.mp4/) }});
 test('demonstration video is explicit in staging only',()=>{const p=fixture({configured:''});assert.equal(p.video.attrs.src,undefined);assert.equal(p.button.hidden,true);const s=fixture({configured:'',staging:true});assert.match(s.video.attrs.src,/portada-danza-real\.mp4$/);s.events.error();assert.equal(s.button.hidden,true);assert.equal(s.video.hidden,true);});
 
@@ -49,4 +49,12 @@ test('the landing keeps commercial contact but defers Media Kit promotion withou
  assert.equal(model.values({}).advertising_5_url,"/mediakit.html");
  assert.match(css,/#publicSiteFooter a\[href="\/mediakit\.html"\]\{display:none!important\}/);
  assert.match(model.values({}).advertising_3,/en UADAV Stream\./);
+});
+
+test('blocked autoplay reveals a start action, and click starts video without losing mute',async()=>{
+ const x=fixture({denyFirst:true});await Promise.resolve();
+ assert.equal(x.video.hidden,true);assert.equal(x.attributes.has('data-motion-needs-start'),true);
+ assert.equal(x.button.textContent,'Reproducir video');
+ x.be.click();assert.equal(x.video.paused,false);assert.equal(x.video.muted,true);
+ assert.equal(x.attributes.has('data-motion-needs-start'),false);
 });
