@@ -7,16 +7,17 @@ test('video permits HTTPS or a site file, rejects unsafe / non-video links',()=>
  assert.throws(()=>model.validate({landing_page:{values:{hero_video:'https://host.example/landing'}}}));
  assert.equal(model.values({}).hero_video,'');
 });
-function fixture({reduce=false,save=false,staging=false,configured='/clip.mp4',denyFirst=false,webm=false}={}){
+function fixture({reduce=false,save=false,staging=false,configured='/clip.mp4',denyFirst=false,webm=false,aborts=0}={}){
  const events={},be={},he={},de={},attributes=new Set();
+ let attempts=0;
  const art={closest:()=>null},link={closest:()=>true},outside={};
  const hero={hidden:false,addEventListener:(n,f)=>he[n]=f,toggleAttribute:(n,on=!attributes.has(n))=>on?attributes.add(n):attributes.delete(n),removeAttribute:n=>attributes.delete(n),contains:target=>target!==outside},button={hidden:true,addEventListener:(n,f)=>be[n]=f};
- const video={canPlayType:()=>webm?'probably':'',dataset:{configuredSource:configured},hidden:true,paused:true,attrs:{},closest:()=>hero,addEventListener:(n,f)=>events[n]=f,pause(){this.paused=true;events.pause?.()},load(){},getAttribute(k){return this.attrs[k]},removeAttribute(k){delete this.attrs[k]},set src(v){this.attrs.src=v},play(){if(denyFirst){denyFirst=false;return Promise.reject(Object.assign(new Error('blocked'),{name:'NotAllowedError'}));}this.paused=false;events.playing();return Promise.resolve()}};
+ const video={canPlayType:()=>webm?'probably':'',dataset:{configuredSource:configured},hidden:true,paused:true,attrs:{},closest:()=>hero,addEventListener:(n,f)=>events[n]=f,pause(){this.paused=true;events.pause?.()},load(){},getAttribute(k){return this.attrs[k]},removeAttribute(k){delete this.attrs[k]},set src(v){this.attrs.src=v},play(){attempts++;if(aborts-->0)return Promise.reject(Object.assign(new Error('interrupted'),{name:'AbortError'}));if(denyFirst){denyFirst=false;return Promise.reject(Object.assign(new Error('blocked'),{name:'NotAllowedError'}));}this.paused=false;events.playing();return Promise.resolve()}};
  const drawer={open:false};
  const doc={hidden:false,getElementById:id=>id==='landingHeroVideo'?video:id==='editorialDrawer'?drawer:button,addEventListener:(n,f)=>de[n]=f};
  const hostname=staging?'test.uadav-stream-staging.pages.dev':'uadavstream.com.ar';
  mount({location:{hostname,origin:'https://'+hostname},navigator:{connection:{saveData:save}},matchMedia:()=>({matches:reduce}),MutationObserver:class{constructor(cb){de.mutate=cb}observe(){}},IntersectionObserver:class{constructor(cb){de.intersect=cb}observe(){}}},doc);
- return {video,button,be,events,he,de,art,link,outside,attributes,drawer,doc};
+ return {video,button,be,events,he,de,art,link,outside,attributes,drawer,doc,attempts:()=>attempts};
 }
 test('poster stays until motion plays; explicit pause never exposes play',()=>{const x=fixture();assert.equal(x.video.hidden,false);assert.equal(x.button.textContent,'Pausar video');x.be.click();assert.equal(x.video.paused,true);assert.equal(x.video.hidden,true);assert.equal(x.button.hidden,true);x.de.visibilitychange();assert.equal(x.video.paused,true);});
 test('motion or data preferences neither fetch a clip nor expose a manual play action',()=>{for(const flags of [{reduce:true},{save:true}]){const x=fixture(flags);assert.equal(x.video.attrs.src,undefined);assert.equal(x.video.hidden,true);assert.equal(x.button.hidden,true);}});
@@ -53,7 +54,7 @@ test('the landing keeps commercial contact but defers Media Kit promotion withou
 test('blocked autoplay stays on poster and never offers a manual start',async()=>{
  const x=fixture({denyFirst:true});await Promise.resolve();
  assert.equal(x.video.hidden,true);assert.equal(x.button.hidden,true);
- x.de.visibilitychange();assert.equal(x.video.hidden,true);assert.equal(x.video.paused,true);
+ x.de.visibilitychange();assert.equal(x.video.hidden,true);assert.equal(x.video.paused,true);assert.equal(x.attempts(),1);
 });
 test('staging prefers playable VP9, then MP4 only for that unresolved default',()=>{
  const x=fixture({staging:true,configured:'',webm:true});
@@ -62,4 +63,14 @@ test('staging prefers playable VP9, then MP4 only for that unresolved default',(
  assert.match(x.video.attrs.src,/portada-danza-real\.mp4$/);
  const explicit=fixture({staging:true,configured:'/custom.webm',webm:true});
  assert.match(explicit.video.attrs.src,/custom\.webm$/);explicit.events.error();assert.equal(explicit.video.hidden,true);
+});
+
+test('interrupted start retries once per source only if motion is still eligible',async()=>{
+ const recover=fixture({aborts:1}),staysStopped=fixture({aborts:4}),hidden=fixture({aborts:1});
+ await Promise.resolve(); hidden.doc.hidden=true;hidden.de.visibilitychange();
+ recover.de.visibilitychange();staysStopped.de.visibilitychange();
+ await new Promise(r=>setTimeout(r,450));
+ assert.equal(recover.attempts(),2);assert.equal(recover.video.hidden,false);
+ assert.equal(staysStopped.attempts(),2);assert.equal(staysStopped.button.hidden,true);assert.equal(staysStopped.video.hidden,true);
+ assert.equal(hidden.attempts(),1);assert.equal(hidden.button.hidden,true);
 });

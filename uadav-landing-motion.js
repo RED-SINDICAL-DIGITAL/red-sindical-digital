@@ -15,16 +15,16 @@
   const drawer=doc.getElementById('editorialDrawer');
   const reduced=win.matchMedia('(prefers-reduced-motion: reduce)');
   let source='',selected=null,visible=true,manuallyPaused=false,failed=false,rejected=false,
-      attempting=false,playingTime=0,usingDefault=false;
+      attempting=false,playingTime=0,usingDefault=false,retriedAbort=false,retryTimer=null;
   video.muted=true;
   video.defaultMuted=true;
   video.playsInline=true;
   button.hidden=true;
   button.textContent='Pausar video';
   function wanted(){return !manuallyPaused&&!reduced.matches&&!win.navigator.connection?.saveData&&visible&&!doc.hidden&&!hero.hidden&&!drawer?.open;}
-  function stop(){playingTime++;attempting=false;button.hidden=true;video.pause();}
+  function stop(){if(retryTimer!==null){clearTimeout(retryTimer);retryTimer=null;}playingTime++;attempting=false;button.hidden=true;video.pause();}
   function setSource(next){
-   stop();source=next;failed=false;rejected=false;video.hidden=true;
+   stop();source=next;failed=false;rejected=false;retriedAbort=false;video.hidden=true;
    if(video.getAttribute('src')){video.removeAttribute('src');video.load();}
   }
   function formatError(){
@@ -33,7 +33,7 @@
   }
   function sync(){
    if(!source||failed||rejected||!wanted()){stop();return;}
-   if(attempting||!video.paused)return;
+   if(attempting||retryTimer!==null||!video.paused)return;
    if(video.getAttribute('src')!==source)video.src=source;
    attempting=true;
    const attempt=++playingTime;
@@ -41,6 +41,12 @@
     if(attempt!==playingTime)return;
     attempting=false;
     if(e?.name==='NotSupportedError'){formatError();return;}
+    // An interrupted media load is not an autoplay-policy decision.
+    if(e?.name==='AbortError'&&!retriedAbort&&wanted()){
+     retriedAbort=true;
+     retryTimer=setTimeout(()=>{retryTimer=null;sync();},200);
+     return;
+    }
     rejected=true;stop();video.hidden=true;
    });
   }

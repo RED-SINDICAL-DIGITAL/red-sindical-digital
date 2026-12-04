@@ -550,6 +550,26 @@ try{
   assert.equal(await page.locator('#studioDetails[open]').count(),0);
  }
  await fallback.close();
+ const interrupted=await browser.newContext({viewport:{width:1366,height:768},serviceWorkers:'block'});
+ await interrupted.addInitScript(()=>{
+  const original=HTMLMediaElement.prototype.play;
+  HTMLMediaElement.prototype.play=function(){
+   if(this.id==='landingHeroVideo'){
+    this.dataset.testPlayAttempts=String(Number(this.dataset.testPlayAttempts||0)+1);
+    if(this.dataset.testPlayAttempts==='1')return Promise.reject(new DOMException('Interrupted media load','AbortError'));
+   }
+   return original.call(this);
+  };
+ });
+ await interrupted.route('**/api/**',route=>route.fulfill({json:route.request().url().endsWith('landing_config')?landing:{},headers:{'access-control-allow-origin':'*'}}));
+ const interruptedPage=await interrupted.newPage();
+ await interruptedPage.goto(origin+'/promo.html');
+ const recovered=interruptedPage.locator('#landingHeroVideo');
+ await recovered.waitFor({state:'visible'});
+ assert.equal(await recovered.getAttribute('data-test-play-attempts'),'2');
+ assert.ok(await recovered.evaluate(v=>v.muted&&!v.paused));
+ assert.equal(await interruptedPage.getByRole('button',{name:'Reproducir video'}).count(),0);
+ await interrupted.close();
 
  for(const recover of [true,false]){
   const ctx=await browser.newContext({viewport:{width:393,height:740},serviceWorkers:'block'});
