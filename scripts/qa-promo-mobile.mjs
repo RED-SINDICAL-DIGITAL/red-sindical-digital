@@ -466,5 +466,35 @@ try{
  assert.equal(await page.locator('#landingMotionControl').isVisible(),false);
  await page.evaluate(()=>document.dispatchEvent(new Event('visibilitychange')));
  assert.equal(await page.locator('#landingHeroVideo').isVisible(),false);
+
+ for(const viewport of [{width:320,height:470},{width:393,height:650},{width:1366,height:610}]){
+  await page.setViewportSize(viewport);
+  await page.goto(origin+'/promo.html');
+  await page.getByRole('button',{name:'Abrir menú'}).click();
+  const d=page.locator('#editorialDrawer');
+  for(const group of ['drawerDiscover','drawerParticipate','drawerSupport']){
+   await d.locator('#'+group).click();
+   const links=d.locator('details[open] .editorial-drawer-links a:visible');
+   const geometry=await links.evaluateAll(rows=>rows.map(r=>{
+    const b=r.getBoundingClientRect(), left=r.querySelector('svg').getBoundingClientRect().left;
+    return {x:b.x,y:b.y,bottom:b.bottom,right:b.right,h:b.height,left,wrapped:r.scrollWidth>r.clientWidth+1};
+   }));
+   assert.ok(geometry.length>0);
+   assert.ok(geometry.every((b,i)=>!b.wrapped&&b.h>=44&&b.right<=viewport.width+1&&
+    (!i||(Math.abs(b.x-geometry[i-1].x)<1&&Math.abs(b.left-geometry[i-1].left)<1&&b.y>=geometry[i-1].bottom))),JSON.stringify(geometry));
+   if(group==='drawerDiscover'){
+    const search=d.getByRole('link',{name:'Buscar contenido',exact:true});
+    assert.equal(await search.getAttribute('href'),'/app.html?view=%2Fbuscar.html');
+   }
+   if(group==='drawerSupport'){
+    assert.equal(await d.getByRole('link',{name:'Guía de uso',exact:true}).getAttribute('href'),'/guia.html');
+    assert.equal(await d.getByRole('link',{name:'Preguntas frecuentes',exact:true}).getAttribute('href'),'/guia.html#preguntas-frecuentes');
+   }
+  }
+  const fixed=d.getByRole('link',{name:'Entrar a mi cuenta'});
+  assert.ok(await fixed.evaluate(a=>a.getBoundingClientRect().bottom<=innerHeight));
+  await page.keyboard.press('Escape');
+  await d.waitFor({state:'hidden'});
+ }
  await fallback.close();
 }finally{await browser.close();}
