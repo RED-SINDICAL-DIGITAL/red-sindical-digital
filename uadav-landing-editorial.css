@@ -1365,3 +1365,26 @@ html[data-cinematic-preview] .revista-preview .landing-hero::after{
  .revista-preview .studio-detail-dialog .studio-detail-symbol{margin-top:13px;}
  .revista-preview .studio-detail-dialog .studio-dialog-content{padding-block:13px 15px;}
 }
+
+/* End the landing with two clearly named actions rather than another card grid. */
+.revista-preview .revista-artists{
+ width:min(100%,42rem);box-sizing:border-box;margin:0 auto;
+ padding:clamp(18px,3.2vw,37px) var(--gutter) clamp(24px,4vw,43px);
+}
+.revista-preview .revista-artists h2{
+ margin:0 0 6px;color:#f3f8fa;font-size:clamp(23px,3vw,34px);line-height:1.12;letter-spacing:-.025em;
+}
+.revista-preview .revista-artists-mission{margin:0 0 14px;max-width:57ch;color:#bfcacc;font-size:14px;line-height:1.45;}
+.revista-preview .revista-artists ul{display:grid;gap:7px;margin:0;padding:0;list-style:none;}
+.revista-preview .revista-artists li:has(>.revista-artist-route[data-nav-off]){display:none;}
+.revista-preview .revista-artist-route{
+ box-sizing:border-box;display:grid;grid-template-columns:22px minmax(0,1fr) 18px;align-items:center;gap:11px;
+ width:100%;min-height:61px;padding:9px 12px;border:1px solid #73d3e049;border-radius:9px;
+ color:#e7f7fa;background:#17252b;overflow-wrap:break-word;
+}
+.revista-preview .revista-artist-route:is(:hover,:focus-visible){background:#203940;border-color:#99e8f8;}
+.revista-preview .revista-artist-route:focus-visible{outline:2px solid #a1f0ff;outline-offset:2px;}
+.revista-preview .revista-artist-route>svg{color:#8ae4f8;}
+.revista-preview .revista-artist-route strong,.revista-preview .revista-artist-route small{display:block;}
+.revista-preview .revista-artist-route strong{font-size:15px;line-height:1.2;}
+.revista-preview .revista-artist-route small{margin-top:3px;color:#c3d6da;font-size:13px;line-height:1.3;}
