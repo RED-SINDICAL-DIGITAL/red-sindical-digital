@@ -1372,9 +1372,9 @@ html[data-cinematic-preview] .revista-preview .landing-hero::after{
  padding:clamp(18px,3.2vw,37px) var(--gutter) clamp(24px,4vw,43px);
 }
 .revista-preview .revista-artists h2{
- margin:0 0 6px;color:#f3f8fa;font-size:clamp(23px,3vw,34px);line-height:1.12;letter-spacing:-.025em;
+ text-align:center;margin:0 0 6px;color:#f3f8fa;font-size:clamp(23px,3vw,34px);line-height:1.12;letter-spacing:-.025em;
 }
-.revista-preview .revista-artists-mission{margin:0 0 14px;max-width:57ch;color:#bfcacc;font-size:14px;line-height:1.45;}
+.revista-preview .revista-artists-mission{text-align:center;margin:0 auto 14px;max-width:57ch;color:#bfcacc;font-size:14px;line-height:1.45;}
 .revista-preview .revista-artists ul{display:grid;gap:7px;margin:0;padding:0;list-style:none;}
 .revista-preview .revista-artists li:has(>.revista-artist-route[data-nav-off]){display:none;}
 .revista-preview .revista-artist-route{

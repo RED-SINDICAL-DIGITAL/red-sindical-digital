@@ -280,6 +280,11 @@ try{
   assert.ok(await page.locator('#family').isVisible());
   await more.click();
   const artistBlock=page.getByRole('region',{name:'Un lugar para los artistas'});
+  assert.ok(await artistBlock.evaluate(section=>{
+   const h=section.querySelector('h2'),p=section.querySelector('.revista-artists-mission'),link=section.querySelector('a strong');
+   const x=e=>{const b=e.getBoundingClientRect();return b.left+b.width/2;};
+   return [h,p].every(e=>getComputedStyle(e).textAlign==='center'&&Math.abs(x(e)-x(section))<2)&&getComputedStyle(link).textAlign!=='center';
+  }));
   const routes=artistBlock.getByRole('link');
   assert.equal(await routes.count(),2);
   assert.equal(await artistBlock.getByRole('link',{name:/^Cartelera/}).count(),0);
