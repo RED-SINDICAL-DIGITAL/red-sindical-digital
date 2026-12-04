@@ -1343,3 +1343,25 @@ html[data-cinematic-preview] .revista-preview .landing-hero::after{
  box-sizing:border-box;width:100%;min-width:0;min-height:44px;padding:8px 12px;gap:10px;
 }
 .revista-preview #editorialDrawer .revista-drawer-group .editorial-drawer-links a>span{min-width:0;overflow-wrap:break-word;}
+
+/* Native centered modal remains inset from the browser's system safe area.
+   Only the interior can scroll: the close action is always reachable. */
+.revista-preview .studio-detail-dialog{
+ --sheet-space: max(12px, env(safe-area-inset-top));
+ --sheet-end: max(12px, env(safe-area-inset-bottom));
+ inset:var(--sheet-space) max(12px, env(safe-area-inset-right)) var(--sheet-end) max(12px, env(safe-area-inset-left));
+ margin:auto;max-width:calc(100% - max(12px,env(safe-area-inset-left)) - max(12px,env(safe-area-inset-right)));
+ max-height:calc(100dvh - var(--sheet-space) - var(--sheet-end));
+ overflow:hidden;border-radius:12px;
+}
+.revista-preview .studio-detail-dialog .studio-detail-scroller{
+ max-height:calc(100dvh - var(--sheet-space) - var(--sheet-end) - 2px);
+ overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;
+ scrollbar-color:#78b7c26b transparent;
+}
+.revista-preview .studio-detail-dialog .studio-dialog-close{top:9px;right:9px;}
+@media(max-height:480px){
+ .revista-preview .studio-detail-dialog .studio-detail-art{max-height:min(140px,31dvh);}
+ .revista-preview .studio-detail-dialog .studio-detail-symbol{margin-top:13px;}
+ .revista-preview .studio-detail-dialog .studio-dialog-content{padding-block:13px 15px;}
+}

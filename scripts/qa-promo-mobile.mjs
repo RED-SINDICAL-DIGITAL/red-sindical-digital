@@ -496,5 +496,42 @@ try{
   await page.keyboard.press('Escape');
   await d.waitFor({state:'hidden'});
  }
+
+ for(const viewport of [{width:320,height:480},{width:393,height:800},{width:780,height:338},{width:1366,height:768}]){
+  await page.setViewportSize(viewport);
+  await page.goto(origin+'/promo.html');
+  const trigger=page.locator('#cineArtsTrack .studio-tile-link').first();
+  await trigger.scrollIntoViewIfNeeded();
+  const y=await page.evaluate(()=>scrollY);
+  await trigger.click();
+  const sheet=page.getByRole('dialog',{name:'Circo'}),close=sheet.getByRole('button',{name:'Cerrar detalles'});
+  const geom=await sheet.evaluate(d=>{
+   const b=d.getBoundingClientRect(),x=d.querySelector('button').getBoundingClientRect();
+   return {left:b.left,right:innerWidth-b.right,top:b.top,bottom:innerHeight-b.bottom,close:x.y,cta:d.querySelector('#studioDetailLink').getBoundingClientRect().bottom};
+  });
+  assert.ok(geom.left>=11&&geom.right>=11&&geom.top>=11&&geom.bottom>=11&&Math.abs(geom.top-geom.bottom)<=2,JSON.stringify({viewport,geom}));
+  assert.ok(geom.cta<=viewport.height-11);
+  assert.equal(await sheet.getByRole('link').getAttribute('href'),'/app.html?view=%2Fbuscar.html%3Fq%3Dcirco');
+  await page.mouse.click(3,3);await sheet.waitFor({state:'hidden'});
+  assert.ok(await trigger.evaluate(a=>document.activeElement===a));
+  assert.ok(await page.evaluate(prev=>Math.abs(scrollY-prev)<=2,y));
+  if(viewport.height<=480){
+   await trigger.evaluate(a=>a.dataset.studioDetail+=' '+('Texto de prueba para forzar el desplazamiento. '.repeat(50)));
+   await trigger.click();await sheet.waitFor();
+   const scroller=sheet.locator('.studio-detail-scroller');
+   const before=(await close.boundingBox()).y;
+   assert.ok(await scroller.evaluate(el=>el.scrollHeight>el.clientHeight));
+   await scroller.evaluate(el=>el.scrollTop=el.scrollHeight);
+   assert.equal((await close.boundingBox()).y,before);
+   assert.ok(await sheet.getByRole('link').evaluate(a=>a.getBoundingClientRect().bottom<=innerHeight-11));
+   await close.click();await sheet.waitFor({state:'hidden'});
+  }
+  const benefit=page.getByRole('link',{name:'Explorá sin cuenta',exact:true});
+  await benefit.click();
+  const smaller=page.getByRole('dialog',{name:'Explorá sin cuenta'});
+  assert.ok(await smaller.evaluate(d=>{const b=d.getBoundingClientRect();return b.top>=11&&Math.abs(b.top-(innerHeight-b.bottom))<=2;}));
+  await page.keyboard.press('Escape');await smaller.waitFor({state:'hidden'});
+  assert.ok(await benefit.evaluate(a=>a===document.activeElement));
+ }
  await fallback.close();
 }finally{await browser.close();}
