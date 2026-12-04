@@ -2,7 +2,8 @@
 const base=window.PLATFORM_API_BASE||window.UADAV_API_BASE;const reveal=()=>{document.documentElement.removeAttribute('data-landing-pending');document.documentElement.classList.remove('hero-loading');};if(!base){reveal();return;}const destinations={descubrir:'discover','index-v117':'discover',artistas:'artists',artista:'artists','para-artistas':'artists','en-vivo':'live',radio:'radios',cartelera:'cartelera','bolsa-trabajo':'jobs',usuario:'profile',buscar:'search','peliculas-series':'media',podcasts:'podcasts'};
 const blocks={videos:'discover',discover:'discover',creators:'artists',work:'jobs'};
 const optionalKeys=new Set(['live','radios','media','cartelera','podcasts']);
-let visibility={},visibilityKnown=false,editorialSceneIds='',liveConfig=null,refreshRun=0;
+let visibility={},visibilityKnown=false,editorialSceneIds='',liveConfig=null;
+let bootVisibilityPending=true,retryTimer=null,visibilityRefresh=null;
 const syncLiveSpot=()=>window.UADAVLandingLiveSpot?.sync(document,liveConfig,visibilityKnown?visibility:null);
 const cleanPath=path=>path.replace(/\.html$/i,'').replace(/\/$/,'');
 function applyVisibility(){
@@ -34,22 +35,36 @@ function applyVisibility(){
   window.UADAVLandingScene?.sync(base,editorialSceneIds,visibilityKnown&&visibility.artists!==false&&visibility.discover!==false);
 }
 function acceptVisibility(value){
-  if(!value||typeof value!=='object'||Array.isArray(value))return;
-  visibility=value;visibilityKnown=true;
+  if(!value||typeof value!=='object'||Array.isArray(value))return false;
+  visibility=value;visibilityKnown=true;return true;
 }
 const visibilitySignal=()=>typeof AbortSignal==='function'&&typeof AbortSignal.timeout==='function'?AbortSignal.timeout(12000):null;
 async function refreshVisibility(){
-  const run=++refreshRun;
   const dataReady=window.UADAVLandingLiveSpot?read('landing_config',visibilitySignal()).catch(()=>null):Promise.resolve(null);
   liveConfig=null;syncLiveSpot();
   try{
     const next=await read('web_visibility',visibilitySignal());
-    if(run!==refreshRun||!next)return;
-    acceptVisibility(next);applyVisibility();
+    if(!acceptVisibility(next))return;
+    applyVisibility();
     const nextLive=await dataReady;
-    if(run!==refreshRun)return;
     liveConfig=nextLive;syncLiveSpot();
   }catch{}
+}
+
+// One active-tab retry after startup failure. A tab return can use the same
+// attempt, but must not race startup or fork a refresh already in progress.
+function requestVisibilityRefresh(){
+  if(bootVisibilityPending||visibilityRefresh)return;
+  if(retryTimer!==null){clearTimeout(retryTimer);retryTimer=null;}
+  visibilityRefresh=refreshVisibility().finally(()=>{visibilityRefresh=null;});
+}
+function completeBootVisibility(value){
+  bootVisibilityPending=false;
+  if(acceptVisibility(value)){if(settled)applyVisibility();return;}
+  retryTimer=setTimeout(()=>{
+    retryTimer=null;
+    if(!document.hidden)requestVisibilityRefresh();
+  },1000);
 }
 
 // Config and public visibility are resolved together before the first landing view.
@@ -89,8 +104,8 @@ async function read(key,signal=ctl.signal){
 Promise.allSettled([
  read('landing_config').then(value=>{if(!settled)config=value;}),
  // Availability can settle independently after the shorter layout deadline.
- read('web_visibility',visibilitySignal()).then(value=>{acceptVisibility(value);if(settled)applyVisibility();}),
+ read('web_visibility',visibilitySignal()).then(completeBootVisibility,()=>completeBootVisibility(null)),
  read('site_pages').then(value=>{if(!settled)sitePages=value;})
 ]).then(finish);
-document.addEventListener('visibilitychange',()=>{if(settled&&!document.hidden)refreshVisibility()});
+document.addEventListener('visibilitychange',()=>{if(settled&&!document.hidden)requestVisibilityRefresh()});
 })();
