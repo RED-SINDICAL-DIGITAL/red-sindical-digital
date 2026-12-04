@@ -1243,3 +1243,29 @@ html[data-revista-tv] .revista-preview :is(a,button,summary,input):focus-visible
 }
 .revista-preview .revista-card-photo[hidden],
 .revista-preview .landing-card-art[style*="background-image"]>.revista-card-photo{display:none;}
+
+/* The account and close controls belong to the drawer chrome, not its scroller. */
+html:has(.revista-preview #editorialDrawer[open]){overflow:hidden;overscroll-behavior:none;}
+.revista-preview #editorialDrawer[open]{
+ display:grid;grid-template-rows:auto minmax(0,1fr) auto;gap:8px;
+ box-sizing:border-box;height:100%;height:100dvh;max-height:100dvh;overflow:hidden;
+ padding-block:max(10px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-bottom));
+}
+.revista-preview #editorialDrawer .editorial-drawer-bar{
+ position:static;box-sizing:border-box;margin:0;padding:0 0 6px;border-bottom:1px solid #ffffff19;
+}
+.revista-preview #editorialDrawer .revista-drawer-nav{
+ display:grid;align-content:start;gap:9px;min-height:0;max-height:100%;box-sizing:border-box;
+ margin:0;padding:1px 3px 3px 1px;overflow-y:auto;overflow-x:hidden;
+ overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#78b7c26b transparent;
+}
+.revista-preview #editorialDrawer .revista-drawer-main{gap:4px;}
+.revista-preview #editorialDrawer .revista-drawer-main a{min-height:44px;}
+.revista-preview #editorialDrawer .editorial-drawer-group h2{margin-block:2px 4px;}
+.revista-preview #editorialDrawer .editorial-drawer-links{gap:2px 6px;}
+.revista-preview #editorialDrawer .editorial-drawer-entry a{min-height:44px;}
+.revista-preview #editorialDrawer .editorial-drawer-account{
+ min-height:46px;margin:0;background:#17252b;border-color:#79dff47c;
+}
+.revista-preview #editorialDrawer .editorial-drawer-account:hover{background:#23424c;}
+.revista-preview #editorialDrawer :is(a,button):focus-visible{outline-offset:-2px;}
