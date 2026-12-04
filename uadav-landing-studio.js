@@ -34,6 +34,13 @@
    document.getElementById('studioDetailAction').textContent=trigger.dataset.studioAction;
    action.setAttribute('href',path.pathname+path.search+path.hash);
    const art=trigger.querySelector('.studio-poster-art');
+   const triggerPhoto=art?.querySelector('img');
+   const detailPhoto=detail.querySelector('.studio-detail-art img');
+   if(detailPhoto){
+    detailPhoto.hidden=!triggerPhoto;
+    if(triggerPhoto){detailPhoto.src=triggerPhoto.currentSrc||triggerPhoto.src;detailPhoto.style.objectPosition=triggerPhoto.style.objectPosition;}
+    else detailPhoto.removeAttribute('src');
+   }
    const preview=detail.querySelector('.studio-detail-art'),symbol=detail.querySelector('.studio-detail-symbol');
    preview.hidden=!art;
    symbol.hidden=!!art;

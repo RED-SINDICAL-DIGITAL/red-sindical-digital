@@ -1235,3 +1235,11 @@ html[data-revista-tv] .revista-preview :is(a,button,summary,input):focus-visible
  .revista-preview .studio-detail-dialog .studio-detail-art{aspect-ratio:2.55;}
  .revista-preview .studio-detail-dialog .studio-detail-symbol{margin-left:17px;}
 }
+
+/* Local editorial photos, cropped without stretching. Fall back to the existing
+   montage while a lazy image loads; custom Admin imagery wins in Collections. */
+.revista-preview .revista-card-photo{
+ position:absolute;inset:0;width:100%;height:100%;display:block;object-fit:cover;
+}
+.revista-preview .revista-card-photo[hidden],
+.revista-preview .landing-card-art[style*="background-image"]>.revista-card-photo{display:none;}

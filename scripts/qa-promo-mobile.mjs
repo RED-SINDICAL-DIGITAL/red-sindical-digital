@@ -49,6 +49,9 @@ try{
   assert.equal(new Set(art.map(x=>x.url+x.position)).size,6);
   const benefitSvg=page.locator('.catalogue-benefits .revista-benefit svg:visible').first();
   assert.ok((await benefitSvg.boundingBox()).width<=24);
+  const photos=await page.locator('main .revista-card-photo[src]').evaluateAll(nodes=>nodes.map(img=>img.getAttribute('src')));
+  assert.equal(photos.length,21);assert.equal(new Set(photos).size,21);
+  assert.ok(await page.locator('#cineArtsTrack .revista-card-photo').first().evaluate(img=>getComputedStyle(img).objectFit==='cover'));
   await page.screenshot({path:dir+'/promo-'+width+'x'+height+'.png',fullPage:true});
   const layout=await page.evaluate(()=>{
    const q=s=>document.querySelector(s),r=s=>q(s).getBoundingClientRect();
@@ -215,7 +218,7 @@ try{
    const expectLink=(name)=>drawer.getByRole('link',{name,exact:true,includeHidden:true});
    for(const title of ['Contenido','Artistas y trabajo','Ayuda'])assert.ok(await drawer.getByRole('heading',{name:title,exact:true}).isVisible());
    assert.equal(await expectLink('Iniciar sesión').count(),1);
-   assert.deepEqual(await drawer.locator('.revista-drawer-main a:visible').evaluateAll(links=>links.map(a=>a.textContent.trim())),['CatálogoDescubrí','Artistas']);
+   assert.deepEqual(await drawer.locator('.revista-drawer-main a:visible').evaluateAll(links=>links.map(a=>a.getAttribute('aria-label')||a.textContent.trim())),['Catálogo','Artistas']);
    assert.equal(await expectLink('Explorá gratis').getAttribute('href'),'/app.html?view=%2Findex-v117.html');
    assert.ok(await expectLink('Radio').isVisible());
    assert.equal(await expectLink('Radio').getAttribute('href'),'/app.html?view=%2Fradio.html');
@@ -240,7 +243,8 @@ try{
   }
   const footer=page.locator('footer');
   assert.equal(await footer.getByRole('link',{name:'Preguntas frecuentes'}).getAttribute('href'),'/guia.html#preguntas-frecuentes');
-  assert.equal(await footer.locator('.revista-footer-links a:visible').count(),7);
+  assert.equal(await footer.locator('.revista-footer-links a:visible').count(),8);
+  assert.equal(await footer.getByRole('link',{name:'Créditos de fotografías'}).getAttribute('href'),'/creditos-portada.html');
   assert.equal(await footer.locator('.cinema-footer-social').isVisible(),false);
   assert.equal(await page.locator('[data-editorial-live-slot]').isVisible(),false);
   assert.equal(await page.locator('[data-editorial-recent-slot]').isVisible(),false);
@@ -356,6 +360,7 @@ try{
    await trigger.click();
    await detail.waitFor({state:'visible'});
    assert.ok(await detail.locator('.studio-detail-art').isVisible());
+   assert.ok(await detail.locator('.studio-detail-art img').evaluate(async img=>{await img.decode();return img.naturalWidth>320&&img.src.endsWith('/circo.webp');}));
    assert.equal(await detail.locator('.studio-detail-symbol').isVisible(),false);
    assert.equal(await detail.getByRole('link',{name:'Ver propuestas'}).getAttribute('href'),await direct.getAttribute('href'));
    assert.ok(await detail.getByText(/circo, acrobacia y artes/).isVisible());
