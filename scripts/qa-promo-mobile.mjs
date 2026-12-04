@@ -225,7 +225,9 @@ try{
    await page.getByRole('button',{name:'Abrir menú'}).click();
    const drawer=page.getByRole('dialog');
    const expectLink=(name)=>drawer.getByRole('link',{name,exact:true,includeHidden:true});
-   for(const title of ['Contenido','Artistas y trabajo','Ayuda'])assert.ok(await drawer.getByRole('heading',{name:title,exact:true}).isVisible());
+   assert.deepEqual(await drawer.locator('summary').evaluateAll(items=>items.map(x=>x.textContent)),['Contenido','Artistas y trabajo','Ayuda']);
+   assert.equal(await drawer.locator('details[open]').count(),0);
+   assert.equal(await drawer.locator('.editorial-drawer-links a:visible').count(),0);
    assert.equal(await expectLink('Entrar a mi cuenta').count(),1);
    assert.ok(await drawer.locator('.editorial-drawer-links a:visible').evaluateAll(xs=>xs.every(x=>x.querySelector('svg[aria-hidden=true]'))));
    const accountVisible=await drawer.evaluate(d=>{
@@ -234,13 +236,18 @@ try{
    });
    assert.ok(accountVisible,'account remains visible below the inner scroll area');
    assert.deepEqual(await drawer.locator('.revista-drawer-main a:visible').evaluateAll(links=>links.map(a=>a.getAttribute('aria-label')||a.textContent.trim())),['Catálogo','Artistas']);
-   assert.equal(await expectLink('Explorá gratis').getAttribute('href'),'/app.html?view=%2Findex-v117.html');
+   assert.equal(await expectLink('Explorá gratis').count(),0);
+   await drawer.locator('#drawerDiscover').press('Enter');
+   assert.equal(await drawer.locator('details[open]').count(),1);
    assert.ok(await expectLink('Radio').isVisible());
    assert.equal(await expectLink('Radio').getAttribute('href'),'/app.html?view=%2Fradio.html');
    for(const key of ['En vivo','Cartelera','Podcasts'])assert.equal(await expectLink(key).isVisible(),false);
+   await drawer.locator('#drawerSupport').click();
+   assert.equal(await drawer.locator('details[open]').count(),1);
+   assert.equal(await expectLink('Radio').isVisible(),false);
    const guide=drawer.getByRole('link',{name:'Guía de uso',exact:true});
    assert.equal(await guide.getAttribute('href'),'/guia.html');
-   assert.equal(await guide.evaluate(a=>a.closest('section').querySelector('h2').textContent),'Ayuda');
+   assert.equal(await guide.evaluate(a=>a.closest('details').querySelector('summary').textContent),'Ayuda');
    assert.ok(await drawer.locator('nav a:visible').evaluateAll(items=>items.every(a=>{const r=a.getBoundingClientRect();return r.height>=44&&a.scrollWidth<=a.clientWidth+1;})));
    await page.screenshot({path:dir+'/promo-drawer-grouped-'+width+'.png'});
    if(width===1366){
@@ -248,6 +255,9 @@ try{
     const lockedPosition=await page.evaluate(()=>scrollY);
     await page.keyboard.press('Escape');await drawer.waitFor({state:'hidden'});
     assert.ok(await page.evaluate(y=>Math.abs(scrollY-y)<=1&&getComputedStyle(document.documentElement).overflowY!=='hidden',lockedPosition));
+    await page.getByRole('button',{name:'Abrir menú'}).click();
+    assert.equal(await drawer.locator('details[open]').count(),0);
+    await page.keyboard.press('Escape');await drawer.waitFor({state:'hidden'});
     await collection.scrollIntoViewIfNeeded();
     await page.screenshot({path:dir+'/promo-two-collections-1366.png'});
    }else{
@@ -316,6 +326,7 @@ try{
    const drawer=page.getByRole('dialog');
    const named=name=>drawer.getByRole('link',{name,exact:true,includeHidden:true});
    await page.locator('html[data-landing-visibility-known]').waitFor({state:'attached',timeout:4000});
+   await drawer.locator('#drawerDiscover').click();
    for(const route of ['en-vivo','cartelera','peliculas-series','podcasts']){
     const link=drawer.locator('a[href="/app.html?view=%2F'+route+'.html"]');
     assert.ok(await link.isVisible(),'enabled route: '+route);
@@ -323,6 +334,7 @@ try{
    for(const key of ['Radio','Artistas','Para artistas','Guía de uso'])assert.equal(await named(key).isVisible(),false);
    assert.equal(await named('Cartelera').getAttribute('href'),'/app.html?view=%2Fcartelera.html');
    const inner=drawer.locator('.revista-drawer-nav');
+   await drawer.locator('#drawerSupport').click();
    await named('Dispositivos').focus();
    assert.ok(await inner.evaluate(e=>{const link=e.querySelector('a[href="#dispositivos"]'),r=link.getBoundingClientRect(),n=e.getBoundingClientRect();return r.top>=n.top&&r.bottom<=n.bottom+1;}));
    assert.ok(await named('Entrar a mi cuenta').evaluate(a=>a.getBoundingClientRect().bottom<=innerHeight));
@@ -332,6 +344,7 @@ try{
    await page.goto(origin+'/promo.html',{waitUntil:'domcontentloaded'});
    await page.locator('#landingTitle').waitFor({state:'visible'});
    await page.getByRole('button',{name:'Abrir menú'}).click();
+   await drawer.locator('#drawerSupport').click();
    assert.ok(await named('Manual').isVisible());
    assert.equal(await named('Manual').getAttribute('href'),'/contacto.html#form');
    assert.equal(await named('Preguntas frecuentes').isVisible(),false);
@@ -342,7 +355,9 @@ try{
    await page.locator('#landingTitle').waitFor({state:'visible'});
    assert.equal(await page.locator('html').getAttribute('data-landing-visibility-known'),null);
    await page.getByRole('button',{name:'Abrir menú'}).click();
+   await drawer.locator('#drawerSupport').click();
    assert.ok(await named('Guía de uso').isVisible());
+   await drawer.locator('#drawerDiscover').click();
    assert.ok(await named('Artistas').isVisible());
    for(const route of ['radio','en-vivo','cartelera','podcasts','peliculas-series'])assert.equal(await drawer.locator('a[href="/app.html?view=%2F'+route+'.html"]').isVisible(),false);
    assert.equal(await page.locator('#cinemaCollectionsTrack a:visible').count(),6);
@@ -444,12 +459,11 @@ try{
  await fallback.route('**/api/**',route=>route.fulfill({json:route.request().url().endsWith('landing_config')?landing:{},headers:{'access-control-allow-origin':'*'}}));
  const page=await fallback.newPage();
  await page.goto(origin+'/promo.html');
- const ctl=page.getByRole('button',{name:'Reproducir video'});
- await page.locator('[data-motion-needs-start]').waitFor();
- const ownership=await ctl.evaluate(e=>getComputedStyle(e).pointerEvents==='auto'&&getComputedStyle(e).opacity==='1');
- assert.ok(ownership,'autoplay failure reveals a visually actionable control');
- await ctl.click();
- await page.locator('#landingHeroVideo').waitFor({state:'visible'});
- assert.ok(await page.locator('#landingHeroVideo').evaluate(v=>v.muted&&!v.paused));
+ assert.equal(await page.getByRole('button',{name:'Reproducir video'}).count(),0);
+ await page.waitForFunction(()=>document.getElementById('landingHeroVideo').dataset.testAutoplayBlocked==='true');
+ assert.equal(await page.locator('#landingHeroVideo').isVisible(),false);
+ assert.equal(await page.locator('#landingMotionControl').isVisible(),false);
+ await page.evaluate(()=>document.dispatchEvent(new Event('visibilitychange')));
+ assert.equal(await page.locator('#landingHeroVideo').isVisible(),false);
  await fallback.close();
 }finally{await browser.close();}
