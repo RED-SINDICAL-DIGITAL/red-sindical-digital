@@ -19,7 +19,14 @@ if(typeof document==='object')
  });
  close.addEventListener('click',()=>shut());
  drawer.addEventListener('cancel',event=>{event.preventDefault();shut();});
- drawer.addEventListener('close',()=>toggle.setAttribute('aria-expanded','false'));
+ const groups=[...drawer.querySelectorAll('details.revista-drawer-group')];
+ for(const group of groups)group.addEventListener('toggle',()=>{if(group.open)for(const other of groups)if(other!==group)other.open=false;});
+ drawer.addEventListener('close',()=>{
+  toggle.setAttribute('aria-expanded','false');
+  for(const group of groups)group.open=false;
+  const scroller=drawer.querySelector('.revista-drawer-nav');
+  if(scroller)scroller.scrollTop=0;
+ });
  drawer.addEventListener('click',event=>{
   const link=event.target.closest('a[href]');
   if(link){shut(!link.hash||link.pathname!==location.pathname);return;}

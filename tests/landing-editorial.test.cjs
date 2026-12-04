@@ -122,12 +122,12 @@ test('footer accordion remains stacked and unique outside the button row',()=>{
  assert.ok((html.match(/>Guía de uso</g)||[]).length>=2);
  assert.ok((html.split('<footer ')[1].match(/>Guía de uso</g)||[]).length>=1);
  const drawer=html.split('<dialog')[1].split('</dialog>')[0];
- assert.match(drawer,/id="drawerDiscover">Contenido/);
- assert.match(drawer,/id="drawerParticipate">Artistas y trabajo/);
- assert.match(drawer,/id="drawerSupport">Ayuda/);
+ assert.match(drawer,/id="drawerDiscover">.*<span>Contenido/);
+ assert.match(drawer,/id="drawerParticipate">.*<span>Artistas y trabajo/);
+ assert.match(drawer,/id="drawerSupport">.*<span>Ayuda/);
  assert.match(drawer,/data-site-page data-landing-link="footer_4_url"/);
- assert.match(drawer,/view=%2Fcartelera.html">Cartelera/);
- assert.match(drawer,/view=%2Fradio.html">Radio/);
+ assert.match(drawer,/view=%2Fcartelera.html">.*Cartelera/);
+ assert.match(drawer,/view=%2Fradio.html">.*Radio/);
  assert.doesNotMatch(html,/<footer[\s\S]+data-route="\/promo/);
 });
 
