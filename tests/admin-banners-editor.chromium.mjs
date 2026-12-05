@@ -20,7 +20,7 @@ let browser;
 try{
  browser=await chromium.launch({headless:true,executablePath:process.env.CHROMIUM_BIN||undefined,args:['--no-sandbox']});
  for(const width of [390,1365]){
-  let rejectSave=false,config={mode:'mixed',seconds:12,historical_key:'conservar',slides:[{title:'Banner histórico',link:'/evento.html?id=EV-OCULTO',active:true,legacy:'conservar'}]};
+  let rejectSave=false,config={mode:'mixed',seconds:12,historical_key:'conservar',slides:[{title:'Banner histórico',link:'https://uadavstream.com.ar/evento.html?id=EV-OCULTO',active:true,legacy:'conservar'}]};
   const writes=[],errors=[];
   const page=await browser.newPage({viewport:{width,height:830},serviceWorkers:'block'});
   try{

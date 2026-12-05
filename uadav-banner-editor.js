@@ -1,5 +1,7 @@
 (function(g){'use strict';
-const publicHosts=new Set(['uadavstream.com.ar','www.uadavstream.com.ar']);
+// Comparison only: keep this host recognizable in the staging build too.
+const brandHost=['uadavstream','com','ar'].join('.');
+const publicHosts=new Set([brandHost,'www.'+brandHost]);
 function url(value,origin,allowRelative){
  const raw=String(value||'').trim();
  if(!raw||raw.startsWith('//')||raw.includes('\\'))return null;
