@@ -3501,7 +3501,7 @@ CREATE INDEX IF NOT EXISTS idx_pro_orders_artist ON pro_payment_orders(artist_id
       let external=[],source='invidious',youtubeNext='';
       const ivRaw=await invidiousSearch(externalQ,'video',24,page);
       external=ivRaw.map(v=>{const id=String(v.videoId||v.id||'').trim();return{id,external_id:id,provider:'youtube',url:id?'https://www.youtube.com/watch?v='+id:'',titulo:v.title||'Video',descripcion:v.author||'YouTube',author:v.author||'YouTube',thumbnail:v.videoThumbnails?.find?.(t=>t?.quality==='high')?.url||v.videoThumbnails?.find?.(t=>t?.quality==='medium')?.url||v.videoThumbnails?.[0]?.url||'',categoria:'Video',duracion:Number(v.lengthSeconds||0),tipo:'video',content_type:'video'}}).filter(x=>x.id);
-      if(!external.length && env.YOUTUBE_API_KEY){
+      if(!external.length && await youtubeApiEnabled()){
         try{
           source='youtube_api';const token=requestedCursor.startsWith('yt:')?requestedCursor.slice(3):'';
           const qs=new URLSearchParams({part:'snippet',maxResults:'24',q:externalQ,type:'video',regionCode:'AR',relevanceLanguage:'es',order:'relevance',key:env.YOUTUBE_API_KEY});if(token)qs.set('pageToken',token);
@@ -3549,8 +3549,8 @@ CREATE INDEX IF NOT EXISTS idx_pro_orders_artist ON pro_payment_orders(artist_id
         if(items.length){ await env.UADAV_DB.put(cacheKey,JSON.stringify(items),{expirationTtl:21600}); return new Response(JSON.stringify(items),{headers:{...cors,'X-UADAV-Search-Source':'invidious'}}); }
       }
 
-      // 2) Optional official YouTube API fallback — only when explicitly enabled.
-      if (env.YOUTUBE_API_KEY) {
+      // 2) Optional official YouTube API fallback — respect the Admin setting.
+      if (await youtubeApiEnabled()) {
         try {
           const res = await fetch(`https://www.googleapis.com/youtube/v3/search?part=snippet&maxResults=24&q=${encodeURIComponent(contextualQ)}&type=video&regionCode=AR&relevanceLanguage=es&key=${env.YOUTUBE_API_KEY}`);
           const data = await res.json();
