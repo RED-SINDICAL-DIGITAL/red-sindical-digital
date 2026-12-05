@@ -68,3 +68,10 @@ Repetición local: `python docs/patches/ensayo-cartelera-visibilidad.py RESPALDO
 - Cotejado antes del cambio contra el Admin que sirve producción. En vez de seis formularios abiertos, muestra las fichas guardadas y agrega un borrador cuando hace falta, hasta seis visibles. Se puede cambiar el orden, poner en pausa o vincular a un evento con un selector. No hace falta copiar el enlace de una ficha.
 - Vista previa local de texto, imagen y botón, sin activar enlaces. Muestra si el modo de portada no incluye el banner, si está pausado o si el evento no figura visible. Un banner general sigue siendo independiente. El editor conserva configuraciones y campos históricos desconocidos.
 - Comprueba que otra sesión no haya cambiado la portada antes de guardar y vuelve a leerla antes de mostrar confirmación. Si falla el guardado, conserva el formulario abierto. Producción no se modificó; el contrato público del Worker sigue pendiente de la prueba remota aislada.
+
+### Publicidad: espacios fijos
+- Cotejado con el Admin servido en producción (`0663c65`, HTML `cb1a561e…`) y la ruta `/api/banners` del Worker activo de referencia. Se conserva el esquema y los espacios Superior, Entre secciones y Pie. No se cambia la publicación ni la segmentación.
+- Distingue sin pieza, activo y pausado. Guardar no reescribe espacios sin cambios y conserva los metadatos. Al quitar una imagen se elimina el HTML generado anterior sin tocar el código histórico de otros espacios.
+- Confirma cambios con una lectura posterior, advierte si hubo cambios de otra sesión y conserva el formulario ante errores. La comprobación previa no es un bloqueo transaccional y la lectura inmediata puede demorar si el KV todavía no refleja el guardado.
+- Si falla la carga de productos o campañas, no muestra cero; permanece accesible el editor de espacios. Gestión comercial tiene su propio acceso.
+- Prueba de navegador con datos ficticios, 390 y 1365 px: `CHROMIUM_BIN=/tmp/chromium node tests/admin-publicidad.chromium.mjs`.
