@@ -35,3 +35,12 @@ La operación diaria va primero. Las herramientas técnicas siguen disponibles e
 - Tipografía local, foco visible, blancos táctiles de al menos 44 px y formularios desplazables con acciones al pie. No se cargan fuentes externas.
 - El lector local de Excel de 952 kB sin comprimir se descarga bajo demanda para las acciones de planillas. No interviene en el acceso ni en el trabajo diario. Exportación XLSX comprobada en Chromium con la dependencia real.
 - Control visual y funcional a 320, 390, 768 y 1365 px con datos ficticios. Este acabado no habilita acciones que el Worker del entorno no soporta.
+
+## Cartelera: ensayo de visibilidad, no apto para publicar todavía
+El Admin utilizado en la revisión coincide byte por byte con producción. El ensayo partió de la copia acreditada del Worker `da179cbf`, no del Worker de staging. Con SQLite y KV ficticios se verificó:
+- Anterior: guardar un evento oculto lo vuelve a mostrar en la lista y en el acceso directo.
+- Propuesta: la visibilidad tiene un registro separado en D1. Ocultar, editar y aceptar o rechazar una solicitud de destaque conserva la ocultación, el título actualizado y el enlace externo. El mismo ID se restaura en la lista y el enlace directo. También cubre alias del API, feed, sitemap y colecciones automáticas; con D1 inaccesible, el listado y el enlace directo responden 503 sin mostrar la ficha.
+- Bloqueo de reversión reproducido: si se vuelve al Worker anterior mientras existe un evento ocultado con la propuesta, ese Worker no reconoce el registro D1 y vuelve a mostrarlo. No habilitar el control hasta contar con una reversión que conserve la ocultación o una etapa con datos no reales sin excepciones activas, según el alcance acordado.
+- Antes de ampliar: verificar entradas manuales de portada y colecciones, anuncios vinculados, caché de navegador/PWA y enlaces por URL, réplicas D1 y auditoría de cambios. El prototipo no migra fichas históricas ni reemplaza una prueba en staging compatible.
+
+Repetición local: `python docs/patches/ensayo-cartelera-visibilidad.py RESPALDO_EXACTO DESTINO_QA_NUEVO`; después `UADAV_CARTELERA_QA=DESTINO_QA_NUEVO node tests/admin-cartelera-visibilidad-worker.mjs`. El constructor verifica la huella y no cambia el archivo original.
