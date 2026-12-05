@@ -1021,6 +1021,32 @@ const uadavWorker = {
     const putJSON = (key, value) => env.UADAV_DB.put(key, JSON.stringify(value));
     const getArray = (key) => getJSON(key, []);
     const getObject = (key) => getJSON(key, {});
+    const affiliationPrefix='artist-affiliation:', affiliationOverride=Symbol('artistAffiliation');
+    const affiliationKey=id=>affiliationPrefix+id;
+    const affiliationId=a=>String(a?.id||a?.token||'').trim();
+    const storedAffiliation=row=>{
+      if(!row)return null;
+      const d=JSON.parse(row.value_json);
+      if(typeof d.verified!=='boolean'||!Number.isSafeInteger(d.revision)||d.revision<1)throw Error('Invalid stored affiliation');
+      return {verified:d.verified,revision:d.revision};
+    };
+    const currentAffiliation=async a=>{
+      if(!env.DB||!affiliationId(a))return {verified:a?.afiliado_verificado===true,revision:0};
+      const row=await env.DB.prepare('SELECT value_json FROM settings WHERE key=?').bind(affiliationKey(affiliationId(a))).first();
+      return storedAffiliation(row)||{verified:a.afiliado_verificado===true,revision:0};
+    };
+    let cachedAffiliationRows;
+    const affiliationRows=()=>cachedAffiliationRows||=(async()=>{
+      if(!env.DB)return new Map();
+      const rows=await env.DB.prepare("SELECT key,value_json FROM settings WHERE key GLOB 'artist-affiliation:*'").all();
+      return new Map((rows.results||[]).map(r=>[r.key.slice(affiliationPrefix.length),storedAffiliation(r)]));
+    })();
+    async function withAffiliations(items){
+      try{const states=await affiliationRows();return items.map(a=>{const state=states.get(affiliationId(a));return state?{...a,[affiliationOverride]:state.verified}:a});}
+      catch{return items;}
+    }
+    const readAffiliationForBenefits=async a=>{try{return (await currentAffiliation(a)).verified}catch{return false;}};
+
     // Request-local configuration: the same flags govern API and public UI.
     let platformConfigPromise;
     const platformConfig = () => platformConfigPromise ||= getObject('config_global');
@@ -2332,7 +2358,7 @@ CREATE INDEX IF NOT EXISTS idx_pro_orders_artist ON pro_payment_orders(artist_id
       if(!isAdmin())return json({error:'No autorizado'},401);if(hasD1()){try{const r=await env.DB.prepare(`SELECT * FROM cct_assessments ORDER BY created_at DESC LIMIT 500`).all();return json((r.results||[]).map(x=>({...x,payload:safeJSON(x.payload_json,{}),result:safeJSON(x.result_json,{})})));}catch(_){}}return json(await getArray('cct_assessments'));
     }
     if(path==='/api/artist/cct/resolve' && request.method==='POST'){
-      const b=await request.json().catch(()=>({}));const token=String(b.token||'').trim();if(!token)return json({error:'Token requerido'},400);const raw=await uadavReadArtistAccess(token,env);if(!raw)return json({error:'Acceso inválido'},401);let access;try{access=JSON.parse(raw)}catch{return json({error:'Acceso inválido'},401)};const artist=await artistFromD1(access.artist_id)||(await allCanonicalArtists()).find(a=>String(publicArtistFromItem(a).id)===String(access.artist_id));const p=artist?publicArtistFromItem(artist):null;if(!p||!p.afiliado_verificado)return json({error:'El Asistente CCT es un beneficio para afiliados UADAV verificados.'},403);b.artist_id=p.id;b.uadav_registered_artist=true;const result=resolveCct340(b,await cctScales(),await getJSON('cct_financial_config',{}));const item={id:makeId('CCT'),artist_id:p.id,category_code:String(b.category_code||''),venue_type:String(b.venue_type||''),status:'artist_review',created_by:'artist',payload_json:JSON.stringify(b),result_json:JSON.stringify(result),created_at:isoNow(),updated_at:isoNow()};if(hasD1())await safeD1('cct_assessment_artist',()=>env.DB.prepare(`INSERT INTO cct_assessments(id,artist_id,category_code,venue_type,status,created_by,payload_json,result_json,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?,?)`).bind(item.id,item.artist_id,item.category_code,item.venue_type,item.status,item.created_by,item.payload_json,item.result_json,item.created_at,item.updated_at).run());const list=await getArray('cct_assessments');list.unshift({...item,payload:b,result});await putJSON('cct_assessments',list.slice(0,3000));return json({success:true,result,assessment_id:item.id});
+      const b=await request.json().catch(()=>({}));const token=String(b.token||'').trim();if(!token)return json({error:'Token requerido'},400);const raw=await uadavReadArtistAccess(token,env);if(!raw)return json({error:'Acceso inválido'},401);let access;try{access=JSON.parse(raw)}catch{return json({error:'Acceso inválido'},401)};const artist=await artistFromD1(access.artist_id)||(await allCanonicalArtists()).find(a=>String(publicArtistFromItem(a).id)===String(access.artist_id));const p=artist?publicArtistFromItem(artist):null;if(!p||!await readAffiliationForBenefits(artist))return json({error:'El Asistente CCT es un beneficio para afiliados UADAV verificados.'},403);b.artist_id=p.id;b.uadav_registered_artist=true;const result=resolveCct340(b,await cctScales(),await getJSON('cct_financial_config',{}));const item={id:makeId('CCT'),artist_id:p.id,category_code:String(b.category_code||''),venue_type:String(b.venue_type||''),status:'artist_review',created_by:'artist',payload_json:JSON.stringify(b),result_json:JSON.stringify(result),created_at:isoNow(),updated_at:isoNow()};if(hasD1())await safeD1('cct_assessment_artist',()=>env.DB.prepare(`INSERT INTO cct_assessments(id,artist_id,category_code,venue_type,status,created_by,payload_json,result_json,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?,?)`).bind(item.id,item.artist_id,item.category_code,item.venue_type,item.status,item.created_by,item.payload_json,item.result_json,item.created_at,item.updated_at).run());const list=await getArray('cct_assessments');list.unshift({...item,payload:b,result});await putJSON('cct_assessments',list.slice(0,3000));return json({success:true,result,assessment_id:item.id});
     }
     if(path==='/api/artist/cct/history' && request.method==='GET'){
       const token=String(url.searchParams.get('token')||'').trim();if(!token)return json({error:'Token requerido'},400);const raw=await uadavReadArtistAccess(token,env);if(!raw)return json({error:'Acceso inválido'},401);let access;try{access=JSON.parse(raw)}catch{return json({error:'Acceso inválido'},401)};if(hasD1()){try{const r=await env.DB.prepare(`SELECT id,category_code,venue_type,status,result_json,created_at FROM cct_assessments WHERE artist_id=? ORDER BY created_at DESC LIMIT 50`).bind(String(access.artist_id)).all();return json((r.results||[]).map(x=>({...x,result:safeJSON(x.result_json,{})})));}catch(_){}}return json((await getArray('cct_assessments')).filter(x=>String(x.artist_id)===String(access.artist_id)).slice(0,50));
@@ -2962,6 +2988,40 @@ CREATE INDEX IF NOT EXISTS idx_pro_orders_artist ON pro_payment_orders(artist_id
       }catch(e){return json({error:String(e?.message||e)},502)}
     }
 
+    if(path==='/api/admin/artist-affiliation'){
+      const uncache={'Cache-Control':'no-store'};
+      if(!isAdmin())return json({error:'No autorizado'},401,uncache);
+      if(!['GET','PUT'].includes(request.method))return json({error:'Método no permitido'},405,uncache);
+      if(!env.DB)return json({error:'El guardado individual de afiliación no está disponible.'},503,uncache);
+      try{
+        if(request.method==='GET'&&!url.searchParams.has('id')){
+          const states=await affiliationRows();
+          return json({success:true,items:[...states].map(([id,state])=>({id,...state}))},200,uncache);
+        }
+        const body=request.method==='PUT'?await request.json().catch(()=>null):null;
+        const id=request.method==='GET'?url.searchParams.get('id'):body?.id;
+        if(typeof id!=='string'||!/^[A-Za-z0-9_-]{1,160}$/.test(id))return json({error:'Identificador de artista inválido.'},400,uncache);
+        if(request.method==='PUT'&&(!body||Object.keys(body).some(k=>!['id','verified','revision'].includes(k))||typeof body.verified!=='boolean'||!Number.isSafeInteger(body.revision)||body.revision<0||body.revision>=Number.MAX_SAFE_INTEGER))return json({error:'Ingresá un estado válido y la revisión actual.'},400,uncache);
+        const list=await getArray('artistas');
+        const artist=Array.isArray(list)?list.find(a=>a&&a.id===id&&!a.discovered&&!a.generated&&!a.editorial_seed):null;
+        if(!artist||await uadavDeletedArtist(env,id))return json({error:'No se encontró un perfil registrado editable.'},404,uncache);
+        const state=await currentAffiliation(artist);
+        if(request.method==='GET')return json({success:true,id,...state},200,uncache);
+        if(state.revision!==body.revision)return json({error:'La afiliación cambió. Cerrá y volvé a abrir para ver el estado actual.'},409,uncache);
+        if(state.verified===body.verified)return json({success:true,id,...state,changed:false},200,uncache);
+        const revision=state.revision+1,key=affiliationKey(id),now=isoNow();
+        const stored=JSON.stringify({verified:body.verified,revision,operation:crypto.randomUUID()});
+        const save=state.revision===0
+          ? env.DB.prepare('INSERT OR IGNORE INTO settings(key,value_json,updated_at) VALUES(?,?,?)').bind(key,stored,now)
+          : env.DB.prepare("UPDATE settings SET value_json=?, updated_at=? WHERE key=? AND json_extract(value_json,'$.revision')=?").bind(stored,now,key,state.revision);
+        const log=env.DB.prepare("INSERT INTO audit_log(actor_type,actor_name,action,entity_type,entity_id,meta_json,created_at) SELECT 'admin','Administración','artist_affiliation_update','artist',?,?,? WHERE EXISTS(SELECT 1 FROM settings WHERE key=? AND value_json=?)")
+          .bind(id,JSON.stringify({before:state.verified,after:body.verified,revision}),now,key,stored);
+        const [update]=await env.DB.batch([save,log]);
+        if(Number(update?.meta?.changes)!==1)return json({error:'La afiliación cambió. Cerrá y volvé a abrir para ver el estado actual.'},409,uncache);
+        return json({success:true,id,verified:body.verified,revision,changed:true},200,uncache);
+      }catch{return json({error:'No se pudo confirmar la afiliación. Volvé a abrir para comprobar el estado.'},503,uncache);}
+    }
+
     if (path === '/api/admin/artists/publish' && request.method === 'POST') {
       if (!isAdmin()) return json({ error: 'No autorizado' }, 401);
       const b=await request.json().catch(()=>({})); const artistId=String(b.artist_id||b.id||'').trim(); if(!artistId)return json({error:'artist_id requerido'},400);
@@ -3368,7 +3428,7 @@ CREATE INDEX IF NOT EXISTS idx_pro_orders_artist ON pro_payment_orders(artist_id
     }
 
     if (path === '/api/artistas') {
-      if (request.method === 'GET') { const arr=await allCanonicalArtists(); return json(isAdmin()?arr:arr.filter(uadavArtistPublicVisible).map(publicArtistFromItem)); }
+      if (request.method === 'GET') { const arr=await allCanonicalArtists(); return json(isAdmin()?arr:(await withAffiliations(arr)).filter(uadavArtistPublicVisible).map(publicArtistFromItem)); }
       if (!isAdmin()) return json({ error: 'No autorizado' }, 401);
       const body=await request.json().catch(()=>null); if(!Array.isArray(body))return json({error:'Se esperaba un arreglo de artistas'},400);
       await putJSON('artistas',body); const d1sync=await safeD1('sync_artists',()=>syncArtistsD1(body)); await audit('replace_artists','artists',null,{count:body.length}); return json({success:true,count:body.length,d1_sync:d1sync});
@@ -3723,7 +3783,7 @@ CREATE INDEX IF NOT EXISTS idx_pro_orders_artist ON pro_payment_orders(artist_id
       if(token){
         try{
           const raw=await uadavReadArtistAccess(token,env);
-          if(raw){const access=JSON.parse(raw);if(!access.expires||Date.now()<=access.expires){const artists=await getArray('artistas');const artist=artists.find(a=>String(publicArtistFromItem(a).id)===String(access.artist_id));if(artist){artist_id=String(access.artist_id);artist_nombre=String(artist.nombre_artistico||artist.nombre||'');perfil_verificado=artist.afiliado_verificado===true||artist.claimed===true}}}
+          if(raw){const access=JSON.parse(raw);if(!access.expires||Date.now()<=access.expires){const artists=await getArray('artistas');const artist=artists.find(a=>String(publicArtistFromItem(a).id)===String(access.artist_id));if(artist){artist_id=String(access.artist_id);artist_nombre=String(artist.nombre_artistico||artist.nombre||'');perfil_verificado=artist.claimed===true||await readAffiliationForBenefits(artist)}}}
         }catch(_){}
       }
       const list=await getArray('postulaciones_trabajo');
@@ -3924,7 +3984,7 @@ CREATE INDEX IF NOT EXISTS idx_pro_orders_artist ON pro_payment_orders(artist_id
       stats:a.stats||{},
       visible:uadavArtistPublicVisible(a),
       estado:a.estado||'catalogo',
-      afiliado_verificado:a.afiliado_verificado===true,
+      afiliado_verificado:a[affiliationOverride]??(a.afiliado_verificado===true),
       donacion_activa:canSupport&&a.donacion_activa===true,
       donation_url:canSupport?(a.donation_url||a.donacion_url||''):'',
       live_url:a.live_url||'',
@@ -4102,7 +4162,7 @@ CREATE INDEX IF NOT EXISTS idx_pro_orders_artist ON pro_payment_orders(artist_id
 
     if(path==='/api/public/artistas' && request.method==='GET'){
       const q=String(url.searchParams.get('search')||'').trim(); const category=String(url.searchParams.get('category')||'').trim(); const province=String(url.searchParams.get('province')||'').trim();
-      const d1=await artistsFromD1({search:q,category,province}); const kv=await allCanonicalArtists(); const map=new Map(); for(const a of (Array.isArray(d1)?d1:[])){const p=publicArtistFromItem(a);map.set(String(p.id||p.nombre).toLowerCase(),a)} for(const a of kv){const p=publicArtistFromItem(a),key=String(p.id||p.nombre).toLowerCase();map.set(key,{...(map.get(key)||{}),...a})} const arr=[...map.values()];
+      const d1=await artistsFromD1({search:q,category,province}); const kv=await allCanonicalArtists(); const map=new Map(); for(const a of (Array.isArray(d1)?d1:[])){const p=publicArtistFromItem(a);map.set(String(p.id||p.nombre).toLowerCase(),a)} for(const a of kv){const p=publicArtistFromItem(a),key=String(p.id||p.nombre).toLowerCase();map.set(key,{...(map.get(key)||{}),...a})} const arr=await withAffiliations([...map.values()]);
       return json(arr.map(publicArtistFromItem).filter(a=>{if(!a.visible||['suspendido','bloqueado','oculto'].includes(String(a.estado||'').toLowerCase()))return false;const text=normalizeSearchText([a.nombre,a.rubro,a.ciudad,a.provincia].join(' '));if(q&&!text.includes(normalizeSearchText(q)))return false;if(category&&!normalizeSearchText(a.rubro).includes(normalizeSearchText(category)))return false;return true}));
     }
     if(path==='/api/public/artist-shorts' && request.method==='GET'){
@@ -4174,7 +4234,7 @@ CREATE INDEX IF NOT EXISTS idx_pro_orders_artist ON pro_payment_orders(artist_id
       let found=arr.find(a=>{const p=publicArtistFromItem(a);const candidates=[a.id,a.token,a.canal,a.channel_id,a.youtube_id,a.nombre,a.nombre_artistico,p.id,p.canal,p.nombre];return candidates.some(v=>norm(v)===id);}) || arr.find(a=>{const p=publicArtistFromItem(a);const name=norm(p.nombre);return id&&name&&name===id.replace(/[_-]+/g,' ');});
       if(!found)found=await artistFromD1(rawId);
       if(!found)return json({error:'Artista no encontrado'},404);
-      const p=publicArtistFromItem(found); if(!p.visible)return json({error:'Perfil no disponible'},404,{'Cache-Control':'no-store'});
+      const [withStatus]=await withAffiliations([found]);const p=publicArtistFromItem(withStatus); if(!p.visible)return json({error:'Perfil no disponible'},404,{'Cache-Control':'no-store'});
       if(hasD1())try{const h=await env.DB.prepare('SELECT handle FROM artist_current_handles WHERE artist_id=?').bind(String(p.id)).first();if(h?.handle)p.username=h.handle}catch{}
       return json(p);
     }
@@ -4439,7 +4499,7 @@ CREATE INDEX IF NOT EXISTS idx_pro_orders_artist ON pro_payment_orders(artist_id
     }
 
     if(path==='/api/artista/access' && request.method==='GET'){
-      const token=String(url.searchParams.get('token')||'').trim(); if(!token)return json({error:'Token requerido'},400); const raw=await uadavReadArtistAccess(token,env); if(!raw)return json({error:'Acceso inválido o vencido'},401); const access=JSON.parse(raw); if(access.expires&&Date.now()>access.expires)return json({error:'Acceso vencido'},401); const arr=await allCanonicalArtists(); const artist=arr.find(a=>String(publicArtistFromItem(a).id)===String(access.artist_id)); if(!artist)return json({error:'Perfil no encontrado'},404); if(hasD1()){const owner=await env.DB.prepare("SELECT claim_id FROM artist_owners WHERE artist_id=? AND status='active' ORDER BY created_at ASC LIMIT 1").bind(String(access.artist_id)).first();if(access.claim_id?String(owner?.claim_id)!==String(access.claim_id):!!owner)return json({error:'Acceso revocado'},403)} const draft=await uadavArtistDraft(env,access.artist_id,access.claim_id);const response=json({artist:privateArtistFromItem({...artist,...uadavDraftPatch(draft)}),draft:{revision:draft?.revision||0,state:draft?.state||'none',updated_at:draft?.updated_at||null},access:{artist_id:access.artist_id,expires:access.expires,role:access.role||(access.claim_id?'owner':'legacy_manager'),verification:access.account_id?'account_linked':access.verification||'legacy_token',claim_id:access.claim_id||null,account_linked:!!access.account_id}});response.headers.set('Cache-Control','no-store');return response;
+      const token=String(url.searchParams.get('token')||'').trim(); if(!token)return json({error:'Token requerido'},400); const raw=await uadavReadArtistAccess(token,env); if(!raw)return json({error:'Acceso inválido o vencido'},401); const access=JSON.parse(raw); if(access.expires&&Date.now()>access.expires)return json({error:'Acceso vencido'},401); const arr=await allCanonicalArtists(); const artist=arr.find(a=>String(publicArtistFromItem(a).id)===String(access.artist_id)); if(!artist)return json({error:'Perfil no encontrado'},404); if(hasD1()){const owner=await env.DB.prepare("SELECT claim_id FROM artist_owners WHERE artist_id=? AND status='active' ORDER BY created_at ASC LIMIT 1").bind(String(access.artist_id)).first();if(access.claim_id?String(owner?.claim_id)!==String(access.claim_id):!!owner)return json({error:'Acceso revocado'},403)} const draft=await uadavArtistDraft(env,access.artist_id,access.claim_id);const response=json({artist:privateArtistFromItem({...(await withAffiliations([artist]))[0],...uadavDraftPatch(draft)}),draft:{revision:draft?.revision||0,state:draft?.state||'none',updated_at:draft?.updated_at||null},access:{artist_id:access.artist_id,expires:access.expires,role:access.role||(access.claim_id?'owner':'legacy_manager'),verification:access.account_id?'account_linked':access.verification||'legacy_token',claim_id:access.claim_id||null,account_linked:!!access.account_id}});response.headers.set('Cache-Control','no-store');return response;
     }
     if(path==='/api/artista/access' && request.method==='POST'){
       const b=await request.json().catch(()=>({})); const token=String(b.token||'').trim(); const raw=await uadavReadArtistAccess(token,env); if(!raw)return json({error:'Acceso inválido o vencido'},401); const access=JSON.parse(raw); if(access.expires&&Date.now()>access.expires)return json({error:'Acceso vencido'},401);
@@ -4544,14 +4604,14 @@ CREATE INDEX IF NOT EXISTS idx_pro_orders_artist ON pro_payment_orders(artist_id
       const raw=await uadavReadArtistAccess(token,env); if(!raw)return json({error:'Acceso inválido'},401); let access; try{access=JSON.parse(raw)}catch{return json({error:'Acceso inválido'},401)}
       if(access.expires&&Date.now()>access.expires)return json({error:'Acceso vencido'},401);
       const arr=await getArray('artistas'); const artist=arr.find(a=>String(publicArtistFromItem(a).id)===String(access.artist_id));
-      if(!artist)return json({error:'Artista no encontrado'},404); if(artist.afiliado_verificado!==true)return json({enabled:false,rights:null});
+      if(!artist)return json({error:'Artista no encontrado'},404); if(!await readAffiliationForBenefits(artist))return json({enabled:false,rights:null});
       return json({enabled:true,rights:artist.derechos_gremiales||{}});
     }
     if(path==='/api/artist/rights' && request.method==='POST'){
       const b=await request.json().catch(()=>({})); const token=String(b.token||'').trim(); if(!token)return json({error:'Token requerido'},400);
       const raw=await uadavReadArtistAccess(token,env); if(!raw)return json({error:'Acceso inválido'},401); let access; try{access=JSON.parse(raw)}catch{return json({error:'Acceso inválido'},401)}
       if(access.expires&&Date.now()>access.expires)return json({error:'Acceso vencido'},401);
-      const arr=await getArray('artistas'); const i=arr.findIndex(a=>String(publicArtistFromItem(a).id)===String(access.artist_id)); if(i<0)return json({error:'Artista no encontrado'},404); if(arr[i].afiliado_verificado!==true)return json({error:'Esta sección se habilita para afiliados UADAV verificados.'},403);
+      const arr=await getArray('artistas'); const i=arr.findIndex(a=>String(publicArtistFromItem(a).id)===String(access.artist_id)); if(i<0)return json({error:'Artista no encontrado'},404); if(!await readAffiliationForBenefits(arr[i]))return json({error:'Esta sección se habilita para afiliados UADAV verificados.'},403);
       arr[i].derechos_gremiales={sadaic:String(b.sadaic||'').slice(0,120),aadi:String(b.aadi||'').slice(0,120),capif:String(b.capif||'').slice(0,120),estado:String(b.estado||'pendiente').slice(0,60),documentos:Array.isArray(b.documentos)?b.documentos.slice(0,10):[],notas:String(b.notas||'').slice(0,1200),actualizado:new Date().toISOString()};
       arr[i].cambios_pendientes=true; await putJSON('artistas',arr); return json({success:true,rights:arr[i].derechos_gremiales,review_required:true});
     }
