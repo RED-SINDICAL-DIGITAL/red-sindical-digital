@@ -1,12 +1,40 @@
 (function(g){'use strict';const KEY='uadav_artist_discovery_v133',TTL=7*86400000,MAX=80,normal=v=>String(v||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
-function read(){try{const a=JSON.parse(localStorage.getItem(KEY)||'[]');return Array.isArray(a)?a.filter(x=>x&&x.visible!==false&&Date.now()-Number(x.seen_at||0)<TTL).slice(0,MAX):[]}catch{return[]}}
-function remember(a){if(!a||a.visible===false||a.review_level==='red'||!(a.nombre||a.nombre_artistico)||!(a.id||a.canal||a.channel_id))return;const item={id:String(a.id||'').slice(0,180),nombre:String(a.nombre||a.nombre_artistico).slice(0,180),nombre_artistico:String(a.nombre_artistico||a.nombre||'').slice(0,180),rubro:String(a.rubro||'Artista').slice(0,140),ciudad:String(a.ciudad||'').slice(0,140),provincia:String(a.provincia||a.province||'').slice(0,140),provincia_origen:String(a.provincia_origen||'').slice(0,140),genero:String(a.genero||a.genre||'').slice(0,140),foto:String(a.foto||a.thumbnail||'').slice(0,2000),portada:String(a.portada||'').slice(0,2000),bio:String(a.bio||'').slice(0,1200),bio_es:String(a.bio_es||'').slice(0,1200),canal:String(a.canal||a.channel_id||'').slice(0,100),discovered:a.existing===true?false:a.discovered===true,visible:true,seen_at:Date.now()};const key=identity(item);try{
+function read(){try{const a=JSON.parse(localStorage.getItem(KEY)||'[]');return Array.isArray(a)?a.filter(x=>x&&x.visible!==false&&Number(x.seen_at)>0&&Date.now()-Number(x.seen_at)>=0&&Date.now()-Number(x.seen_at)<TTL).slice(0,MAX):[]}catch{return[]}}
+function remember(a){if(!a||a.discovered===true&&Number(a.seen_at)>0||a.visible===false||a.review_level==='red'||!(a.nombre||a.nombre_artistico)||!(a.id||a.canal||a.channel_id))return;const item={id:String(a.id||'').slice(0,180),nombre:String(a.nombre||a.nombre_artistico).slice(0,180),nombre_artistico:String(a.nombre_artistico||a.nombre||'').slice(0,180),rubro:String(a.rubro||'Artista').slice(0,140),ciudad:String(a.ciudad||'').slice(0,140),provincia:String(a.provincia||a.province||'').slice(0,140),provincia_origen:String(a.provincia_origen||'').slice(0,140),genero:String(a.genero||a.genre||'').slice(0,140),foto:String(a.foto||a.thumbnail||'').slice(0,2000),portada:String(a.portada||'').slice(0,2000),bio:String(a.bio||'').slice(0,1200),bio_es:String(a.bio_es||'').slice(0,1200),canal:String(a.canal||a.channel_id||'').slice(0,100),discovered:a.existing===true?false:a.discovered===true,visible:true,seen_at:Date.now()};const key=identity(item);try{
  const recent=read();
  const previous=recent.find(x=>identity(x)===key);
  if(item.discovered&&previous?.discovered&&item.canal&&item.canal===previous.canal){
   for(const field of ['foto','portada','bio','bio_es'])if(!item[field])item[field]=previous[field]||'';
  }
  localStorage.setItem(KEY,JSON.stringify([item,...recent.filter(x=>identity(x)!==key)].slice(0,MAX)));g.dispatchEvent(new Event('uadav:artist-discovered'))}catch{}}
+const LOOKUP_KEY=KEY+'_explicit_refs',LOOKUP_TTL=86400000;
+const isChannelId=ref=>/^UC[A-Za-z0-9_-]{22}$/.test(ref);
+function cacheReference(value){
+ const ref=channelRef(value);
+ return isChannelId(ref)?ref:ref.startsWith('@')?ref.toLowerCase():'';
+}
+function referenceEntries(){
+ try{
+  const list=JSON.parse(localStorage.getItem(LOOKUP_KEY)||'[]');
+  if(!Array.isArray(list))return [];
+  return list.filter(x=>x&&typeof x.ref==='string'&&cacheReference(x.ref)===x.ref&&isChannelId(x.channel)&&Date.now()-x.at>=0&&Date.now()-x.at<LOOKUP_TTL).slice(0,MAX);
+ }catch{return []}
+}
+function rememberResolved(value,artist){
+ const ref=cacheReference(value),id=artist?.canal;
+ if(!ref||!isChannelId(id)||isChannelId(ref)&&ref!==id||artist.visible===false||artist.review_level==='red'||artist.discovered!==true||Number(artist.seen_at)>0)return;
+ remember(artist);
+ try{localStorage.setItem(LOOKUP_KEY,JSON.stringify([...new Set([ref,id])].map(ref=>({ref,channel:id,at:Date.now()})).concat(referenceEntries().filter(x=>x.ref!==ref&&x.ref!==id)).slice(0,MAX)))}catch{}
+}
+function recallResolved(value,catalog=[]){
+ const ref=cacheReference(value);if(!ref)return null;
+ const entry=referenceEntries().find(x=>x.ref===ref);
+ if(!entry)return null;
+ const local=read().find(a=>a.discovered===true&&a.canal===entry.channel);
+ if(!local)return null;
+ const own=catalog.find(a=>a.visible!==false&&!a.discovered&&!a.generated&&!a.editorial_seed&&a.review_level!=='red'&&[a.canal,a.channel_id,a.youtube_url,a.youtube].some(r=>channelRef(r)===entry.channel));
+ return own||local;
+}
 function identity(a){return a.canal||a.channel_id||a.id||normal(a.nombre||a.nombre_artistico)}
 function merge(catalog=[]){const seen=new Set(),result=[];const ordered=[...read().map(x=>catalog.find(a=>identity(a)===identity(x)||(a.id&&a.id===x.id))||x),...catalog];for(const a of ordered){if(!a||a.visible===false||!(a.id||a.canal||a.channel_id))continue;const keys=[identity(a),a.id].filter(Boolean);if(!keys.length||keys.some(k=>seen.has(k)))continue;keys.forEach(k=>seen.add(k));result.push(a)}return result}
 const confirmed={sandra:'UCefMqcCMiUxvMxdBtIFd6uw','sandra cretu':'UCefMqcCMiUxvMxdBtIFd6uw',roxette:'UCjVf2FirkZsEW8LN6nZcnog',sade:'UCegKDBFMUSQNeWe4FAB7aig',masterboy:'UC5-7ih_aKoazZr5Fk98HW9g',erasure:'UCYSJBcJ37dq0TJWTjJJu23Q',aqua:'UCXPUjGFDr4tcKkaFm6PiV-A'};
@@ -160,5 +188,5 @@ function followedProfileHref(a,origin){
  return profileHref({...copy,discovered:true,nombre:saved?.searchParams.get('discover')||a.nombre||a.nombre_artistico||''});
 }
 
-g.UADAVArtistDiscovery={confirmedMusicChannel,channelMatch,resolveTopic,directoryCards,preferredHandle,remember,rememberMatches,rankMatches,read,merge,find,identity,channelRef,profileHref,fromChannelInfo,rememberChannel,followedProfileHref};
+g.UADAVArtistDiscovery={confirmedMusicChannel,channelMatch,resolveTopic,directoryCards,preferredHandle,remember,rememberResolved,recallResolved,rememberMatches,rankMatches,read,merge,find,identity,channelRef,profileHref,fromChannelInfo,rememberChannel,followedProfileHref};
 })(globalThis);
