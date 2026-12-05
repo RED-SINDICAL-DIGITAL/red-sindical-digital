@@ -13,13 +13,19 @@ La operación diaria va primero. Las herramientas técnicas siguen disponibles e
 
 ## Pendiente antes de dar Admin por terminado
 1. Pendientes y Consultas: verificados en Chromium móvil y escritorio con datos ficticios. Pendiente contraste autenticado en el servidor de pruebas cuando se acredite paridad de rutas.
-2. Probar recorrido crear, editar, ocultar y restaurar en Cartelera y Bolsa con servidor de pruebas compatible. Verificar la edición segura de ocultos antes de desbloquearla.
-3. Revisar qué controles históricos de entradas y membresías quedan fuera de los formularios habituales. Conservar historial y exportación; no reactivar cobros o reservas.
-4. Probar Cuentas, Radio, publicidad y respaldo/importación en móvil y escritorio. No activar correo ni automatizaciones como parte de esta limpieza.
-5. Contrastar las rutas y permisos del Admin contra el Worker activo. No sustituir el Worker de producción por una copia de main; publicar solo con respaldo y restauración acreditados.
+2. Bolsa: el Worker activo devuelve solo oportunidades visibles incluso al Admin. El parche acotado `docs/patches/admin-bolsa-visibilidad.patch` se probó contra la copia exacta del Worker productivo `da179cbf`, con SQLite/KV sintéticos. No reemplazar el Worker con el de main. El Admin no habilita ocultar ni reactivar hasta que el servidor devuelva la lista privada compatible; la ruta pública se mantiene igual. Si falla la carga de Postulaciones, no muestra un cero ficticio.
+3. Cartelera: el Worker productivo no tiene el endpoint de ocultar/restaurar que espera el Admin, y tanto editar un evento como ciertas acciones de destacar fuerzan `published`. Antes de activar visibilidad, resolver y probar consistencia entre D1 y las listas KV, listado y enlace directo, y edición/destaque sin cambiar visibilidad.
+4. Revisar qué controles históricos de entradas y membresías quedan fuera de los formularios habituales. Conservar historial y exportación; no reactivar cobros o reservas.
+5. Probar Cuentas, Radio, publicidad y respaldo/importación en móvil y escritorio. No activar correo ni automatizaciones como parte de esta limpieza.
+6. Contrastar las rutas y permisos del Admin contra el Worker activo. No sustituir el Worker de producción por una copia de main; publicar solo con respaldo y restauración acreditados.
 
 ## Distinciones de producto
 - **Contrataciones**: consultas gratuitas al titular del perfil, sin tienda ni comisión.
 - **Cartelera**: si hay entradas, el enlace lleva al proveedor externo del organizador.
 - **Tienda de artista**: distinta de Contrataciones y de Apoyar. El código histórico menciona merchandising, pero el editor real y el perfil actual no ofrecen una tienda utilizable. En la etapa Artistas, habilitarla solo al titular activo de un perfil propio o reclamado y aprobado, cuando haya configurado y publicado su tienda; nunca a importados sin titular. Diseñar los permisos en el servidor y validar enlaces externos. No implica un sistema de cobros de UADAV.
 - Guardián, cobros propios y emisión desde la app quedan fuera de este candidato.
+
+
+## QA de Bolsa (sin conexión a producción)
+- `UADAV_WORKER_BASE=/ruta/al/respaldo node tests/admin-bolsa-visibilidad-worker.mjs` verifica la huella del Worker, reproduce el problema y ejecuta el cambio solo sobre una copia con datos ficticios.
+- `node tests/admin-bolsa-visibilidad.chromium.mjs` verifica ambos contratos: servidor anterior y servidor compatible, en pantallas móvil y escritorio. No usa credenciales reales.
