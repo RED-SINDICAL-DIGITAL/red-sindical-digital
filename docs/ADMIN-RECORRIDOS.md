@@ -29,3 +29,9 @@ La operación diaria va primero. Las herramientas técnicas siguen disponibles e
 ## QA de Bolsa (sin conexión a producción)
 - `UADAV_WORKER_BASE=/ruta/al/respaldo node tests/admin-bolsa-visibilidad-worker.mjs` verifica la huella del Worker, reproduce el problema y ejecuta el cambio solo sobre una copia con datos ficticios.
 - `node tests/admin-bolsa-visibilidad.chromium.mjs` verifica ambos contratos: servidor anterior y servidor compatible, en pantallas móvil y escritorio. No usa credenciales reales.
+
+## Acabado para PC y celular
+- Las tablas principales siguen siendo tablas en PC. En pantallas de hasta 900 px se representan como fichas con campos y acciones visibles. Se conserva el estado, el filtro, el orden de tabulación y la diferencia visual entre edición, acción principal y eliminación.
+- Tipografía local, foco visible, blancos táctiles de al menos 44 px y formularios desplazables con acciones al pie. No se cargan fuentes externas.
+- El lector local de Excel de 952 kB sin comprimir se descarga bajo demanda para las acciones de planillas. No interviene en el acceso ni en el trabajo diario. Exportación XLSX comprobada en Chromium con la dependencia real.
+- Control visual y funcional a 320, 390, 768 y 1365 px con datos ficticios. Este acabado no habilita acciones que el Worker del entorno no soporta.

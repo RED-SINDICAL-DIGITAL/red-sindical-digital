@@ -1,0 +1,102 @@
+/* Shared Admin surfaces. Desktop keeps its working tables; phone cards keep the actions in reach. */
+:root{
+ --text:#f4f7fc;--muted:#a7b3c6;--line:#303b50;--panel:#141d2a;
+ --admin-canvas:#0b1018;--admin-surface:#121a27;--admin-control:#0d1420;
+ --admin-accent:#245dcb;--admin-accent-hover:#2b63d2;--admin-focus:#8ac9ff;--radius:14px;
+}
+html,body{font:15px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif!important;background:var(--admin-canvas)!important}
+body{background:var(--admin-canvas)!important}
+.sidebar,.topbar{background:#101824!important;backdrop-filter:none}
+.sidebar-head,.login-brand{min-width:0}
+.brand-mark{background:var(--admin-accent);box-shadow:none;color:white}
+.topbar{gap:12px}
+.top-left,.top-right,.global-search{min-width:0}
+.top-title small,.nav-group-title{color:var(--muted)!important}
+.nav-group-title{font-size:11px!important;letter-spacing:.06em!important}
+.nav-btn{min-height:42px;border-radius:9px!important;color:#c1cde0!important}
+.nav-btn.active{background:#20365f!important;color:#f4f8ff!important;box-shadow:inset 3px 0 #8ac9ff!important}
+.nav-btn.active .nav-icon{color:#b5daff!important}
+.nav-search input,.global-search input,.input,.select,.textarea{background:var(--admin-control)!important;border-color:var(--line)!important}
+input::placeholder,textarea::placeholder{color:#9aa9be;opacity:1}
+.field label,.mini-label{font-size:13px;font-weight:650;text-transform:none;letter-spacing:normal;color:#d4deee}
+.view-head{align-items:flex-start}
+.view-head h1{font-size:clamp(1.6rem,2.2vw,2rem)!important;line-height:1.2;font-weight:750;letter-spacing:-.025em}
+.view-head p{max-width:68ch}
+.view-actions{justify-content:flex-end}
+.section-title h2,.admin-daily-actions h2{font-size:1.05rem}
+.card,.login-card{background:var(--admin-surface)!important;border-color:var(--line)!important;box-shadow:none!important;backdrop-filter:none}
+.admin-daily-actions .quick-card{padding:12px;text-align:left}
+.admin-daily-actions .quick-card strong{font-weight:700}
+.btn,.icon-btn{border-radius:10px!important;line-height:1.24;box-shadow:none!important}
+.btn{min-height:42px;padding:9px 13px;font-weight:700;white-space:normal;transition:background-color .13s,border-color .13s}
+.btn-sm{min-height:36px;font-size:.87rem}
+.btn:hover,.quick-card:hover{transform:none}
+.btn-primary{background:var(--admin-accent)!important;color:#fff!important;border:1px solid #4587f5!important}
+.btn-primary:not(:disabled):hover{background:var(--admin-accent-hover)!important}
+.btn-secondary{background:#1d2a3e!important;color:#edf4ff!important;border:1px solid #405370!important}
+.btn-secondary:not(:disabled):hover,.btn-ghost:not(:disabled):hover{background:#263955!important}
+.btn-ghost{color:#c7d7ed!important}
+.btn-danger{color:#ffb6c1!important;background:#321e2b!important;border:1px solid #854455!important}
+.btn-danger:not(:disabled):hover{background:#472537!important}
+.btn:disabled,.icon-btn:disabled{opacity:.56;cursor:not-allowed}
+:focus-visible{outline:3px solid var(--admin-focus)!important;outline-offset:2px}
+.tab{font-size:.87rem;min-height:36px;color:#bdcadd}
+.tab.active{background:#28416a;color:white}
+.table-wrap{background:#101824;border-color:var(--line);border-radius:12px}
+.table th{background:#1b2638;color:#c4d0e2;font-size:11px}
+.table td{color:#e5edfa}
+details.card>summary{min-height:44px;padding:10px 0;cursor:pointer}
+.notice{overflow-wrap:anywhere}
+dialog{background:var(--admin-surface);max-height:calc(100dvh - 30px);border-radius:14px}
+dialog[open]{display:flex;flex-direction:column}
+dialog::backdrop{backdrop-filter:none}
+.modal-body{min-height:0;overscroll-behavior:contain}
+.modal-foot{flex:0 0 auto;flex-wrap:wrap;gap:8px}
+.modal-foot button{max-width:100%}
+.admin-skip{position:fixed;z-index:120;top:8px;left:8px;padding:10px 16px;background:white;color:#101824;border-radius:8px;transform:translateY(-150%)}
+.admin-skip:focus{transform:none}
+@media(max-width:900px){
+ .nav-btn,.btn,.btn-sm,.icon-btn,.tab,.nav-search input,.global-search input,.field input,.field select{min-height:44px}
+ .icon-btn{min-width:44px}
+ .field input,.field select,.field textarea,.nav-search input,.global-search input{font-size:16px!important}
+ .mobile-menu{color:#f0f6ff!important;background:#203450!important}
+ .topbar{display:flex;gap:6px;padding-inline:8px}
+ .top-left{flex:1 1 auto;gap:6px}
+ .top-right{flex:0 0 auto;gap:4px}
+ .top-right .status-pill{display:none}
+ .top-right .icon-btn{padding:0}
+ .global-search input{padding-inline:9px 26px}
+ .global-search span{right:8px;pointer-events:none}
+ .view-head{display:grid;gap:10px!important}
+ .view-actions{justify-content:flex-start;flex-wrap:wrap!important;overflow:visible!important}
+ .view-actions .btn{flex:0 1 auto;min-width:0;overflow-wrap:anywhere}
+ .toolbar .tabs{flex-wrap:wrap;max-width:100%;gap:4px}
+ .toolbar .tabs .tab{flex:0 1 auto;white-space:normal}
+ .modal-body{max-height:none;padding:14px}
+ .modal-head,.modal-foot{padding:12px 14px}
+ .modal-foot button{flex:1 1 125px}
+ .main[data-cards='true'] .jobs-scroll-hint{display:none}
+ .main[data-cards='true'] .table-wrap:has(.table[data-card-table]){background:transparent;border:0;overflow:visible;scrollbar-gutter:auto}
+ .main[data-cards='true'] .table[data-card-table]{display:block;min-width:0;width:100%}
+ .main[data-cards='true'] .table[data-card-table] thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+ .main[data-cards='true'] .table[data-card-table] tbody{display:grid;gap:10px}
+ .main[data-cards='true'] .table[data-card-table] tbody tr{display:grid;min-width:0;background:var(--admin-surface);border:1px solid var(--line);border-radius:12px;padding:8px 12px}
+ .main[data-cards='true'] .table[data-card-table] td{display:block;min-width:0!important;white-space:normal!important;overflow-wrap:anywhere;padding:7px 0}
+ .main[data-cards='true'] .table[data-card-table] td:last-child{border-bottom:0}
+ .main[data-cards='true'] .admin-card-label{display:block;margin-bottom:2px;color:var(--muted);font-size:.76rem;font-weight:650}
+ .main[data-cards='true'] .table[data-card-table] .actions{display:flex;flex-wrap:wrap!important;gap:7px}
+ .main[data-cards='true'] .table[data-card-table] .btn{white-space:normal!important;min-width:0;max-width:100%;margin-block:2px}
+}
+.admin-card-label{display:none}
+@media(max-width:380px){.top-right a[title='Abrir sitio']{display:none}.top-right #logoutTop{display:none}}
+@media(prefers-reduced-motion:reduce){.sidebar,.btn,.toast,.quick-card{transition:none!important;animation:none!important}}
+/* Prefer one label per field, even on pages enhanced by the older responsive script. */
+@media(max-width:900px){
+ body[data-page="admin"] .main[data-cards='true'] .table[data-card-table] td[data-label]::before{content:none!important;display:none!important}
+ body[data-page="admin"] .main[data-cards='true'] .table[data-card-table] tbody tr{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px 12px;margin-bottom:0;padding:11px 12px;background:var(--admin-surface)}
+ body[data-page="admin"] .main[data-cards='true'] .table[data-card-table] :is(td:first-child,td:last-child,td[colspan]){grid-column:1/-1}
+ body[data-page="admin"] .main[data-cards='true'] .table[data-card-table] .admin-card-label{margin-bottom:1px}
+ body[data-page="admin"] .main[data-cards='true'] .table[data-card-table] td{padding:5px 0!important;border-bottom:0}
+}
+@media(max-width:620px){.top-right a[title='Abrir sitio'],.top-right #logoutTop{display:none}}
+@media(min-width:1025px){.jobs-table-wrap .table{min-width:960px}}

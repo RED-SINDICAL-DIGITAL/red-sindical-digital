@@ -72,7 +72,7 @@ try{
    assert.deepEqual(writes,[]);
    await detail.getByRole('button',{name:'Marcar como cerrada',exact:true}).click();
    await detail.waitFor({state:'hidden'});
-   await r.getByText('Cerrada',{exact:true}).waitFor();
+   await r.getByRole('cell',{name:'Cerrada',exact:true}).waitFor();
    assert.deepEqual(writes,[['/api/admin/artist-inquiries','PATCH',{id:'CONSULTA-QA',estado:'cerrada'}]]);
    assert.deepEqual(errors,[]);assert.ok(reads.includes('/api/admin/artist-inquiries'));
    console.log('PASS '+width+'px: consulta caída, reintento, búsqueda, historial, referencia exacta y cierre ficticio');
