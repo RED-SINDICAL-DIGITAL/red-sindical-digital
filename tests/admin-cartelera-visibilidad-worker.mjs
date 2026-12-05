@@ -6,6 +6,7 @@ if(!process.env.UADAV_CARTELERA_QA)throw Error('Definí UADAV_CARTELERA_QA con e
 const qa=resolve(process.env.UADAV_CARTELERA_QA);
 const oldWorker=(await import(pathToFileURL(resolve(qa,'worker-original.mjs')))).default;
 const candidate=(await import(pathToFileURL(resolve(qa,'worker-candidate.mjs')))).default;
+const rescue=(await import(pathToFileURL(resolve(qa,'worker-rescue.mjs')))).default;
 const DB=sqliteD1(),kv=new Map();
 const env={DB,ADMIN_KEY:'isolated-events-admin',UADAV_DB:{get:async k=>kv.get(k)||null,put:async(k,v)=>kv.set(k,v)}};
 const ADMIN=env.ADMIN_KEY;
@@ -62,15 +63,33 @@ try{
  // A rollback to the old Worker by itself would ignore the hide state.
  await expectedVisible(oldWorker,true,publicRoutes.slice(0,2));
  console.log('Bloqueo de reversión: el Worker anterior vuelve a mostrar una ficha ocultada por la candidata.');
+ // Route all reads and writes through the rescue version using the same D1/KV.
+ const rescueCall=(p,m,b)=>call(rescue,p,m,b,ADMIN);
+ const persisted=await DB.prepare("SELECT key,value_json,updated_at FROM settings WHERE key=?").bind('event-visibility:'+event.id).first();
+ await expectedVisible(rescue,false);
+ const restoredList=await rescueCall(visibility);
+ assert.equal(restoredList.data.visibility_writable,false);
+ assert.equal(restoredList.data.items.find(e=>e.id===event.id).estado,'hidden');
+ for(const action of ['hide','publish']){
+  assert.equal((await rescueCall(visibility,'POST',{id:event.id,action})).status,409);
+ }
+ assert.equal((await rescueCall('/api/cartelera','PUT',{id:event.id,titulo:'Editado en rescate',estado:'published'})).status,200);
+ kv.set('eventos_pendientes',JSON.stringify([event]));
+ assert.equal((await rescueCall('/api/eventos','PUT',{id:event.id,action:'reject_feature'})).data.item.estado,'hidden');
+ assert.deepEqual(await DB.prepare("SELECT key,value_json,updated_at FROM settings WHERE key=?").bind('event-visibility:'+event.id).first(),persisted);
+ await expectedVisible(rescue,false);
+ console.log('Rescate: conserva el oculto en todos los accesos y bloquea activar/desactivar visibilidad, pero permite seguir editando el evento.');
+
  const brokenDB={...DB,prepare(query){if(query.startsWith("SELECT key FROM settings WHERE key LIKE"))throw Error('QA D1 unavailable');return DB.prepare(query)}};
  env.DB=brokenDB;
- for(const path of ['/api/cartelera','/api/evento?id='+event.id]){
-  const r=await api(path);assert.ok(r.status>=500,path);assert.equal(JSON.stringify(r.data).includes(event.id),false);
+ for(const worker of [candidate,rescue])for(const path of ['/api/cartelera','/api/evento?id='+event.id]){
+  const r=await call(worker,path);assert.ok(r.status>=500,path);assert.equal(JSON.stringify(r.data).includes(event.id),false);
  }
  env.DB=DB;
  assert.equal((await admin(visibility,'POST',{id:event.id,action:'publish'})).data.item.estado,'published');
  await expectedVisible(candidate,true);
+ await expectedVisible(rescue,true);
  const final=await api('/api/evento?id='+event.id);
- assert.equal(final.data.titulo,'Editado en oculto');assert.equal(final.data.link_compra,event.link_compra);
+ assert.equal(final.data.titulo,'Editado en rescate');assert.equal(final.data.link_compra,event.link_compra);
  console.log('Candidata: lista, enlace, alias, federación y sitemap respetan ocultación; editar, aprobar y rechazar un destaque conservan estado y datos; restauración conserva el mismo ID.');
 }finally{DB.close()}

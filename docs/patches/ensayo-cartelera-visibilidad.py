@@ -54,7 +54,7 @@ once(point,"""    const eventVisibilityKey='event-visibility:';
       if(!hasD1())return json({error:'D1 requerido para cambiar visibilidad'},503);
       const reply=(body,status=200)=>{const res=json(body,status);res.headers.set('Cache-Control','private, no-store');return res};
       const {catalog,hidden}=await eventAdminCatalogue();
-      if(request.method==='GET')return reply({visibility_supported:true,items:[...catalog].map(([id,e])=>hidden.has(id)?{...e,estado:'hidden'}:e)});
+      if(request.method==='GET')return reply({visibility_supported:true,visibility_writable:true,items:[...catalog].map(([id,e])=>hidden.has(id)?{...e,estado:'hidden'}:e)});
       if(request.method!=='POST')return reply({error:'Método no permitido'},405);
       const b=await request.json().catch(()=>({})),id=String(b.id||'').trim(),e=catalog.get(id);
       if(!e)return reply({error:'Evento no encontrado'},404);
@@ -101,3 +101,18 @@ s=s[:start]+"""        if(['reject','reject_feature','feature_paid'].includes(bo
         }
 """+s[end:]
 (d/'worker-candidate.mjs').write_text(s)
+# Rescue shares the visibility contract with the candidate but cannot change it.
+# Still permits ordinary operations that preserve visibility; no mutation of the source.
+needle="      if(request.method!=='POST')return reply({error:'Método no permitido'},405);"
+begin=s.index("    if(path==='/api/admin/events/visibility'){")
+end=s.index("    if (path === '/api/eventos') {",begin)
+section=s[begin:end]
+assert section.count(needle)==1
+mutable=section.index(needle)
+section=section[:mutable].replace('visibility_writable:true','visibility_writable:false')+"""      if(request.method==='POST')return reply({error:'Los cambios de visibilidad están en pausa. Se conservan los eventos ocultos.'},409);
+      return reply({error:'Método no permitido'},405);
+    }
+
+"""
+(d/'worker-rescue.mjs').write_text(s[:begin]+section+s[end:])
+
