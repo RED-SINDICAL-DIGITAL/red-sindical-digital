@@ -1,0 +1,10 @@
+name = "uadav-afiliacion-temporal-20261205"
+main = "canary.mjs"
+compatibility_date = "2026-10-14"
+preview_urls = false
+[observability]
+enabled = false
+[[d1_databases]]
+binding = "DB"
+database_name = "uadav-afiliacion-temporal-20261205"
+database_id = "de977d13-855b-4f1f-be6f-7f802210bc8b"
