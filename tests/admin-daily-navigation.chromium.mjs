@@ -35,7 +35,8 @@ try{
     '/api/health':{ok:true,version:'QA'},'/api/admin/d1/status':{configured:true},
     '/api/admin/exceptions':{count:0,items:[]},'/api/admin/stats':{artists:1},
     '/api/artistas':[{id:'FAKE-ART',nombre:'Perfil ficticio',visible:false,estado:'oculto'}],
-    '/api/admin/artist-affiliation':{success:true,items:[]}
+    '/api/admin/artist-affiliation':{success:true,items:[]},
+    '/api/cartelera':[{id:'QA-EVENT',titulo:'Evento ficticio',lugar:'Sala de prueba',fecha:'2028-06-18',link_compra:'https://tickets.example.invalid/qa'}]
    };
    return r.fulfill({json:fixture[u.pathname]??[],headers:{'access-control-allow-origin':'*'}});
   });
@@ -67,6 +68,20 @@ try{
   assert.equal(await page.locator('#nav [data-view="audit"]').count(),1);
   await page.getByRole('button',{name:'Limpiar búsqueda',exact:true}).click();
   assert.equal(await sr.inputValue(),'');
+  if(!disabled){
+   await page.locator('#nav [data-view="events"]').click();
+   const ev=page.getByRole('row',{name:/Evento ficticio/});await ev.waitFor();
+   await ev.getByRole('button',{name:'Editar',exact:true}).click();
+   const ed=page.getByRole('dialog',{name:'Editar evento',exact:true});await ed.waitFor();
+   assert.equal(await ed.getByLabel('Enlace externo de entradas (opcional)',{exact:true}).inputValue(),'https://tickets.example.invalid/qa');
+   assert.ok(await ed.getByText(/UADAV Stream no cobra ni emite entradas/).isVisible());
+   assert.equal(await ed.locator('#eTicketMode,#eCapacity,#eTicketing').count(),0);
+   await ed.getByRole('button',{name:'Cancelar',exact:true}).click();
+   await page.getByRole('button',{name:/Crear evento/}).click();
+   const create=page.getByRole('dialog',{name:'Crear evento',exact:true});
+   await create.waitFor();assert.equal(await create.getByLabel('Enlace externo de entradas (opcional)',{exact:true}).inputValue(),'');
+   await create.getByRole('button',{name:'Cancelar',exact:true}).click();
+  }
   assert.deepEqual(writes,[]);assert.deepEqual(errors,[]);
   console.log('PASS '+width+'px'+(disabled?' módulos desactivados':'')+' · accesos, búsqueda, teclado y afiliación en solo lectura');
  }finally{await page.close();}
