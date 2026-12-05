@@ -1,0 +1,60 @@
+<!doctype html><html lang="es-AR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'none'; form-action 'none'; base-uri 'none'"><title>Demo de afiliación · UADAV Stream</title>
+<style>
+*{box-sizing:border-box}body,dialog{background:#10151e;color:#f3f5fc;font:17px/1.5 system-ui,sans-serif}body{margin:0}main{max-width:620px;margin:auto;padding:24px 18px}small,.hint{color:#bfc9db}h1{font-size:1.7rem;line-height:1.2}button,select{min-height:46px;font:inherit;border:1px solid #677b9b;border-radius:10px;background:#172235;color:#fff;padding:8px 14px}button{cursor:pointer}button:focus-visible,select:focus-visible{outline:3px solid #f3c86d;outline-offset:2px}button:disabled{opacity:.5;cursor:default}.btn-primary{background:#245bcb}.card,dialog{border:1px solid #455573;border-radius:16px;padding:18px}.card{margin-top:20px}dialog{width:min(92vw,480px)}dialog::backdrop{background:#040712be}#modalFoot{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px}label{display:block;margin-bottom:5px}.tag{color:#c1dcff;background:#233853;padding:2px 8px;border-radius:7px}#toasts{min-height:26px}
+</style></head>
+<body><main><p class="tag">DEMO · DATOS FICTICIOS</p><h1>Probá la afiliación individual</h1><p class="hint">Confirmá y quitá la confirmación de esta ficha de ejemplo. No usa tu clave, no se conecta a ninguna base y se reinicia al recargar.</p><section class="card"><strong>Artista de ejemplo</strong><p>Estado: <b id="badge">Sin confirmar</b></p><button type="button" onclick="editArtistAffiliation(0)">Editar afiliación</button></section><p id="toasts" role="status"></p></main><dialog id="modal" aria-labelledby="modalTitle"><h2 id="modalTitle"></h2><div id="modalBody"></div><div id="modalFoot"></div></dialog>
+<script>
+const $=id=>document.getElementById(id),arr=a=>Array.isArray(a)?a:[], ADMIN_STAGING_HOST=true;
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const S={view:'artists',cache:{artists:[{id:'ART-DEMO',nombre:'Artista de ejemplo'}]},artistAffiliations:new Map()};
+let fixture={success:true,id:'ART-DEMO',verified:false,revision:0};
+const api=async(path,opt={})=>{
+ if(!opt.method&&path==='admin/artist-affiliation?id=ART-DEMO')return {...fixture};
+ if(path!=='admin/artist-affiliation'||opt.method!=='PUT'||opt.body.id!==fixture.id||opt.body.revision!==fixture.revision)throw Error('Operación ficticia no válida');
+ fixture={...fixture,verified:opt.body.verified,revision:fixture.revision+1};return {...fixture};
+};
+const sel=(id,label,val,opts)=>`<div><label for="${id}">${esc(label)}</label><select id="${id}">${opts.map(([v,t])=>`<option value="${esc(v)}" ${v===val?'selected':''}>${esc(t)}</option>`).join('')}</select></div>`;
+const renderArtists=()=>{$('badge').textContent=S.artistAffiliations.get('ART-DEMO')?'Afiliación confirmada':'Sin confirmar'};
+const toast=msg=>$('toasts').textContent=msg;
+function modal(title,body,foot){$('modalTitle').textContent=title;$('modalBody').innerHTML=body;$('modalFoot').innerHTML=foot;$('modal').showModal()}
+window.closeModal=()=>{$('modal').close();$('modalBody').innerHTML='';$('modalFoot').innerHTML=''};
+window.editArtistAffiliation=async i=>{
+  const a=arr(S.cache.artists)[i];
+  if(typeof a?.id!=='string'||!a.id)return toast('Perfil no disponible. Actualizá Artistas.','bad');
+  modal('Editar afiliación',`<p>Artista: <strong>${esc(a.nombre_artistico||a.nombre||'Artista')}</strong></p><p id="artistAffiliationStatus" role="status" aria-live="polite">Consultando el estado…</p>`,'<button class="btn btn-ghost" onclick="closeModal()">Cancelar</button>');
+  const status=$('artistAffiliationStatus');
+  const same=()=> $('artistAffiliationStatus')===status&&$('modal').open;
+  try{
+    const state=await api('admin/artist-affiliation?id='+encodeURIComponent(a.id));
+    if(!same())return;
+    if(!state?.success||state.id!==a.id||typeof state.verified!=='boolean'||!Number.isSafeInteger(state.revision)||state.revision<0)throw Error('Respuesta de afiliación incompleta.');
+    status.textContent='Estado actual: '+(state.verified?'Afiliación confirmada.':'Sin confirmar.');
+    status.insertAdjacentHTML('afterend','<p>Confirmá solo una afiliación ya verificada. Esto no publica la ficha ni concede acceso a la cuenta.</p>');
+    status.insertAdjacentHTML('afterend',sel('artistAffiliationChoice','Afiliación',state.verified?'true':'false',[['false','Sin confirmar'],['true','Afiliación confirmada']]));
+    const choice=$('artistAffiliationChoice');
+    $('modalFoot').insertAdjacentHTML('beforeend','<button id="artistAffiliationSave" type="button" class="btn btn-primary">Guardar afiliación</button>');
+    const button=$('artistAffiliationSave');
+    const update=()=>{const next=choice.value==='true';button.disabled=next===state.verified;button.textContent=button.disabled?'Guardar afiliación':next?'Confirmar afiliación':'Quitar confirmación';};
+    choice.onchange=update;update();
+    choice.focus();
+    button.onclick=async()=>{
+      if(button.disabled||!same())return;
+      const next=choice.value==='true';
+      button.disabled=true;choice.disabled=true;status.textContent='Guardando afiliación…';
+      try{
+        const result=await api('admin/artist-affiliation',{method:'PUT',body:{id:a.id,verified:next,revision:state.revision}});
+        if(!result?.success||result.id!==a.id||result.verified!==next)throw Error('No se pudo confirmar el estado guardado.');
+        S.artistAffiliations ||= new Map();S.artistAffiliations.set(a.id,result.verified);
+        if(same()){closeModal();if(S.view==='artists')renderArtists();}
+        toast(result.verified?'Afiliación confirmada':'Afiliación revertida');
+      }catch(e){if(same())status.textContent=(e.message||'No se pudo guardar.')+' Cerrá y volvé a abrir para comprobar el estado.';}
+    };
+  }catch(e){
+    if(!same())return;
+    if(e.status===404&&/perfil registrado/i.test(e.message||'')){status.textContent='Esta ficha no es un perfil registrado editable. No se cambió la afiliación.';return}
+    status.textContent=ADMIN_STAGING_HOST
+      ?'No pude leer la afiliación desde la API de pruebas. En esta vista no se puede confirmar ni revertir. No se cambió nada.'
+      :'No pude leer el estado de afiliación. No se cambió nada. Cerrá y volvé a abrir para reintentar.';
+  }
+};
+</script></body></html>
