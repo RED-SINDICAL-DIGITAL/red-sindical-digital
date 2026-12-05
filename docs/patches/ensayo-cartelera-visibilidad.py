@@ -44,11 +44,43 @@ once(point,"""    const eventVisibilityKey='event-visibility:';
       }
       return {catalog,hidden};
     }
-    const publicVisibilityPaths=new Set(['/api/cartelera','/api/evento','/api/cartelera_aprobada','/api/eventos_publicados','/sitemap.xml','/api/seo/sitemap','/api/public/federated-feed','/api/collections']);
+    const publicVisibilityPaths=new Set(['/api/cartelera','/api/evento','/api/cartelera_aprobada','/api/eventos_publicados','/sitemap.xml','/api/seo/sitemap','/api/cartelera_slider','/api/public/federated-feed','/api/collections']);
     if(((request.method==='GET'&&publicVisibilityPaths.has(path)) && !(path==='/api/public/federated-feed'&&url.searchParams.get('kind')==='job'))||
        (isAdmin()&&((path==='/api/eventos'&&request.method==='PUT')||path==='/api/admin/events/visibility'))){
       try{await eventHiddenIds()}catch{const res=json({error:'No se pudo verificar la visibilidad de Cartelera'},503);res.headers.set('Cache-Control','no-store');return res}
     }
+    if(path==='/api/cartelera_slider'&&request.method==='GET'){
+      const config=await getObject('cartelera_slider');
+      if(isAdmin())return json(config,200,{'Cache-Control':'private, no-store'});
+      const {catalog,hidden}=await eventAdminCatalogue();
+      const brand=await platformConfig();
+      const origins=new Set([url.origin,'https://uadavstream.com.ar','https://www.uadavstream.com.ar']);
+      try{origins.add(new URL(brand?.seo?.canonical_origin).origin)}catch{}
+      const state=new Map([...catalog].map(([id,e])=>[id.trim().toLowerCase(),eventLegacyPublic(e)&&!hidden.has(id)]));
+      const hostOrigin='https://uadavstream.com.ar';
+      const linkInfo=(value,allowRelative)=>{
+        const raw=String(value||'').trim();
+        if(!raw||raw.startsWith('//'))return null;
+        const relative=raw.startsWith('/');
+        if(relative&&!allowRelative)return null;
+        try{const parsed=new URL(raw,hostOrigin);if(!['https:','http:'].includes(parsed.protocol)||parsed.username||parsed.password)return null;
+          if(!relative&&!/^https?:[/][/]/i.test(raw))return null;return {parsed,raw,relative}
+        }catch{return null}
+      };
+      const slides=[];
+      for(const row of Array.isArray(config.slides)?config.slides:[]){
+        if(!row?.title||row.active===false)continue;
+        const link=linkInfo(row.link,true);
+        if(link&&(link.relative||origins.has(link.parsed.origin))&&/^[/](?:evento|cartelera)(?:[.]html)?[/]?$/i.test(link.parsed.pathname)){
+          const id=String(link.parsed.searchParams.get('id')||'').trim().toLowerCase();
+          if(id&&state.get(id)!==true)continue;
+        }
+        slides.push({title:String(row.title).slice(0,180),description:String(row.description||'').slice(0,500),image:linkInfo(row.image,false)?.raw||'',link:link?.raw||'',button:String(row.button||'').slice(0,80),active:true});
+        if(slides.length===6)break;
+      }
+      return json({mode:['mixed','custom','featured','generic','off'].includes(config.mode)?config.mode:'mixed',seconds:Math.max(8,Math.min(30,Number(config.seconds)||12)),slides},200,{'Cache-Control':'no-store'});
+    }
+
     if(path==='/api/admin/events/visibility'){
       if(!isAdmin())return json({error:'No autorizado'},401);
       if(!hasD1())return json({error:'D1 requerido para cambiar visibilidad'},503);
