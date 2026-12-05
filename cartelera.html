@@ -32,49 +32,32 @@ function mergeEventSources(chunks){
  for(const rows of chunks)for(const x of rows||[])if(x?.id!=null&&String(x.id).trim())map.set(String(x.id),{...(map.get(String(x.id))||{}),...x});
  return [...map.values()];
 }
+let carteleraLoad=0;
 async function load(){
+ const turn=++carteleraLoad;campaignLoadVersion++;commercialStop?.();commercialStop=null;
+ current=[];commercialCampaigns=[];catalogReady=false;catalogPreview=false;
  $('count').textContent='Cargando agenda…';
+ $('grid').innerHTML='';$('premiumRail').textContent='';if($('heroSlider'))$('heroSlider').hidden=true;
  let pref='';try{pref=localStorage.getItem('uadav_region_preference')||''}catch{}
- const cachedParts={};let previewShown=false;const confirmedSources=new Set();
- const publicSource=(path,part)=>{
-  const cache=typeof window!=='undefined'?window.UADAVPublicCache:null;
-  if(!cache?.observePublic)return api(path).then(data=>{if(eventRows({status:'fulfilled',value:data})===null)throw Error('Catálogo inválido');confirmedSources.add(part);return data});
-  const observer=cache.observePublic(API+path,()=>api(path).then(data=>{if(eventRows({status:'fulfilled',value:data})===null)throw Error('Catálogo inválido');confirmedSources.add(part);return data}),(data,meta)=>{
-   if(!meta.cached)return;
-   const rows=eventRows({status:'fulfilled',value:data});
-   if(!rows?.length)return;
-   cachedParts[part]=rows;
-   const visible=mergeEventSources(Object.values(cachedParts));
-   if(!visible.length)return;
-   current=visible;catalogReady=true;catalogPreview=true;previewShown=true;
-   sliderConfig={mode:'off'};
-   render();
-  },{maxStale:120000,valid:data=>eventRows({status:'fulfilled',value:data})!==null});
-  return observer.fresh;
- };
  try{
   const feedPath='public/federated-feed?kind=event&limit=100'+(pref?'&province='+encodeURIComponent(pref):'');
   const [config,feed,catalog]=await Promise.allSettled([
-   api('cartelera_slider'),publicSource(feedPath,'feed'),publicSource('cartelera','catalog')
+   api('cartelera_slider'),api(feedPath),api('cartelera')
   ]);
+  if(turn!==carteleraLoad)return;
   sliderConfig=config.status==='fulfilled'&&config.value&&typeof config.value==='object'?config.value:{};
-  const ranked=confirmedSources.has('feed')?eventRows(feed):null,base=confirmedSources.has('catalog')?eventRows(catalog):null;
+  const ranked=eventRows(feed),base=eventRows(catalog);
   if(ranked===null&&base===null)throw Error('Agenda no disponible');
-  current=mergeEventSources([ranked,base]);catalogReady=true;catalogPreview=false;render();
+  current=mergeEventSources([ranked,base]);catalogReady=true;render();
   if(typeof window!=='undefined'&&window.UADAVCommercial){
-   commercialStop?.();const campaignVersion=++campaignLoadVersion;
+   const campaignVersion=++campaignLoadVersion;
    commercialStop=window.UADAVCommercial.watch(API,value=>{
     if(campaignVersion!==campaignLoadVersion)return;
     commercialCampaigns=value;render();
    });
   }
  }catch(error){
-  if(previewShown){
-   catalogPreview=true;render();
-   $('count').textContent+=' · Sin conexión, no se puede confirmar entradas ni eventos';
-   return;
-  }
-  catalogReady=false;catalogPreview=false;
+  if(turn!==carteleraLoad)return;
   $('count').textContent='Agenda sin cargar';
   $('premiumRail').textContent='No pudimos comprobar los destacados.';
   $('grid').innerHTML='<div class="empty" role="status">No pudimos cargar la cartelera. Revisá tu conexión y volvé a intentar. <button type="button" class="btn" id="retryCartelera">Reintentar carga</button></div>';
@@ -82,4 +65,6 @@ async function load(){
  }
 }
 $('searchForm').onsubmit=e=>{e.preventDefault();render()};$('filterBtn').onclick=render;$('clearEventFilters').onclick=()=>{for(const id of ['q','category','city','venue','from','free'])$(id).value='';when='';syncQuickFilters();render()};['category','city','venue','from','free'].forEach(x=>$(x).addEventListener(['category','free'].includes(x)?'change':'input',()=>{clearTimeout(window._ct);window._ct=setTimeout(render,180)}));document.querySelectorAll('#quick .chip').forEach(b=>b.onclick=()=>{when=b.dataset.when||'';syncQuickFilters();render()});$('heroPrev').onclick=()=>showHero(heroIndex-1);$('heroNext').onclick=()=>showHero(heroIndex+1);function movePremium(d){const r=$('premiumRail'),c=r.querySelector('.premium-card');r.scrollBy({left:d*((c?.getBoundingClientRect().width||500)+14),behavior:'smooth'})}$('premiumPrev').onclick=()=>movePremium(-1);$('premiumNext').onclick=()=>movePremium(1);$('premiumRail').addEventListener('wheel',e=>{if($('premiumRail').scrollWidth<=$('premiumRail').clientWidth+2)return;e.preventDefault();$('premiumRail').scrollLeft+=Math.abs(e.deltaX)>Math.abs(e.deltaY)?e.deltaX:e.deltaY},{passive:false});document.addEventListener('click',e=>{const a=e.target.closest('a[href^="/"]');if(!a||window.parent===window)return;e.preventDefault();navigate(a.getAttribute('href'))});function syncQuickFilters(){document.querySelectorAll('#quick .chip').forEach(b=>{const on=(b.dataset.when||'')===when;b.classList.toggle('active',on);b.setAttribute('aria-pressed',String(on))})}const initialFilters=UADAVEventView.filters(new URLSearchParams(location.search));for(const id of ['q','category','city','venue','from','free'])$(id).value=initialFilters[id];when=initialFilters.when;syncQuickFilters();load();
+window.addEventListener('pageshow',event=>{if(event.persisted)load()});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)load()});
 </script><script src="/uadav-app-bridge-v104.js?v=11719"></script></body></html>
