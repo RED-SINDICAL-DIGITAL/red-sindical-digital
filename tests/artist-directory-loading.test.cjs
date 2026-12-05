@@ -3,7 +3,7 @@ const html=fs.readFileSync('artistas.html','utf8');
 const code=html.slice(html.indexOf('function artistRows('),html.indexOf('function navigateArtist('));
 function setup(api){
  const nodes=Object.fromEntries(['grid','q','count','artistMore'].map(id=>[id,{value:'',textContent:'',innerHTML:'',hidden:false,setAttribute(k,v){this[k]=v},append(n){nodes[n.id]=n}}]));
- const c={api,Promise,Map,Array,String,Error,catalogPromise:null,catalogReady:false,directoryPending:false,all:[],window:{},document:{createElement:()=>({})},$:id=>nodes[id],esc:x=>x,categoryMatches:()=>true,UADAVArtistDiscovery:{identity:a=>a.id,merge:a=>a},render:a=>{c.rendered=a;c.directoryPending=false}};
+ const c={api,Promise,Map,Array,String,Error,catalogPromise:null,catalogReady:false,directoryPending:false,all:[],window:{},document:{createElement:()=>({})},$:id=>nodes[id],esc:x=>x,syncCategoryOptions:()=>{},categoryMatches:()=>true,UADAVArtistDiscovery:{identity:a=>a.id,merge:a=>a},render:a=>{c.rendered=a;c.directoryPending=false}};
  vm.runInNewContext(code,c);return {c,nodes};
 }
 test('unavailable catalogs show retry and never report a valid empty directory',async()=>{const h=setup(async()=>{throw Error('offline')});await h.c.load();assert.equal(h.c.catalogReady,false);assert.equal(h.c.rendered,undefined);assert.match(h.nodes.grid.innerHTML,/No pudimos cargar/);assert.equal(h.nodes.grid['aria-busy'],'false');assert.equal(h.nodes.artistMore.hidden,true);assert.equal(h.nodes.retryArtists.textContent,'Reintentar carga')});
