@@ -8,8 +8,11 @@ La operación diaria va primero. Las herramientas técnicas siguen disponibles e
 - El endpoint anterior de edición de Cartelera fuerza estado publicado. Admin impide guardar un evento oculto por esa vía hasta que exista y se ensaye una edición que preserve la visibilidad.
 - Cambiar un módulo no borra ni exige volver a confirmar opciones desconocidas ya guardadas; solo se verifican los controles que este Admin conoce.
 
+- Pendientes reúne las bandejas activas y abre el registro exacto, sin acciones de rechazo o cierre duplicadas. Consultas distingue caídas de bandejas vacías, incorpora búsqueda por palabras sin tildes y ordena por fecha. El historial de entradas está separado y en modo consulta.
+- Base autorizada del trabajo: Admin servido por producción cotejado byte a byte contra `0663c65460a2475a060842d3145df99142ae4d90`. La versión previa de pruebas no sustituye esta fuente.
+
 ## Pendiente antes de dar Admin por terminado
-1. Revisar las bandejas de Pendientes y Consultas con fichas ficticias. Separar avisos operativos, afiliación, contratación y destacados para no repetir acciones.
+1. Pendientes y Consultas: verificados en Chromium móvil y escritorio con datos ficticios. Pendiente contraste autenticado en el servidor de pruebas cuando se acredite paridad de rutas.
 2. Probar recorrido crear, editar, ocultar y restaurar en Cartelera y Bolsa con servidor de pruebas compatible. Verificar la edición segura de ocultos antes de desbloquearla.
 3. Revisar qué controles históricos de entradas y membresías quedan fuera de los formularios habituales. Conservar historial y exportación; no reactivar cobros o reservas.
 4. Probar Cuentas, Radio, publicidad y respaldo/importación en móvil y escritorio. No activar correo ni automatizaciones como parte de esta limpieza.
