@@ -14,8 +14,8 @@ test('home hero still reads current public landing configuration',()=>{
  assert.ok(start>=0,'Home must start the artist and confirmed event loaders');
  const boot=source.slice(start,source.indexOf('})();',start));
  assert.match(boot,/loadRadios\(\);loadJobs\(\);loadMedia\(\)/);
- assert.match(boot,/addEventListener\('pageshow',event=>\{if\(event.persisted\)loadEvents\(\)\}\)/);
- assert.match(boot,/addEventListener\('visibilitychange',\(\)=>\{if\(!document.hidden\)loadEvents\(\)\}\)/);
+ assert.match(boot,/addEventListener\('pageshow',event=>\{if\(event.persisted\)revalidateHomeEventSurfaces\(\)\}\)/);
+ assert.match(boot,/addEventListener\('visibilitychange',\(\)=>\{if\(!document.hidden\)revalidateHomeEventSurfaces\(\)\}\)/);
 });
 test('home hero playback, discovery and slider controls remain intact',()=>{
  for(const key of ['id="heroTitle"','id="heroPrimary"','id="heroSecondary"','id="heroPause"','id="heroControls"'])assert.ok(source.includes(key),key);
