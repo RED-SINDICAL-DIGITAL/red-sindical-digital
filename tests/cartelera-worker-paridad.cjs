@@ -1,7 +1,7 @@
 const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),{Miniflare}=require('miniflare');
 if(!process.env.UADAV_CARTELERA_QA)throw Error('Indicá el directorio generado en UADAV_CARTELERA_QA');
 const variants=['original','candidate','rescue'], key='isolated-functional-tests', external=[];
-const mf=new Miniflare({workers:variants.map(name=>({name,modules:true,script:fs.readFileSync(path.join(process.env.UADAV_CARTELERA_QA,'worker-'+name+'.mjs'),'utf8'),compatibilityDate:'2026-08-06',bindings:{ADMIN_KEY:key},d1Databases:{DB:'00000000-0000-4000-8000-00000000c481',DEMO_DB:'00000000-0000-4000-8000-00000000c482'},kvNamespaces:{UADAV_DB:'full-worker-qa-isolated'},outboundService:req=>{external.push(new URL(req.url).hostname);return new Response('red cerrada',{status:503})}}))});
+const mf=new Miniflare({workers:variants.map(name=>({name,modules:true,script:fs.readFileSync(path.join(process.env.UADAV_CARTELERA_QA,'worker-'+name+'.mjs'),'utf8'),compatibilityDate:'2026-08-27',bindings:{ADMIN_KEY:key},d1Databases:{DB:'00000000-0000-4000-8000-00000000c481',DEMO_DB:'00000000-0000-4000-8000-00000000c482'},kvNamespaces:{UADAV_DB:'full-worker-qa-isolated'},outboundService:req=>{external.push(new URL(req.url).hostname);return new Response('red cerrada',{status:503})}}))});
 const event={id:'QA-ARTS-EVENT-A',titulo:'Teatro Paridad',estado:'published',visible:true,fecha_inicio:'2099-06-10',fecha:'2099-06-10',ciudad:'Rosario',provincia:'Santa Fe',lugar:'Sala ficticia'};
 const second={...event,id:'QA-ARTS-EVENT-B',titulo:'Teatro control'};
 const call=async(w,p, method='GET',admin=false,input)=>{

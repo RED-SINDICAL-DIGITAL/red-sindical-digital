@@ -20,7 +20,7 @@ if(!qa)throw Error('Generá las tres variantes locales con ensayo-cartelera-visi
 const auth='solo-qa-cartelera-banners-local';
 const accountOrigin='https://qa-uadav.example.invalid';
 const workerOptions=async name=>({
- name,modules:true,script:await readFile(resolve(qa,'worker-'+name+'.mjs'),'utf8'),compatibilityDate:'2026-08-06',
+ name,modules:true,script:await readFile(resolve(qa,'worker-'+name+'.mjs'),'utf8'),compatibilityDate:'2026-08-27',
  bindings:{ADMIN_KEY:auth},d1Databases:{DB:'00000000-0000-4000-8000-00000000c481'},kvNamespaces:{UADAV_DB:'cartelera-qa-local-compartido'},
  outboundService:()=>new Response('Red externa no permitida en este ensayo',{status:503})
 });
