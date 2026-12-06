@@ -86,3 +86,8 @@ Repetición local: `python docs/patches/ensayo-cartelera-visibilidad.py RESPALDO
 - Cambiar la búsqueda retira las tarjetas anteriores; se descartan respuestas tardías, se diferencia sin resultados de un error y se conserva lo ya cargado si falla una página adicional.
 - La confirmación de eliminación sigue exigiendo escribir ELIMINAR. Antes de enviar, el editor comprueba identidad, revisión, nombre y que la cuenta no administre artistas. Si cambió desde que se abrió, no envía la eliminación.
 - Prueba sintética en Chromium 390 y 1365 px: paginación, cambio rápido de resultados, recuperación, consulta fallida y rechazo de confirmación con revisión cambiada; ninguna petición de borrado.
+
+### Radio: estado de la bandeja de pedidos
+- Cotejado con Admin servido en producción (`0663c65`, HTML `cb1a561e…`): el fallo de carga se convertía en una lista vacía. Se conserva el contrato de pedidos y el comportamiento de Emisoras, operadores y reproducción.
+- Si no se puede comprobar la lista, Radio muestra «Pedidos (no disponibles)» y ofrece reintentar; las emisoras siguen editables. «Pedidos 0» se muestra solo con respuesta válida. Revisar y reintentar no modifica pedidos.
+- Recorrido sintético de Chromium a 390 y 1365 px: error HTTP, respuesta inválida, vacío confirmado y recuperación de un pedido; sin escrituras.
