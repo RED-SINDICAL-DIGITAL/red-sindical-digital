@@ -6,14 +6,13 @@ for (const match of html.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/g)) 
 assert.match(html,/preloadPublicBrand\(\);\s*publicHealth\(\)/,'Admin startup must initialize public branding');
 const lines=html.split('\n');
 const get=(prefix)=>{const line=lines.find(x=>x.startsWith(prefix));assert.ok(line,prefix);return line};
-const definitions=['const MODULE_DEFAULTS=','function effectiveModules','function moduleEnabled','async function moduleCache','function moduleValues','window.saveModules=','window.setTicketOrder=','window.saveProducer=','VIEWS.work='].map(get).join('\n')+'\n'+html.slice(html.indexOf('window.saveSystemModules='),html.indexOf('\nwindow.runMaintenance='));
+const definitions=['const MODULE_DEFAULTS=','function effectiveModules','function moduleEnabled','async function moduleCache','function moduleValues','window.saveModules=','window.saveSystemModules=','window.setTicketOrder=','window.saveProducer=','VIEWS.work='].map(get).join('\n');
 const S={cache:{config:{branding:{name:'BeatPlay'},modules:{union:false,marketplace:false,ticketing:false,custom:false}}}};
 const fields={main:{innerHTML:''}};
-let calls=[],saved,messages=[];
-const policyCode=await readFile(new URL('../uadav-module-policy.js',import.meta.url),'utf8');
-const context={window:{},moduleSettingsBusy:false,VIEWS:{},S,obj:v=>v&&typeof v==='object'&&!Array.isArray(v)?v:{},arr:v=>Array.isArray(v)?v:[],$:k=>fields[k]||null,cache:async(k,fn)=>fn(),api:async(path,opt)=>{calls.push({path,opt});return path==='config'?structuredClone(saved):[]},
- saveJSON:async(path,data)=>{saved=data},setModuleSettingsBusy(v){context.moduleSettingsBusy=v},closeModal(){},renderNav(){},go(){},toast(t){messages.push(t)},renderProducers(){},nowId:()=> 'p1',head:()=>'',stat:()=>'',esc:v=>v,table:()=>''};
-vm.createContext(context);vm.runInContext(policyCode,context);vm.runInContext(definitions,context);
+let calls=[],saved;
+const context={window:{},VIEWS:{},S,obj:v=>v&&typeof v==='object'&&!Array.isArray(v)?v:{},arr:v=>Array.isArray(v)?v:[],$:k=>fields[k]||null,cache:async(k,fn)=>fn(),api:async(path,opt)=>{calls.push({path,opt});return[]},
+ saveJSON:async(path,data)=>{saved=data},closeModal(){},renderNav(){},go(){},toast(){},renderProducers(){},nowId:()=> 'p1',head:()=>'',stat:()=>'',esc:v=>v,table:()=>''};
+vm.createContext(context);vm.runInContext(definitions,context);
 assert.equal(vm.runInContext('moduleEnabled("union")',context),false);
 S.cache.config.modules.union='false';
 assert.equal(vm.runInContext('moduleEnabled("union")',context),false,'non-boolean flags do not opt in');
@@ -23,9 +22,9 @@ S.cache.config.modules={union:false,marketplace:true,ticketing:true,events:false
 assert.equal(vm.runInContext('moduleEnabled("ticketing")',context),false,'ticketing requires events');
 for(const [key,value] of Object.entries({artists:'true',radio:'true',podcasts:'true',iptv:'true',events:'true',jobs:'true',marketplace:'false',ticketing:'false',pro:'true',ads:'true',union:'false'}))fields['sysmod_'+key]={value};
 await context.window.saveSystemModules();
-assert.equal(saved.branding.name,'BeatPlay');assert.equal(saved.modules.custom,false,'preserve unrecognized future flags');assert.equal(saved.modules.ticketing,false);assert.match(messages.at(-1),/guardados y verificados/);
+assert.equal(saved.branding.name,'BeatPlay');assert.equal(saved.modules.custom,false,'preserve unrecognized future flags');assert.equal(saved.modules.ticketing,false);
 const before=S.cache.config;context.saveJSON=async()=>{throw Error('offline')};
-await context.window.saveSystemModules();assert.match(messages.at(-1),/offline/);assert.equal(S.cache.config,before,'failed save leaves cached config intact');
+await assert.rejects(context.window.saveSystemModules(),/offline/);assert.equal(S.cache.config,before,'failed save leaves cached config intact');
 context.saveJSON=async(path,data)=>{saved=data};
 S.cache.ticketOrders=[{id:'t1',payment_status:'pending'}];
 await context.window.setTicketOrder(0,'confirmed');

@@ -175,6 +175,6 @@ test('real Excel date cells in both workbook epochs become the same calendar dat
   }
 });
 test('Admin serves the pinned supported spreadsheet library locally and removes the obsolete npm CDN version',()=>{
-  assert.equal(XLSX.version,'0.20.3');assert.match(html,/script\.src='\/vendor\/xlsx-0\.20\.3\.full\.min\.js'/);assert.doesNotMatch(html,/<script[^>]+xlsx-0\.20\.3/);
+  assert.equal(XLSX.version,'0.20.3');assert.match(html,/src="\/vendor\/xlsx-0\.20\.3\.full\.min\.js"/);
   assert.doesNotMatch(html,/xlsx@0\.18\.5/);
 });

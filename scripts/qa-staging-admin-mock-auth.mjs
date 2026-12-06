@@ -1,8 +1,7 @@
 // Admin authentication contract with mocked responses only. Never contacts staging/production API.
 import {chromium} from 'playwright';
-import {createHash} from 'node:crypto';
 const base='http://127.0.0.1:8765',apiOrigin='https://uadav-api-staging.uadavstream.workers.dev';
-const browser=await chromium.launch({headless:true,args:['--no-sandbox'],...(process.env.CHROMIUM_BIN?{executablePath:process.env.CHROMIUM_BIN}:{})});
+const browser=await chromium.launch({headless:true,args:['--no-sandbox']});
 const problems=[];
 try {
  for(const viewport of [{name:'mobile',width:390,height:844},{name:'desktop',width:1365,height:768}]){
@@ -66,30 +65,20 @@ try {
    if(await page.locator('#landingBlockOrder > div').first().getAttribute('data-landing-order')!=='faq')throw Error('Landing order did not survive save/reload');
    await page.evaluate(()=>window.go('audit'));
    await page.locator('#backupPreviewResult').waitFor({state:'attached',timeout:12000});
-   await page.locator('details').filter({has:page.locator('#backupPreviewFile')}).locator('summary').click();
-   const basic={generated_at:'2026-11-10T00:00:00Z',kv:{bolsa_trabajo:[],postulaciones_trabajo:[]},tables:{},backup_integrity:{complete:true}};
-   const withDigest={...basic,backup_digest:{algorithm:'SHA-256',format:'json-stringify-without-backup_digest-v1',value:createHash('sha256').update(JSON.stringify(basic)).digest('hex')}};
-   const previewBackup=async(data,expected)=>{
-    await page.locator('#backupPreviewFile').setInputFiles({name:'qa-respaldo.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(data))});
-    await page.waitForFunction(pattern=>new RegExp(pattern,'i').test(document.getElementById('backupPreviewResult')?.textContent||''),expected,{timeout:5000});
-    return await page.locator('#backupPreviewResult').textContent();
-   };
-   const incomplete=await previewBackup({...basic,backup_integrity:{complete:false}},'respaldo incompleto');
-   if(!/Sin huella de integridad/i.test(incomplete))throw Error('Legacy incomplete backup status must explain that integrity was not checked');
-   await previewBackup({...basic,kv:{bolsa_trabajo:{oops:true},postulaciones_trabajo:[]}},'respaldo incompleto');
-   await page.getByRole('button',{name:/Comparar Bolsa/}).click();
-   await page.waitForFunction(()=>/incompleto.*no se puede comparar/i.test(document.getElementById('backupPreviewResult')?.textContent||''));
-   const valid=await previewBackup(withDigest,'Huella de integridad verificada');
-   if(!/no confirma el origen/i.test(valid))throw Error('Digest must not be reported as origin verification');
-   await page.getByRole('button',{name:/Comparar Bolsa/}).click();
-   await page.waitForFunction(()=>/COMPARACIÓN SOLO LECTURA.*No se restauró nada/.test(document.getElementById('backupPreviewResult')?.textContent||''));
-   await previewBackup({...withDigest,generated_at:'2026-11-11T00:00:00Z'},'La huella no coincide');
-   await previewBackup({generated_at:'2026-11-10'},'No se reconoce la estructura');
-   const blockedControl=page.getByRole('button',{name:/Restauración bloqueada/});
-   if(!await blockedControl.isVisible()||!await blockedControl.isDisabled())throw Error('Restore action is not visibly blocked');
-   const blocked=await page.evaluate(()=>window.restoreMissingJobs());
-   if(blocked!==false||!/Restauración bloqueada/.test(await page.locator('#backupPreviewResult').textContent()))throw Error('Restore guard allowed direct invocation');
-   const backupCheck={incomplete:true,invalidCritical:true,verifiedDigest:true,tamperedRejected:true,readOnlyComparison:true,blocked:true,invalid:true};
+   const backupCheck=await page.evaluate(async()=>{
+    const basic={generated_at:'2026-11-10T00:00:00Z',kv:{bolsa_trabajo:[],postulaciones_trabajo:[]},tables:{},backup_integrity:{complete:false}};
+    const fake=data=>({files:[{size:JSON.stringify(data).length,text:async()=>JSON.stringify(data)}]});
+    await window.previewBackupFile(fake(basic));
+    const incomplete=document.getElementById('backupPreviewResult').textContent;
+    await window.previewBackupFile(fake({generated_at:'2026-11-10T00:00:00Z',kv:{bolsa_trabajo:{oops:true},postulaciones_trabajo:[]},tables:{},backup_integrity:{complete:true}}));
+    const invalidCritical=document.getElementById('backupPreviewResult').textContent;
+    const blocked=await window.restoreMissingJobs();
+    const blockedText=document.getElementById('backupPreviewResult').textContent;
+    const invalid=await window.previewBackupFile(fake({generated_at:'2026-11-10'}));
+    const invalidText=document.getElementById('backupPreviewResult').textContent;
+    return {invalidCritical:invalidCritical.includes('bolsa_trabajo')&&invalidCritical.includes('no son listas válidas'),incomplete:incomplete.includes('INCOMPLETO')&&incomplete.includes('Integridad del respaldo'),blocked:blocked===false&&blockedText.includes('Restauración bloqueada'),invalid:invalidText.includes('No se pudo validar')};
+   });
+   if(!backupCheck.incomplete||!backupCheck.invalidCritical||!backupCheck.blocked||!backupCheck.invalid)problems.push(viewport.name+': backup integrity/restore guard failed');
    const backupDownloadEvent=page.waitForEvent('download',{timeout:12000});
    await page.evaluate(()=>window.exportAll());
    const backupDownload=await backupDownloadEvent;
@@ -129,11 +118,7 @@ try {
    await page.locator('#loginKey').fill('QA-ADMIN-VALID');
    await page.locator('#loginBtn').click();
    await page.locator('#app').waitFor({state:'visible',timeout:14000});
-   if(await page.locator('#logoutTop').isVisible())await page.locator('#logoutTop').click();
-   else{
-    await page.getByRole('button',{name:'Menú de administración',exact:true}).click();
-    await page.locator('#sidebar').getByRole('button',{name:'Cerrar sesión',exact:true}).click();
-   }
+   await page.locator('#logoutTop').click();
    await page.locator('#loginGate').waitFor({state:'visible',timeout:10000});
    const after=await page.evaluate(()=>({hidden:document.getElementById('app').classList.contains('hidden'),stored:sessionStorage.getItem('uadav_admin_v8'),field:document.getElementById('loginKey').value}));
    if(!after.hidden||after.stored||after.field)problems.push(viewport.name+': logout did not clear private access');

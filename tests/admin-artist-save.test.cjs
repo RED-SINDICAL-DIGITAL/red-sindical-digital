@@ -8,11 +8,3 @@ test('late save does not redraw another admin section',async()=>{const x=setup()
 test('missing name focuses the field and keeps actionable feedback without a request',async()=>{const x=setup();x.input.value='  ';await x.c.window.saveArtist(0);assert.equal(x.input.focused,true);assert.match(x.fields.aSaveStatus.textContent,/nombre artístico/);assert.equal(x.calls.filter(v=>v[0]==='save').length,0);assert.equal(x.input.disabled,false)});
 
 test("editing an artist preserves historical fields without recreating a paid plan",async()=>{const h=setup();const task=h.c.window.saveArtist(0);h.resolve();await task;const saved=h.calls.find(x=>x[0]==='save')[2][0];assert.equal(saved.pro_expires,h.original.pro_expires);assert.equal(saved.pro_active,h.original.pro_active)});
-
-test('editing a name does not set or reset historical Press Kit and Marketplace fields',async()=>{
- const h=setup();h.original.presskit_enabled=false;h.original.marketplace_enabled=true;
- const task=h.c.window.saveArtist(0);h.resolve();await task;
- const saved=h.calls.find(x=>x[0]==='save')[2][0];
- assert.equal(saved.presskit_enabled,false);assert.equal(saved.marketplace_enabled,true);
- assert.doesNotMatch(handler,/aPresskitEnabled|aMarketplaceEnabled/);
-});

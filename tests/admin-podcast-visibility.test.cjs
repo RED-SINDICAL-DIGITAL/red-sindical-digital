@@ -77,7 +77,7 @@ function moduleSaveHarness({fail=false,serverOverride=null}={}){
  let server={...cache.config,modules:{...cache.config.modules}};
  const events=[];
  const context={
-  S:{cache},window:null,MODULE_DEFAULTS:{artists:true,radio:true,podcasts:false},moduleSettingsBusy:false,setModuleSettingsBusy:value=>{context.moduleSettingsBusy=value},
+  S:{cache},window:null,moduleSettingsBusy:false,setModuleSettingsBusy:value=>{context.moduleSettingsBusy=value},
   obj:x=>x&&typeof x==='object'?x:{},
   moduleValues:()=>({podcasts:false,radio:false,artists:true}),
   saveJSON:async(path,data)=>{events.push('write');if(fail)throw Error('Network error');server={...data,modules:serverOverride||{...data.modules}}},
