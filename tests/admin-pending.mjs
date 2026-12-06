@@ -23,6 +23,9 @@ const api=async path=>{const source=sources.find(x=>x.path===path);if(source.typ
 const loaded=await ctx.UADAVPendingAdmin.load(api);assert.equal(loaded.rows.length,sources.length-1);assert.equal(loaded.failures.length,1);assert.equal(loaded.failures[0],'Moderación');assert.equal(loaded.counts.payments,undefined);assert.equal(loaded.counts.features,undefined);assert(!sources.some(s=>s.path==='admin/pro-features'||s.path==='admin/pro-payment-orders'));assert.equal(loaded.counts.eventHighlights,1);assert.equal(loaded.counts.moderation,0);
 console.log('PASS: summary loader counts pending highlights and reports failed inboxes');
 const admin=await readFile(new URL('../admin.html',import.meta.url),'utf8'),start=admin.indexOf('VIEWS.dashboard=async'),end=admin.indexOf('\n};',start),dashboard=admin.slice(start,end);
-assert.ok(dashboard.includes('UADAVPendingAdmin.load(api)'));assert.ok(!dashboard.includes("api('eventos')"));assert.ok(dashboard.includes('pendingSummary.failures'));
+assert.ok(dashboard.includes('UADAVPendingAdmin.load(api,pendingSourceEnabled)'));assert.ok(!dashboard.includes("api('eventos')"));assert.ok(dashboard.includes('pendingSummary.failures'));
 console.log('PASS: dashboard uses same pending loader and surfaces incomplete counts');
 assert.ok(admin.includes("window.UADAVOpenPendingEventHighlights=()=>{S.eventTab='pending';go('events')};"));assert.ok((await readFile(new URL('../uadav-pending-admin-v146.js',import.meta.url),'utf8')).includes('g.UADAVOpenPendingEventHighlights()'));console.log('PASS: reviewing an event highlight opens the exact Cartelera review tab');
+const requested=[];await ctx.UADAVPendingAdmin.load(async path=>{requested.push(path);return []},source=>source.type==='moderation');
+assert.deepEqual(requested,['admin/moderation/queue']);
+console.log('PASS: disabled inboxes are not requested');
