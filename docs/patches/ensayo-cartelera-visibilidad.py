@@ -112,6 +112,18 @@ once("const item=all.find(x=>String(x.id)===id && String(x.estado||'published')=
 once("const events=(await getArray('eventos_publicados')).filter(e=>e?.visible!==false).slice(0,50000);","const events=(await eventPublicRows(await getArray('eventos_publicados'))).slice(0,50000);")
 once("const events=(await getArray('cartelera_aprobada')).filter(x=>x&&!['deleted','expired','cancelled','cancelado','vencido'].includes(String(x.estado||'published').toLowerCase())).map(x=>({...x,feed_type:'event'}));","const events=kind==='job'?[]:(await eventPublicRows(await getArray('cartelera_aprobada'))).map(x=>({...x,feed_type:'event'}));")
 once("const events=(await getArray('eventos_publicados')).filter(x=>x&&String(x.estado||'published').toLowerCase()!=='hidden');","const events=await eventPublicRows(await getArray('eventos_publicados'));")
+# Public manual collections may store snapshots instead of resolving the event again.
+# Keep the stored collection intact so a later republication restores its entry.
+once("          if(mode==='manual')return col;", """          if(mode==='manual'){
+            if(!Array.isArray(col.items))return col;
+            const items=col.items.filter(item=>{
+              const kind=String(item?.type||item?.entity_type||'').trim().toLowerCase();
+              const id=String(item?.event_id??((kind==='event'||kind==='evento')?(item?.id??item?.entity_id??''):'')).trim();
+              return !id||!hiddenCollectionEvents.has(id);
+            });
+            return items.length===col.items.length?col:{...col,items};
+          }""")
+once("        const events=await eventPublicRows(await getArray('eventos_publicados'));\n        const norm=", "        const events=await eventPublicRows(await getArray('eventos_publicados'));\n        const hiddenCollectionEvents=await eventHiddenIds();\n        const norm=")
 # An ordinary edit must never accept visibility fields or apply the caller's status.
 once("const before={...list[i]}; list[i]={...list[i],...b,id:list[i].id,estado:'published',actualizado:isoNow()};","const before={...list[i]};const {estado:_state,status:_status,visible:_visible,...fields}=b;list[i]={...list[i],...fields,id:list[i].id,estado:before.estado||before.status||'published',actualizado:isoNow()};")
 # A separate endpoint prevents a downgraded server from accepting an edit via its unsafe legacy PUT.
