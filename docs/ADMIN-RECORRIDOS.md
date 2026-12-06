@@ -105,3 +105,8 @@ Repetición local: `python docs/patches/ensayo-cartelera-visibilidad.py RESPALDO
 ### Cartelera: filtro de visibilidad
 - Cotejado con el Admin servido en producción (`cb1a561e…`), que no separa la lista por visibilidad. El Admin candidato permite ver todos, visibles, ocultos u otros estados cuando el servidor confirma acceso al catálogo administrativo. Con la API anterior no muestra un filtro que no puede respaldar.
 - Filtrar no escribe ni cambia de ficha. Las fichas no visibles no ofrecen un enlace público; creación, editor, banners y destacados se mantienen separados. Prueba con tres estados ficticios en 390 y 1365 px.
+
+### Bolsa: encontrar y gestionar postulaciones
+- Cotejado con el Admin servido en producción (HTML `cb1a561e…`). El listado usaba los identificadores como referencia principal; ahora muestra y permite buscar el título de la oportunidad si ya se conoce, conserva ambos identificadores y no genera consultas adicionales.
+- Los estados se leen en castellano. Si falla el guardado, se conserva la selección en pantalla. Mientras se guarda solo se envía un cambio, asociado al identificador de la postulación y no al de la oferta. Se conserva la búsqueda al actualizar la fila confirmada.
+- Chromium 390 y 1365 px con ofertas y personas ficticias: búsqueda de una oferta, título ausente, error y reintento, confirmación del identificador correcto y bloqueo de doble envío.
