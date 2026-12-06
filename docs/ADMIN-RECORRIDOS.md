@@ -91,3 +91,8 @@ Repetición local: `python docs/patches/ensayo-cartelera-visibilidad.py RESPALDO
 - Cotejado con Admin servido en producción (`0663c65`, HTML `cb1a561e…`): el fallo de carga se convertía en una lista vacía. Se conserva el contrato de pedidos y el comportamiento de Emisoras, operadores y reproducción.
 - Si no se puede comprobar la lista, Radio muestra «Pedidos (no disponibles)» y ofrece reintentar; las emisoras siguen editables. «Pedidos 0» se muestra solo con respuesta válida. Revisar y reintentar no modifica pedidos.
 - Recorrido sintético de Chromium a 390 y 1365 px: error HTTP, respuesta inválida, vacío confirmado y recuperación de un pedido; sin escrituras.
+
+### Respaldo: revisión local y comparación sin restaurar
+- Cotejado con el Admin servido en producción (HTML `cb1a561e…`). Ahora se distinguen archivos incompletos, anteriores sin huella y con huella verificada. Una huella válida verifica el contenido, no quién lo generó.
+- La revisión del archivo no consulta la base ni lo sube. Comparar solicita la copia actual solo después de revisar el archivo, no escribe y no confunde distinto orden de claves con distinto contenido. Si se cambia de archivo o de pantalla, se descarta el resultado anterior. La restauración continúa bloqueada.
+- Chromium 390 y 1365 px con respaldos y ofertas ficticias: JSON inválido, huella alterada, cambio rápido de archivo, comparación de una oferta y ninguna escritura.
