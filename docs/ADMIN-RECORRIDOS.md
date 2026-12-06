@@ -101,3 +101,7 @@ Repetición local: `python docs/patches/ensayo-cartelera-visibilidad.py RESPALDO
 - Cotejado con el Admin servido en producción (HTML `cb1a561e…`) y el respaldo exacto del Worker `e8e92443…`. El servidor anterior republicaba al editar por la ruta común; las fichas ocultas no se envían a esa ruta.
 - Solo el candidato y su versión de rescate anuncian y admiten edición de ocultos en una ruta PATCH independiente. El Worker anterior la rechaza sin escribir; la ruta protegida no acepta cambios de visibilidad y rechaza fichas que ya no están ocultas.
 - Ensayo aislado con workerd, D1/KV y Chromium 390 y 1365 px: ocultar, editar desde Admin, conservar ficha y banner vinculados fuera del catálogo, mantener la pausa de visibilidad en rescate y republicar después con la corrección. No se publicó ningún Worker remoto.
+
+### Cartelera: filtro de visibilidad
+- Cotejado con el Admin servido en producción (`cb1a561e…`), que no separa la lista por visibilidad. El Admin candidato permite ver todos, visibles, ocultos u otros estados cuando el servidor confirma acceso al catálogo administrativo. Con la API anterior no muestra un filtro que no puede respaldar.
+- Filtrar no escribe ni cambia de ficha. Las fichas no visibles no ofrecen un enlace público; creación, editor, banners y destacados se mantienen separados. Prueba con tres estados ficticios en 390 y 1365 px.
