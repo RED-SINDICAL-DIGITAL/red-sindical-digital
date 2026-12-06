@@ -80,3 +80,9 @@ Repetición local: `python docs/patches/ensayo-cartelera-visibilidad.py RESPALDO
 - Comparado otra vez con producción (`0663c65`, Admin HTML `cb1a561e…`). La copia comprobada del Worker activo no declara el contrato territorial de `/api/advertising/policy`; el guardado en el admin ya exigía ese contrato, pero recién avisaba al final. No se cambian el Worker, la pauta pública ni los permisos.
 - Al entrar a Precios y destacados, el Admin verifica la capacidad disponible. Si no está confirmada, conserva el listado, permite ver detalles (solo lectura) y muestra cómo volver a comprobar. Los productos se gestionan por separado. Los resúmenes de Publicidad enlazan a una sola pantalla de gestión.
 - Chromium en 390 y 1365 px, con campañas ficticias: capacidad ausente y recuperación sin emitir escrituras. Por separado queda verificar la entrega pública de campañas bonificadas en un Worker de QA.
+
+### Cuentas personales: resultados y acciones validados
+- Referencia de producción: HTML `cb1a561e…` y script de cuentas `962dd974…`. El listado en producción busca por nombre; se conserva la separación de cuentas, artistas y correo. No se cambian la API ni los permisos.
+- Cambiar la búsqueda retira las tarjetas anteriores; se descartan respuestas tardías, se diferencia sin resultados de un error y se conserva lo ya cargado si falla una página adicional.
+- La confirmación de eliminación sigue exigiendo escribir ELIMINAR. Antes de enviar, el editor comprueba identidad, revisión, nombre y que la cuenta no administre artistas. Si cambió desde que se abrió, no envía la eliminación.
+- Prueba sintética en Chromium 390 y 1365 px: paginación, cambio rápido de resultados, recuperación, consulta fallida y rechazo de confirmación con revisión cambiada; ninguna petición de borrado.
