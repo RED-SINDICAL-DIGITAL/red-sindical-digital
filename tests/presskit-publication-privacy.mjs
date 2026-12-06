@@ -1,13 +1,18 @@
 import assert from 'node:assert/strict';import {readFile} from 'node:fs/promises';import {webcrypto} from 'node:crypto';import {sqliteD1} from './sqlite-d1.mjs';
 globalThis.crypto ||= webcrypto;
 const {default:worker}=await import('data:text/javascript;base64,'+Buffer.from(await readFile(new URL('../worker.js',import.meta.url),'utf8')).toString('base64'));
-const DB=sqliteD1(),kv=new Map(),id='QA-KIT-PRIVACY',token='ART-kit-privacy-123456789';
+const DB=sqliteD1(),kv=new Map(),id='QA-KIT-PRIVACY',token='ART-kit-privacy-123456789',claim='QA-KIT-LEGACY-OWNER';
 const env={DB,ADMIN_KEY:'local-kit-admin',UADAV_DB:{get:async k=>kv.get(k)||null,put:async(k,v)=>kv.set(k,v)}};
-kv.set('artistas',JSON.stringify([{id,nombre:'Ficticio',visible:true,presskit_enabled:true}]));kv.set('moderation_settings',JSON.stringify({enabled:false}));kv.set('artist_access_'+token,JSON.stringify({artist_id:id,expires:Date.now()+3600000}));
+kv.set('artistas',JSON.stringify([{id,nombre:'Ficticio',visible:true,claimed:true,claim_status:'approved',presskit_enabled:true}]));kv.set('moderation_settings',JSON.stringify({enabled:false}));kv.set('artist_access_'+token,JSON.stringify({artist_id:id,expires:Date.now()+3600000}));
 async function call(route,method='GET',body,auth=token){const r=await worker.fetch(new Request('https://isolated.example/api/'+route,{method,headers:{'Content-Type':'application/json',...(auth?{Authorization:'Bearer '+auth}:{})},...(body?{body:JSON.stringify(body)}:{})}),env,{});return {status:r.status,data:r.headers.get('Content-Type')?.includes('application/json')?await r.json():await r.text(),cache:r.headers.get('Cache-Control')};}
 try{
  await call('artist/plan?token='+token);
- assert.equal((await call('admin/artist-plan','PUT',{artist_id:id,plan:'pro',pro_expires_at:new Date(Date.now()+86400000).toISOString(),ai_enabled:false},env.ADMIN_KEY)).status,200);
+ // Explicitly exercise an existing enabled legacy kit, not a membership purchase or the public Admin UI.
+ const now=new Date().toISOString();
+ await DB.prepare("INSERT INTO artist_owners(artist_id,claim_id,status,created_at,updated_at) VALUES(?,?,'active',?,?)").bind(id,claim,now,now).run();
+ assert.equal((await call('artist/workspace')).status,403);
+ kv.set('artist_access_'+token,JSON.stringify({artist_id:id,claim_id:claim,expires:Date.now()+3600000}));
+ assert.equal((await call('artist/workspace')).data.pro,false);
  const data={kit:{name:'Presentación ficticia',bio:'Biografía pública',contact:'HIDDEN-CONTACT',trajectory:'HIDDEN-TRAJECTORY',video:'https://example.invalid/HIDDEN-VIDEO',appearance:{hidden_sections:['contact','trajectory','video','shows'],accent:'blue'}},shows:[{name:'HIDDEN-SHOW',price:'PRIVATE-PRICE'}],quotes:[{client:'PRIVATE-CLIENT',fee:'PRIVATE-FEE'}],agenda:[{notes:'PRIVATE-AGENDA'}],leads:[{contact:'PRIVATE-LEAD'}]};
  const published=await call('artist/workspace','PUT',{revision:0,data,publication:'publish'});assert.equal(published.status,200);assert.equal(published.data.published,true);
  const stored=await DB.prepare('SELECT public_json FROM artist_workspaces WHERE artist_id=?').bind(id).first();assert.equal(stored.public_json.includes('HIDDEN-CONTACT'),false,'new published snapshots must omit hidden data');
