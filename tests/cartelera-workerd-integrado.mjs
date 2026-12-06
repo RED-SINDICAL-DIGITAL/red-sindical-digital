@@ -27,6 +27,7 @@ const workerOptions=async name=>({
 const mf=new Miniflare({workers:await Promise.all(['candidate','rescue','original'].map(workerOptions))});
 let browser,backend='candidate';
 const id='EV-QA-BANNER',title='Evento sintético de la agenda',linked='Banner manual del evento',general='Banner general de ejemplo';
+const edited=title+' corregido',rescued=title+' revisado';
 const event={id,titulo:title,estado:'published',visible:true,fecha_inicio:'2099-10-10',fecha:'2099-10-10',lugar:'Sala ficticia',ciudad:'Rosario',portada:'https://images.example.invalid/evento.jpg'};
 const sliders={mode:'custom',private_note:'NO PUBLICAR',slides:[
  {title:linked,description:'Ficticio',link:'/evento.html?id='+id,image:'https://images.example.invalid/local.jpg',private_id:'NO PUBLICAR'},
@@ -48,6 +49,10 @@ try{
  const save=await call('candidate','cartelera_slider','PUT',sliders,true);
  assert.equal(save.status,200);
  assert.equal((await call('original','cartelera_slider')).status,401);
+ assert.equal((await call('original','admin/events/hidden-edit','PATCH',{id,titulo:'No editar'},true)).status,404);
+ assert.equal(await kv.get('admin_events_hidden-edit'),null);
+ assert.equal((await call('candidate','admin/events/hidden-edit','PATCH',{id,titulo:'No editar'})).status,401);
+ assert.equal((await call('candidate','admin/events/hidden-edit','PATCH',{id,titulo:'No editar'},true)).status,409);
  const visibleConfig=await call('candidate','cartelera_slider');
  assert.equal(visibleConfig.status,200);assert.equal(visibleConfig.cache,'no-store');
  assert.deepEqual(visibleConfig.data.slides.map(x=>x.title),[linked,general]);assert.doesNotMatch(JSON.stringify(visibleConfig.data),/NO PUBLICAR/);
@@ -61,7 +66,7 @@ try{
  await page.route('**/*',async route=>{
   const req=route.request(),u=new URL(req.url());
   if(!u.pathname.startsWith('/api/'))return u.origin===host?route.continue():route.abort();
-  const headers={'access-control-allow-origin':'*','access-control-allow-methods':'GET,POST,PUT,OPTIONS','access-control-allow-headers':'authorization,content-type'};
+  const headers={'access-control-allow-origin':'*','access-control-allow-methods':'GET,POST,PUT,PATCH,OPTIONS','access-control-allow-headers':'authorization,content-type'};
   if(req.method()==='OPTIONS')return route.fulfill({status:204,headers});
   const name=backend;if(req.method()!=='GET')traffic.push([name,req.method(),u.pathname]);
   const runtime=await mf.getWorker(name);
@@ -77,6 +82,13 @@ try{
  await page.locator('#loginKey').fill(auth);await page.locator('#loginBtn').click();
  const row=page.getByRole('row',{name:new RegExp(title)});await row.getByRole('button',{name:'Ocultar',exact:true}).click();
  await row.getByRole('button',{name:'Volver a publicar',exact:true}).waitFor();
+ await row.getByRole('button',{name:'Editar',exact:true}).click();
+ const dialog=page.getByRole('dialog',{name:'Editar evento',exact:true});await dialog.waitFor();
+ await dialog.getByText('El evento seguirá oculto al guardar.',{exact:true}).waitFor();
+ await dialog.locator('#eTitle').fill(edited);
+ await dialog.getByRole('button',{name:'Guardar evento',exact:true}).click();
+ await page.getByText(edited,{exact:true}).waitFor();
+ assert.equal((await call('candidate','admin/events/visibility','GET',null,true)).data.items.find(x=>x.id===id).estado,'hidden');
  assert.deepEqual((await call('candidate','cartelera_slider')).data.slides.map(x=>x.title),[general]);
  assert.equal((await call('candidate','evento?id='+id)).status,404);
  await goPublic();
@@ -88,14 +100,19 @@ try{
  assert.equal(await view().getByText(linked,{exact:true}).count(),0);
  assert.equal((await call('rescue','evento?id='+id)).status,404);
  assert.equal((await call('rescue','admin/events/visibility','POST',{id,action:'publish'},true)).status,409);
+ const editRescue=await call('rescue','admin/events/hidden-edit','PATCH',{id,titulo:rescued,estado:'published'},true);
+ assert.equal(editRescue.status,200);assert.equal(editRescue.data.item.estado,'hidden');
+ assert.equal((await call('rescue','evento?id='+id)).status,404);
+ assert.deepEqual((await call('rescue','cartelera_slider')).data.slides.map(x=>x.title),[general]);
  backend='candidate';
  assert.equal((await call('candidate','admin/events/visibility','POST',{id,action:'publish'},true)).status,200);
  await goPublic();
  await view().locator('#heroSlider').getByText(linked,{exact:true}).waitFor();
- assert.equal((await call('candidate','evento?id='+id)).status,200);
+ const restored=await call('candidate','evento?id='+id);assert.equal(restored.status,200);assert.equal(restored.data.titulo,rescued);
+ assert.deepEqual(traffic.filter(x=>x[2].includes('/events/hidden-edit')),[['candidate','PATCH','/api/admin/events/hidden-edit']]);
  assert.deepEqual(traffic.filter(x=>x[2].includes('/events/visibility')),[['candidate','POST','/api/admin/events/visibility']]);
  assert.deepEqual(errors,[]);
- console.log('PASS workerd + D1/KV + Chromium: Admin oculta, listado/detalle/banner vinculado desaparecen, banner general se conserva, rescate mantiene estado y la restauración devuelve la misma ficha.');
+ console.log('PASS workerd + D1/KV + Chromium: Admin oculta y corrige la ficha sin publicarla; rescate conserva estado y la republicación devuelve la misma ficha corregida.');
 }finally{
  await browser?.close();await mf.dispose();server.close();
 }

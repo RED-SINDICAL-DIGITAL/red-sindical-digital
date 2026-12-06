@@ -86,7 +86,7 @@ once(point,"""    const eventVisibilityKey='event-visibility:';
       if(!hasD1())return json({error:'D1 requerido para cambiar visibilidad'},503);
       const reply=(body,status=200)=>{const res=json(body,status);res.headers.set('Cache-Control','private, no-store');return res};
       const {catalog,hidden}=await eventAdminCatalogue();
-      if(request.method==='GET')return reply({visibility_supported:true,visibility_writable:true,items:[...catalog].map(([id,e])=>hidden.has(id)?{...e,estado:'hidden'}:e)});
+      if(request.method==='GET')return reply({visibility_supported:true,visibility_writable:true,hidden_edit_supported:true,items:[...catalog].map(([id,e])=>hidden.has(id)?{...e,estado:'hidden'}:e)});
       if(request.method!=='POST')return reply({error:'Método no permitido'},405);
       const b=await request.json().catch(()=>({})),id=String(b.id||'').trim(),e=catalog.get(id);
       if(!e)return reply({error:'Evento no encontrado'},404);
@@ -114,6 +114,19 @@ once("const events=(await getArray('cartelera_aprobada')).filter(x=>x&&!['delete
 once("const events=(await getArray('eventos_publicados')).filter(x=>x&&String(x.estado||'published').toLowerCase()!=='hidden');","const events=await eventPublicRows(await getArray('eventos_publicados'));")
 # An ordinary edit must never accept visibility fields or apply the caller's status.
 once("const before={...list[i]}; list[i]={...list[i],...b,id:list[i].id,estado:'published',actualizado:isoNow()};","const before={...list[i]};const {estado:_state,status:_status,visible:_visible,...fields}=b;list[i]={...list[i],...fields,id:list[i].id,estado:before.estado||before.status||'published',actualizado:isoNow()};")
+# A separate endpoint prevents a downgraded server from accepting an edit via its unsafe legacy PUT.
+once("    if (path === '/api/cartelera') {", """    if (path === '/api/cartelera' || path === '/api/admin/events/hidden-edit') {
+      const hiddenEdit=path==='/api/admin/events/hidden-edit';
+      if(hiddenEdit){
+        if(!isAdmin())return json({error:'No autorizado'},401);
+        if(request.method!=='PATCH')return json({error:'Método no permitido'},405);
+        if(!hasD1())return json({error:'D1 requerido para editar eventos ocultos'},503);
+      }""")
+legacy_update="      if(request.method==='PUT'){\n        const b=await request.json().catch(()=>({})); const list=await getArray(key); const i=list.findIndex(x=>String(x.id)===String(b.id)); if(i<0)return json({error:'Show no encontrado'},404);"
+once(legacy_update,legacy_update.replace("request.method==='PUT'","request.method==='PUT'||(hiddenEdit&&request.method==='PATCH')"))
+once("const before={...list[i]};const {estado:", """const before={...list[i]};const hiddenRows=hiddenEdit?await eventHiddenIds():null;if(hiddenEdit&&!hiddenRows.has(String(before.id))&&eventStatus(before)!=='hidden')return json({error:'El evento ya no está oculto. Actualizá la lista antes de editar.'},409);
+        const {estado:""")
+once("await audit('update_event','event',list[i].id,{}); return json({success:true,item:list[i],d1_sync:d1sync});","await audit('update_event','event',list[i].id,{}); return json({success:true,item:hiddenEdit?{...list[i],estado:'hidden'}:list[i],d1_sync:d1sync});")
 # Pending highlight records may be old snapshots. Only copy fields belonging to the highlight action.
 start=s.index("        if(body?.action==='reject' || body?.action==='reject_feature')")
 end=s.index("        return json({error:'Acción no reconocida'},400);",start)

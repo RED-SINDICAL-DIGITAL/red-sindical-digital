@@ -96,3 +96,8 @@ Repetición local: `python docs/patches/ensayo-cartelera-visibilidad.py RESPALDO
 - Cotejado con el Admin servido en producción (HTML `cb1a561e…`). Ahora se distinguen archivos incompletos, anteriores sin huella y con huella verificada. Una huella válida verifica el contenido, no quién lo generó.
 - La revisión del archivo no consulta la base ni lo sube. Comparar solicita la copia actual solo después de revisar el archivo, no escribe y no confunde distinto orden de claves con distinto contenido. Si se cambia de archivo o de pantalla, se descarta el resultado anterior. La restauración continúa bloqueada.
 - Chromium 390 y 1365 px con respaldos y ofertas ficticias: JSON inválido, huella alterada, cambio rápido de archivo, comparación de una oferta y ninguna escritura.
+
+### Cartelera: corregir una ficha sin volver a publicarla
+- Cotejado con el Admin servido en producción (HTML `cb1a561e…`) y el respaldo exacto del Worker `e8e92443…`. El servidor anterior republicaba al editar por la ruta común; las fichas ocultas no se envían a esa ruta.
+- Solo el candidato y su versión de rescate anuncian y admiten edición de ocultos en una ruta PATCH independiente. El Worker anterior la rechaza sin escribir; la ruta protegida no acepta cambios de visibilidad y rechaza fichas que ya no están ocultas.
+- Ensayo aislado con workerd, D1/KV y Chromium 390 y 1365 px: ocultar, editar desde Admin, conservar ficha y banner vinculados fuera del catálogo, mantener la pausa de visibilidad en rescate y republicar después con la corrección. No se publicó ningún Worker remoto.
