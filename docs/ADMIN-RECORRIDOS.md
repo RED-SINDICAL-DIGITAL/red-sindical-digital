@@ -75,3 +75,8 @@ Repetición local: `python docs/patches/ensayo-cartelera-visibilidad.py RESPALDO
 - Confirma cambios con una lectura posterior, advierte si hubo cambios de otra sesión y conserva el formulario ante errores. La comprobación previa no es un bloqueo transaccional y la lectura inmediata puede demorar si el KV todavía no refleja el guardado.
 - Si falla la carga de productos o campañas, no muestra cero; permanece accesible el editor de espacios. Gestión comercial tiene su propio acceso.
 - Prueba de navegador con datos ficticios, 390 y 1365 px: `CHROMIUM_BIN=/tmp/chromium node tests/admin-publicidad.chromium.mjs`.
+
+### Campañas: vista de consulta si el servidor no confirma soporte
+- Comparado otra vez con producción (`0663c65`, Admin HTML `cb1a561e…`). La copia comprobada del Worker activo no declara el contrato territorial de `/api/advertising/policy`; el guardado en el admin ya exigía ese contrato, pero recién avisaba al final. No se cambian el Worker, la pauta pública ni los permisos.
+- Al entrar a Precios y destacados, el Admin verifica la capacidad disponible. Si no está confirmada, conserva el listado, permite ver detalles (solo lectura) y muestra cómo volver a comprobar. Los productos se gestionan por separado. Los resúmenes de Publicidad enlazan a una sola pantalla de gestión.
+- Chromium en 390 y 1365 px, con campañas ficticias: capacidad ausente y recuperación sin emitir escrituras. Por separado queda verificar la entrega pública de campañas bonificadas en un Worker de QA.
