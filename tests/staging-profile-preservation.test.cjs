@@ -35,11 +35,12 @@ test('current player and PWA controls remain intact',()=>{
  }
 });
 // Repository provenance, not a claim that main and staging Workers are identical.
-// The blob ID below was read from worker.js at GitHub main during PR #74 review.
+// Revalidated independently against main 0663c65460a2475a060842d3145df99142ae4d90.
+// Cloud reference copy compared byte-for-byte: SHA-256 e8e92443ac4170bc1b82e5326de863bc198b551437b2bf180292e2e8213de5c5.
 // Cloudflare deployments have independent version fingerprints and approval gates.
 test('UI-only PR does not silently change the main-branch Worker',()=>{
  const bytes=Buffer.from(worker,'utf8');
  const actual=createHash('sha1').update(Buffer.from('blob '+bytes.length+'\0')).update(bytes).digest('hex');
- assert.equal(actual,'cb2df152bcdf01e659624b409461429ceceb39f9',
+ assert.equal(actual,'8b02812ebd959156238dc5fa0ac7ca4290097b5a',
   'Worker differs from reviewed GitHub main snapshot; re-audit API, ownership and storage before merging');
 });

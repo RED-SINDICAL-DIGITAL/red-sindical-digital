@@ -3,9 +3,9 @@ import assert from 'node:assert/strict';
 import vm from 'node:vm';
 import {readFile} from 'node:fs/promises';
 const source=await readFile(new URL('../admin.html',import.meta.url),'utf8');
-const helpers=source.slice(source.indexOf('function adminProExpiryDate('),source.indexOf('window.editArtist=i=>'));
-assert(helpers.includes('function adminProExpirySave'));
-const c={};vm.createContext(c);vm.runInContext(helpers,c);
+const helpers=source.split('\n').filter(line=>/^function adminProExpiry(?:Date|Save)\(/.test(line));
+assert.equal(helpers.length,2);
+const c={};vm.createContext(c);vm.runInContext(helpers.join('\n'),c);
 test('local end-of-day date round trips without adding a day',()=>{
  const iso=new Date('2026-10-17T23:59:59').toISOString();
  assert.equal(c.adminProExpiryDate(iso),'2026-10-17');
