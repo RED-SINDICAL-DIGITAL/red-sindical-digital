@@ -1,8 +1,14 @@
-name: Cartelera public cache preview and verification
+name: Cartelera public visibility verification
 on:
   pull_request:
     paths:
       - 'cartelera.html'
+      - 'evento.html'
+      - 'index-v117.html'
+      - 'tests/cartelera-loading.test.cjs'
+      - 'tests/event-detail-identity.test.cjs'
+      - 'tests/home-event-swr-preview.test.cjs'
+      - 'tests/home-editorial-cartelera-cache.test.cjs'
       - 'scripts/qa-cartelera-public-swr.mjs'
       - '.github/workflows/cartelera-public-swr.yml'
   workflow_dispatch:
@@ -22,7 +28,9 @@ jobs:
           node-version: '22'
       - name: Install browser runtime
         run: npm install --no-save --no-package-lock playwright@1.58.2
-      - name: Verify calendar cached preview, withdrawals and offline safety
+      - name: Verify event visibility contracts
+        run: node --test tests/cartelera-loading.test.cjs tests/event-detail-identity.test.cjs tests/home-event-swr-preview.test.cjs tests/home-editorial-cartelera-cache.test.cjs
+      - name: Verify fresh calendar results, withdrawals and offline safety
         run: |
           python3 -m http.server 8765 --bind 127.0.0.1 >/tmp/cartelera-swr.log 2>&1 &
           node scripts/qa-cartelera-public-swr.mjs
