@@ -1,0 +1,61 @@
+const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),{createHash}=require('node:crypto'),{Miniflare}=require('miniflare');
+const sha=s=>createHash('sha256').update(s).digest('hex');
+const root=process.env.UADAV_BOLSA_QA;
+if(!root||!process.env.UADAV_WORKER_BASE)throw Error('Indicá UADAV_BOLSA_QA / UADAV_WORKER_BASE');
+const sources=[process.env.UADAV_WORKER_BASE,path.join(root,'worker-bolsa-candidate.mjs'),path.join(root,'worker-bolsa-rescue.mjs')].map(f=>fs.readFileSync(f,'utf8'));
+assert.equal(sha(sources[0]),'2aafec7ea965df6022bfb23b2e7ee32fb4f48405ef42e19467fcd6840fcd5b63');
+const names=['legacy','candidate','rescue'], key='qa-admin-bolsa-only', external=[];
+const mf=new Miniflare({workers:names.map((name,i)=>({name,modules:true,script:sources[i],compatibilityDate:'2026-08-27',bindings:{ADMIN_KEY:key},d1Databases:{DB:'qa-bolsa-db'},kvNamespaces:{UADAV_DB:'qa-bolsa-kv'},outboundService:async req=>{external.push(req.url);return new Response('blocked',{status:503})}}))});
+const job={id:'JOB-QA-TEATRO',titulo:'Teatro ficticio',descripcion:'Solo QA',contacto:'qa@example.invalid',activo:true};
+const app1={id:'POST-QA-PRIMERO',job_id:job.id,nombre:'Persona ficticia',email:'qa@example.invalid',consulta_hash:sha('a'.repeat(64)),estado:'pendiente',creado:'2026-12-01T12:00:00Z'};
+const app2={...app1,id:'POST-QA-SEGUNDO',consulta_hash:sha('b'.repeat(64))};
+async function call(w,route,method='GET',admin=false,data){
+ const hdr={'Content-Type':'application/json','CF-Connecting-IP':'203.0.113.41'};
+ if(admin)hdr.Authorization='Bearer '+key;
+ const r=await w.fetch('https://qa-uadav.example.invalid/api/'+route,{method,headers:hdr,...(data?{body:JSON.stringify(data)}:{})});
+ return {status:r.status,body:await r.json(),cache:r.headers.get('Cache-Control')};
+}
+(async()=>{try{
+ const [legacy,candidate,rescue]=await Promise.all(names.map(n=>mf.getWorker(n)));
+ const kv=await mf.getKVNamespace('UADAV_DB','legacy');
+ for(const [k,v] of Object.entries({config_global:{branding:{name:'QA Bolsa'}},bolsa_trabajo:[job],postulaciones_trabajo:[app1,app2]}))await kv.put(k,JSON.stringify(v));
+ const jobs='bolsa_trabajo',apps=jobs+'/postulaciones',status=apps+'/estado',me=jobs+'/mi-postulacion';
+ const edit=(estado,revision)=>({id:app1.id,estado,revision});
+ assert.ok(Array.isArray((await call(legacy,jobs+'?admin=1','GET',true)).body));
+ assert.ok(Array.isArray((await call(legacy,apps+'?admin=1','GET',true)).body));
+ assert.notEqual((await call(legacy,status,'POST',true,edit('en_revision',0))).body.estado,'en_revision');
+ console.log('PASS base exacta: no existe POST de estado y no lista ocultos.');
+ for(const route of [jobs+'?admin=1',apps+'?admin=1']){
+  const deny=await call(candidate,route);assert.equal(deny.status,401);assert.match(deny.cache,/private, no-store/);
+  assert.ok(!('items'in deny.body));
+ }
+ assert.equal((await call(candidate,status,'POST',false,edit('en_revision',0))).status,401);
+ const initial=await call(candidate,apps+'?admin=1','GET',true);
+ assert.equal(initial.body.status_writable,true);assert.equal(initial.body.items[0].revision,0);assert.ok(initial.body.items.every(a=>!('consulta_hash'in a)));
+ assert.ok(Array.isArray((await call(candidate,apps,'GET',true)).body));
+ assert.equal((await call(candidate,status,'POST',true,edit('otro',0))).status,400);
+ assert.equal((await call(candidate,status,'POST',true,{...edit('en_revision',0),id:'POST-QA-INEXISTENTE'})).status,404);
+ console.log('PASS permisos, no caché privada, no hash, compatibilidad y validación.');
+ const saves=await Promise.all([call(candidate,status,'POST',true,edit('en_revision',0)),call(candidate,status,'POST',true,edit('aprobada',0))]);
+ assert.deepEqual(saves.map(x=>x.status).sort(),[200,409]);const state=saves.find(v=>v.status===200).body;assert.equal(state.revision,1);
+ const newer=await call(candidate,status,'POST',true,edit('aceptada',1));assert.equal(newer.body.revision,2);
+ const noop=await call(candidate,status,'POST',true,edit('aceptada',2));assert.equal(noop.body.changed,false);
+ const db=await mf.getD1Database('DB','candidate');
+ const audit=await db.prepare("SELECT count(*) n FROM audit_log WHERE action='job_application_status'").first();assert.equal(audit.n,2);
+ assert.equal(JSON.parse(await kv.get('postulaciones_trabajo'))[0].estado,'pendiente');
+ const user=await call(candidate,me,'POST',false,{id:app1.id,clave:'a'.repeat(64)});assert.equal(user.body.estado,'aceptada');assert.equal(user.body.email,undefined);
+ const after=await call(rescue,apps+'?admin=1','GET',true);assert.equal(after.body.status_writable,false);assert.equal(after.body.items[0].estado,'aceptada');assert.equal(after.body.items[1].estado,'pendiente');
+ assert.equal((await call(rescue,status,'POST',true,edit('rechazada',2))).status,409);
+ console.log('PASS conflicto, un solo cambio por revisión, segundo registro intacto, consulta del artista y rescate conservan estado.');
+ assert.equal((await call(candidate,jobs,'PUT',true,{id:job.id,activo:false})).body.item.activo,false);
+ assert.deepEqual((await call(candidate,jobs)).body,[]);
+ const hidden=await call(candidate,jobs+'?admin=1','GET',true);assert.equal(hidden.body.visibility_writable,true);assert.equal(hidden.body.items[0].activo,false);
+ const paused=await call(rescue,jobs+'?admin=1','GET',true);assert.equal(paused.body.visibility_writable,false);assert.equal(paused.body.items[0].activo,false);
+ assert.equal((await call(rescue,jobs,'PUT',true,{id:job.id,activo:true})).status,409);
+ assert.equal((await call(candidate,jobs,'PUT',true,{id:job.id,titulo:'Teatro corregido'})).body.item.activo,false);
+ assert.equal((await call(candidate,jobs,'PUT',true,{id:job.id,activo:true})).body.item.activo,true);
+ assert.equal((await call(candidate,jobs)).body[0].titulo,'Teatro corregido');
+ for(const worker of [legacy,candidate,rescue])for(const p of ['health','radios','cartelera','cartelera_slider','collections'])assert.equal((await call(worker,p)).status,200,p);
+ assert.deepEqual(external,[]);
+ console.log('PASS ocultar, editar, reactivar; rescate conserva ocultos; salud, Radio y Cartelera; cero red externa.');
+}finally{await mf.dispose()}})().catch(e=>{console.error(e);process.exitCode=1});
