@@ -1065,13 +1065,17 @@ async function inspectSelectedBackup(file){
  if(!backupObject(backup)||!backupObject(backup.kv)||!backupObject(backup.tables)||typeof backup.generated_at!=='string'||!Number.isFinite(Date.parse(backup.generated_at)))throw Error('No se reconoce la estructura del respaldo.');
  const failedKV=Object.entries(backup.kv).filter(([,v])=>backupObject(v)&&Object.keys(v).length===1&&Object.hasOwn(v,'error')).length;
  const failedTables=Object.values(backup.tables).filter(v=>!Array.isArray(v)).length;
- const missingCritical=['bolsa_trabajo','postulaciones_trabajo'].some(k=>!Array.isArray(backup.kv[k]));
+ const missingCritical=['bolsa_trabajo','postulaciones_trabajo'].filter(k=>!Array.isArray(backup.kv[k]));
  let integrity='Sin huella de integridad (respaldo anterior).';
  if(Object.hasOwn(backup,'backup_digest')){
   try{const {verifyJobBackupDigest}=await import('/uadav-backup-digest.js?v=11769.1');await verifyJobBackupDigest(backup);integrity='Huella de integridad verificada. Esto no confirma el origen del respaldo.'}
   catch(e){if(e?.code==='BACKUP_DIGEST_INVALID')throw Error('La huella no coincide o no tiene un formato válido. No uses este archivo para recuperar datos.');throw Error('No se pudo verificar la huella de integridad.')}
  }
- return {backup,integrity,incomplete:failedKV>0||failedTables>0||missingCritical||backup.backup_integrity?.complete===false};
+ const reasons=[];
+ if(missingCritical.length)reasons.push(missingCritical.join(' y ')+' no son listas válidas');
+ if(failedKV||failedTables)reasons.push('algunas colecciones o tablas no se pudieron leer');
+ if(backup.backup_integrity?.complete===false)reasons.push('el archivo se declaró incompleto al exportarlo');
+ return {backup,integrity,reasons,incomplete:reasons.length>0};
 }
 window.previewBackupFile=async input=>{
  const epoch=++backupPreviewEpoch,out=$('backupPreviewResult'),file=input?.files?.[0];
@@ -1080,9 +1084,9 @@ window.previewBackupFile=async input=>{
  const current=()=>out.isConnected&&epoch===backupPreviewEpoch&&file===input.files?.[0];
  out.textContent='Revisando respaldo…';
  try{
-  const {backup,integrity,incomplete}=await inspectSelectedBackup(file);
+  const {backup,integrity,incomplete,reasons}=await inspectSelectedBackup(file);
   if(!current())return;
-  out.textContent='Respaldo del '+new Date(backup.generated_at).toLocaleString('es-AR')+' · '+Object.keys(backup.kv).length+' colecciones KV · '+Object.keys(backup.tables).length+' tablas D1. '+(incomplete?'Respaldo incompleto: faltan datos o contiene errores declarados. ':'Estructura reconocida. ')+integrity+' No se restauró nada.';
+  out.textContent='Respaldo del '+new Date(backup.generated_at).toLocaleString('es-AR')+' · '+Object.keys(backup.kv).length+' colecciones KV · '+Object.keys(backup.tables).length+' tablas D1. '+(incomplete?'Integridad del respaldo: INCOMPLETO. '+reasons.join('; ')+'. ':'Estructura reconocida. ')+integrity+' No se restauró nada.';
  }catch(e){if(current())out.textContent='No se pudo validar: '+e.message+' No se restauró nada.'}
 };
 window.previewJobRecovery=async()=>{const input=$('backupPreviewFile'),file=input?.files?.[0],out=$('backupPreviewResult');if(!file)return toast('Elegí primero un respaldo JSON','bad');const epoch=++backupPreviewEpoch,current=()=>out?.isConnected&&epoch===backupPreviewEpoch&&input?.files?.[0]===file;out.textContent='Comparando las listas de Bolsa sin modificar datos…';try{const {backup,incomplete,integrity}=await inspectSelectedBackup(file);if(!current())return;if(incomplete)throw Error('El respaldo está incompleto: no se puede comparar para recuperación.');const now=await api('v7/export?scope=bolsa');if(!current())return;if(now?.scope!=='bolsa'||now?.backup_integrity?.complete!==true)throw Error('La copia actual contiene errores de lectura; operación bloqueada');const currentJobs=now?.kv?.bolsa_trabajo,currentApps=now?.kv?.postulaciones_trabajo;if(!Array.isArray(currentJobs)||!Array.isArray(currentApps))throw Error('No se pudo revisar el estado actual');const stable=x=>JSON.stringify((function canonical(value){if(Array.isArray(value))return value.map(canonical);if(value&&typeof value==='object')return Object.fromEntries(Object.keys(value).sort().map(k=>[k,canonical(value[k])]));return value})(x));const compare=(back,current)=>{const dest=new Map(current.filter(x=>x&&x.id).map(x=>[String(x.id),x]));const seen=new Set();let missing=0,changed=0,duplicate=0,unchanged=0,invalid=0;for(const row of back){const id=String(row?.id||'');if(!id){invalid++;continue}if(seen.has(id)){duplicate++;continue}seen.add(id);if(!dest.has(id))missing++;else if(stable(dest.get(id))===stable(row))unchanged++;else changed++}return{missing,changed,duplicate,unchanged,invalid}};const jobs=compare(backup.kv.bolsa_trabajo,currentJobs),apps=compare(backup.kv.postulaciones_trabajo,currentApps);const fmt=(label,x)=>label+': '+x.missing+' faltantes, '+x.changed+' diferentes, '+x.duplicate+' duplicados, '+x.unchanged+' iguales, '+x.invalid+' sin ID';out.textContent='COMPARACIÓN SOLO LECTURA · '+String(backup.generated_at||'sin fecha')+' · '+fmt('Ofertas',jobs)+' · '+fmt('Postulaciones',apps)+'. '+(jobs.duplicate||apps.duplicate||jobs.invalid||apps.invalid?'ATENCIÓN: hay datos ambiguos. ':'')+integrity+' Se compararon las listas; los estados de D1 requieren revisión por separado. No se restauró nada.'}catch(e){if(current())out.textContent='No se puede planificar la recuperación: '+(e.message||e)}};
