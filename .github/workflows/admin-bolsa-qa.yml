@@ -1,0 +1,23 @@
+name: Admin Bolsa y Postulaciones QA
+on:
+  pull_request:
+    paths:
+      - 'admin.html'
+      - '.github/workflows/admin-bolsa-qa.yml'
+      - 'tests/admin-bolsa-*.chromium.mjs'
+      - 'docs/patches/admin-bolsa-worker-5651e95a.py'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  admin-bolsa-chromium:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-save --no-package-lock playwright@1.58.2
+      - run: npx playwright install --with-deps chromium
+      - run: node tests/admin-bolsa-visibilidad.chromium.mjs && node tests/admin-bolsa-postulaciones.chromium.mjs
