@@ -69,6 +69,7 @@ try{
  browser=await chromium.launch({headless:true,executablePath:process.env.CHROMIUM_BIN||undefined,args:['--no-sandbox']});
  const page=await browser.newPage({viewport:{width:Number(process.env.UADAV_QA_WIDTH)||390,height:820},serviceWorkers:'block'});
  const errors=[],traffic=[];
+ let delayVisibility=null,failVisibilityResponse=false;
  page.on('pageerror',e=>errors.push(e.message));
  await page.addInitScript(()=>{window.UADAV_ENV='staging';window.PLATFORM_ENV='staging'});
  await page.route('**/*',async route=>{
@@ -77,8 +78,13 @@ try{
   const headers={'access-control-allow-origin':'*','access-control-allow-methods':'GET,POST,PUT,PATCH,OPTIONS','access-control-allow-headers':'authorization,content-type'};
   if(req.method()==='OPTIONS')return route.fulfill({status:204,headers});
   const name=backend;if(req.method()!=='GET')traffic.push([name,req.method(),u.pathname]);
+  const changesVisibility=req.method()==='POST'&&u.pathname==='/api/admin/events/visibility';
+  const failure=changesVisibility&&failVisibilityResponse;
+  if(changesVisibility&&delayVisibility)await delayVisibility;
+  if(failure)failVisibilityResponse=false;
   const runtime=await mf.getWorker(name);
   const response=await runtime.fetch(accountOrigin+u.pathname+u.search,{method:req.method(),headers:{'content-type':'application/json',...(req.headers().authorization?{authorization:req.headers().authorization}:{})},...(req.postData()?{body:req.postData()}:{})});
+  if(failure)return route.fulfill({status:502,headers:{...headers,'content-type':'application/json'},body:JSON.stringify({error:'Respuesta de prueba perdida'})});
   return route.fulfill({status:response.status,headers:{...headers,'content-type':response.headers.get('content-type')||'application/json'},body:await response.text()});
  });
  const goPublic=()=>page.goto(host+'/app.html?view='+encodeURIComponent('/cartelera.html'),{waitUntil:'domcontentloaded'});
@@ -89,7 +95,16 @@ try{
  await page.goto(host+'/admin.html?section=events');
  await page.locator('#loginKey').fill(auth);await page.locator('#loginBtn').click();
  await page.getByLabel('Visibilidad',{exact:true}).selectOption('visible');
- const row=page.getByRole('row',{name:new RegExp(title)});await row.getByRole('button',{name:'Ocultar',exact:true}).click();
+
+ const row=page.getByRole('row',{name:new RegExp(title)});
+ let releaseHide;delayVisibility=new Promise(resolve=>{releaseHide=resolve});
+ await row.getByRole('button',{name:'Ocultar',exact:true}).click();
+ const busy=row.getByRole('button',{name:'Ocultando…',exact:true});
+ assert.equal(await busy.getAttribute('aria-busy'),'true');
+ assert.equal(await busy.isDisabled(),true);
+ assert.equal(await row.getByRole('button',{name:'Editar',exact:true}).isDisabled(),true);
+ await page.evaluate(()=>window.toggleEventVisibility(0));
+ delayVisibility=null;releaseHide();
  await page.waitForFunction(()=>!document.querySelector('tr[data-search*=sintético]'));
  await page.getByLabel('Visibilidad',{exact:true}).selectOption('hidden');
  await row.getByRole('button',{name:'Volver a publicar',exact:true}).waitFor();
@@ -131,8 +146,10 @@ try{
  backend='candidate';
  await page.goto(host+'/admin.html?section=events');
  await page.getByLabel('Visibilidad',{exact:true}).selectOption('hidden');
+ failVisibilityResponse=true;
  await page.getByRole('row',{name:new RegExp(rescued)}).getByRole('button',{name:'Volver a publicar',exact:true}).click();
  await page.getByText('No hay eventos para este filtro.',{exact:true}).waitFor();
+ await page.getByText('No se confirmó el cambio. Revisá la visibilidad actual antes de reintentar.',{exact:true}).waitFor();
  await goPublic();
  await view().locator('#heroSlider').getByText(linked,{exact:true}).waitFor();
  const restored=await call('candidate','evento?id='+id);assert.equal(restored.status,200);assert.equal(restored.data.titulo,rescued);
@@ -140,7 +157,7 @@ try{
  assert.deepEqual(traffic.filter(x=>x[2].includes('/events/visibility')),[['candidate','POST','/api/admin/events/visibility'],['candidate','POST','/api/admin/events/visibility']]);
  assert.equal(traffic.some(([,method,path])=>method==='PUT'&&path==='/api/cartelera'),false);
  assert.deepEqual(errors,[]);
- console.log('PASS workerd + D1/KV + Chromium: Admin oculta y corrige la ficha sin publicarla; rescate conserva estado y la republicación devuelve la misma ficha corregida.');
+ console.log('PASS Workerd + Chromium: acción pendiente visible, un único envío aun con doble clic, y estado confirmado tras perderse la respuesta.');
 }finally{
  await browser?.close();await mf.dispose();server.close();
 }
