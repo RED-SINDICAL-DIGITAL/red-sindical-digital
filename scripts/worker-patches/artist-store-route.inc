@@ -12,6 +12,7 @@
       const findArtist=async id=>{if(await uadavDeletedArtist(env,id))return null;const item=await artistFromD1(id);return item&&String(item.id)===id?item:(await allCanonicalArtists()).find(a=>String(publicArtistFromItem(a).id)===id)};
       if(!hasD1())return path.startsWith('/api/public/')?visible():reply({error:'La tienda no está disponible todavía.'},503);
       try{
+        // The active D1 owner record is authoritative. Catalog claim IDs may lag after a transfer.
         const storeDB=typeof env.DB.withSession==='function'?env.DB.withSession('first-primary'):env.DB;
         if(path.startsWith('/api/public/')){
           if(request.method!=='GET')return reply({error:'Método no permitido'},405);
@@ -20,7 +21,7 @@
           const row=await storeDB.prepare("SELECT s.url,s.claim_id FROM artist_store_settings s JOIN artist_owners o ON o.artist_id=s.artist_id AND o.claim_id=s.claim_id AND o.status='active' WHERE s.artist_id=? AND s.enabled=1").bind(id).first();
           if(!row||!validLink(row.url))return visible();
           const a=await findArtist(id);
-          if(!a||a.claimed!==true||a.claim_status!=='approved'||String(a.claim_id||'')!==String(row.claim_id)||!uadavArtistPublicVisible(a))return visible();
+          if(!a||a.claimed!==true||a.claim_status!=='approved'||!uadavArtistPublicVisible(a))return visible();
           return reply({enabled:true,url:validLink(row.url)});
         }
         if(!['GET','PUT'].includes(request.method))return reply({error:'Método no permitido'},405);
@@ -31,7 +32,7 @@
         const id=String(access.artist_id),claim=String(access.claim_id);
         const owned=await storeDB.prepare("SELECT claim_id FROM artist_owners WHERE artist_id=? AND claim_id=? AND status='active'").bind(id,claim).first();
         const a=owned?await findArtist(id):null;
-        if(!a||a.claimed!==true||a.claim_status!=='approved'||String(a.claim_id||'')!==claim)return reply({error:'La tienda es solo para artistas con un perfil propio aprobado.'},403);
+        if(!a||a.claimed!==true||a.claim_status!=='approved')return reply({error:'La tienda es solo para artistas con un perfil propio aprobado.'},403);
         const current=await storeDB.prepare('SELECT claim_id,url,enabled,revision FROM artist_store_settings WHERE artist_id=?').bind(id).first();
         const mine=current?.claim_id===claim,revision=mine?Number(current.revision):0;
         if(request.method==='GET')return reply({enabled:mine&&current.enabled===1,url:mine?validLink(current.url):'',revision});
