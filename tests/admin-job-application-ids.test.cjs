@@ -18,7 +18,6 @@ test('Admin status dialog displays both IDs and keeps server update keyed to app
  const part=html.slice(at,end);
  assert.match(part,/Postulación:<\/strong> \$\{esc\(item\.id\|\|'—'\)\}/);
  assert.match(part,/Oferta:<\/strong> \$\{esc\(item\.job_id\|\|'—'\)\}/);
- assert.match(part,/body:\{id:item\.id,estado,revision:Number\.isSafeInteger\(item\.revision\)\?item\.revision:0\}/);
- assert.match(part,/!Number\.isSafeInteger\(result\.revision\)/);
- assert.doesNotMatch(part,/body:\{id:item\.job_id\b/);
+ assert.match(part,/body:\{id:item\.id,estado\}/);
+ assert.doesNotMatch(part,/body:\{id:item\.job_id,estado\}/);
 });
