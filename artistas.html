@@ -201,6 +201,19 @@ let directoryReturn=null;try{directoryReturn=UADAVArtistDirectoryState.take(sess
  };
  $('grid').firstElementChild.append(document.createElement('br'),reset);
 }
+if(!a.length&&activeProvince){
+ const clearProvince=document.createElement('button');
+ clearProvince.type='button';
+ clearProvince.className='chip';
+ clearProvince.textContent='Ver artistas de todas las provincias';
+ clearProvince.onclick=()=>{
+  const select=$('artistProvince');
+  select.value='';
+  select.focus();
+  select.dispatchEvent(new Event('change',{bubbles:true}));
+ };
+ $('grid').firstElementChild.append(document.createElement('br'),clearProvince);
+}
 let more=$('artistMore');if(!more){more=document.createElement('button');more.id='artistMore';more.className='chip';more.type='button';more.textContent='Ver más artistas';$('grid').after(more);more.onclick=()=>{shown+=60;paintArtists()}}more.hidden=shown>=a.length;const nextCount=Math.min(60,Math.max(0,a.length-shown));more.textContent='Ver '+nextCount+' '+(nextCount===1?'artista más':'artistas más');restoreDirectoryPosition()}function isUnmanagedTopic(a){return !(a.claimed||a.self_managed)&&/\s+[-–—]\s*topic\s*$/i.test(String(a.nombre||a.nombre_artistico||''))}function render(a){syncCategoryOptions();syncSpecialtyOptions();orderAvailableGenres();directoryPending=false;$('grid').setAttribute('aria-busy','false');const query=$('q').value.trim();const candidates=a.filter(categoryMatches).filter(artist=>UADAVArtistRegions.matches(artist,activeProvince));const listed=query?candidates:candidates.filter(artist=>!isUnmanagedTopic(artist));visibleArtists=UADAVArtistDiscovery.rankMatches(UADAVArtistDiscovery.directoryCards(listed),query);shown=Math.max(60,returnShown);paintArtists()}
 function artistRows(data){
  const rows=Array.isArray(data)?data:[data?.items,data?.artistas,data?.results].find(Array.isArray);
