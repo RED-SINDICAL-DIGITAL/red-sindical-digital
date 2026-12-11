@@ -30,6 +30,42 @@ try{
   }catch(e){errors.push(device.name+': '+String(e.message).slice(0,200));}
   finally{await page.close();}
  }
+
+ // Exercise both sides of the existing 1024 px shell breakpoint on the same real browser page.
+ const page=await browser.newPage({viewport:{width:393,height:840},locale:'es-AR'});
+ await page.route('**/*',route=>new URL(route.request().url()).origin===base?route.continue():route.abort());
+ await page.addInitScript(()=>{window.UADAV_ENV='staging';window.PLATFORM_ENV='staging'});
+ try{
+  await page.goto(base+'/app.html?view=%2Fartistas.html',{waitUntil:'domcontentloaded'});
+  await page.frameLocator('#view').getByRole('heading',{name:'Artistas de variedades'}).waitFor();
+  await page.waitForFunction(()=>!document.documentElement.classList.contains('menu-loading'));
+  for(const width of [393,1000,1015,1024,1025]){
+   await page.setViewportSize({width,height:840});
+   const visible=sel=>page.locator(sel).isVisible();
+   const mobile=width<=1024,nav=mobile?'#mobile':'#top .nav';
+   await page.locator(nav+' [aria-current="page"]').waitFor({state:'visible'});
+   const actual=await page.locator(nav+' [aria-current="page"]').evaluateAll(items=>items.map(i=>i.dataset.route));
+   const profileBottom=await visible('#mobile [data-route="/usuario.html"]');
+   const profileTop=await visible('#userBtn');
+   const overflow=await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1);
+   if(actual.length!==1||actual[0]!== (mobile?'/index-v117.html':'/artistas.html')||profileBottom!==mobile||profileTop===mobile||overflow)
+    errors.push('Shell layout '+JSON.stringify({width,actual,profileBottom,profileTop,overflow}));
+   console.log(JSON.stringify({shellWidth:width,actual,profileBottom,profileTop,overflow}));
+  }
+  await page.setViewportSize({width:393,height:840});
+  const profile=page.locator('#mobile [data-route="/usuario.html"]');
+  await profile.evaluate(el=>el.setAttribute('data-nav-off',''));
+  if(!await page.locator('#userBtn').isVisible())errors.push('Mobile fallback profile control unavailable');
+  await profile.evaluate(el=>el.removeAttribute('data-nav-off'));
+  for(const data of [{route:'/bolsa-trabajo.html',content:'#jobPostForm'},{route:'/radio.html',content:'#app'}]){
+   await page.goto(base+'/app.html?view='+encodeURIComponent(data.route),{waitUntil:'domcontentloaded'});
+   const frame=page.frameLocator('#view');
+   await frame.locator(data.content).waitFor({state:'attached'});
+   await frame.locator('head #shell-coherence-style').waitFor({state:'attached'});
+   await frame.locator('body > .shell > .top').waitFor({state:'hidden'});
+  }
+ }catch(e){errors.push('shared-shell coherence: '+String(e.message).slice(0,500));}
+ finally{await page.close();}
 }finally{await browser.close();}
 if(errors.length){console.error('FAIL',JSON.stringify(errors));process.exitCode=1}
 else console.log('PASS: offline shell navigation, history and persistent player DOM on mobile + desktop');
