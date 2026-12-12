@@ -59,6 +59,7 @@ html body[data-page="promo"][data-uadav-visual="navy"] .landing-hero-copy .landi
  background:rgba(16,28,47,.83)!important;
  color:var(--uv-text)!important;border:2px solid var(--uv-celeste)!important;
  min-height:44px;
+ display:inline-flex!important;align-items:center;justify-content:center;
 }
 html body[data-page="promo"][data-uadav-visual="navy"] .landing-hero-copy .landing-actions {display:flex;gap:10px;flex-wrap:wrap}
 html body[data-page="index-v117"][data-uadav-visual="navy"] .btn:not(.primary) {
