@@ -1,0 +1,67 @@
+/* Candidato visual aislado: sin cambios funcionales ni globales fuera de las vistas marcadas. */
+html body[data-page][data-uadav-visual="navy"] {
+  --uv-bg:#101c2f;
+  --uv-surface:#1b2b43;
+  --uv-subtle:#294463;
+  --uv-line:#53708d;
+  --uv-text:#fff3e4;
+  --uv-muted:#c4d5e8;
+  --uv-coral:#ff897e;
+  --uv-lilac:#bed8fa;
+  --uv-celeste:#9bdcff;
+  --uv-ink:#172439;
+  --uv-radius:18px;
+  background-color:var(--uv-bg) !important;
+  color:var(--uv-text) !important;
+}
+html body[data-page][data-uadav-visual="navy"] :where(h1,h2,h3) { color:var(--uv-text) !important; }
+html body[data-page][data-uadav-visual="navy"] :where(.muted,.lead,.section-sub,.profile-eyebrow) { color:var(--uv-muted) !important; }
+html body[data-page][data-uadav-visual="navy"] :is(.hero,.panel,.card,.profile-task,.u2-list-group,.u2-detail-screen) {
+  background-color:var(--uv-surface) !important;
+  border-color:var(--uv-line) !important;
+  border-radius:var(--uv-radius) !important;
+}
+html body[data-page][data-uadav-visual="navy"] :is(.hero,.panel,.card) :is(p,small,.meta) { color:var(--uv-muted); }
+html body[data-page][data-uadav-visual="navy"] :is(.btn.primary,.u2-action-primary) {
+  background:var(--uv-celeste) !important;
+  border-color:var(--uv-celeste) !important;
+  color:var(--uv-ink) !important;
+  border-radius:12px;
+}
+html body[data-page][data-uadav-visual="navy"] :is(.btn.secondary,.chip) {
+  background-color:var(--uv-subtle);
+  color:var(--uv-text);
+  border-color:var(--uv-line);
+}
+html body[data-page][data-uadav-visual="navy"] :is(.chip.active,.chip[aria-pressed="true"]) {
+  background-color:var(--uv-lilac);
+  color:var(--uv-ink);
+  border-color:var(--uv-lilac);
+}
+html body[data-page][data-uadav-visual="navy"] :is(button,a,input,select,textarea):focus-visible {
+  outline:3px solid var(--uv-lilac);
+  outline-offset:3px;
+}
+@media (max-width:760px) {
+  html body[data-page][data-uadav-visual="navy"] :is(.btn,.u2-action-primary) { min-block-size:44px; }
+  html body[data-page][data-uadav-visual="navy"] :where(.section-head,.head) { row-gap:.6rem; }
+}
+@media (prefers-reduced-motion:reduce) {
+  html body[data-page][data-uadav-visual="navy"] :is(.card,.btn,.chip) { transition:none; }
+}
+
+html body[data-page="en-vivo"][data-uadav-visual="navy"] .badge:not(.linked) { background:var(--uv-coral)!important; color:var(--uv-ink)!important; }
+/* Jerarquía: las acciones principales se distinguen de la ayuda y los accesos secundarios. */
+html body[data-page="promo"][data-uadav-visual="navy"] .landing-hero-copy .landing-btn.primary {
+ background:var(--uv-celeste)!important;color:var(--uv-ink)!important;border-color:var(--uv-celeste)!important;
+}
+html body[data-page="promo"][data-uadav-visual="navy"] .landing-hero-copy .landing-btn.uadav-visual-secondary {
+ background:rgba(16,28,47,.83)!important;
+ color:var(--uv-text)!important;border:2px solid var(--uv-celeste)!important;
+ min-height:44px;
+ display:inline-flex!important;align-items:center;justify-content:center;
+}
+html body[data-page="promo"][data-uadav-visual="navy"] .landing-hero-copy .landing-actions {display:flex;gap:10px;flex-wrap:wrap}
+html body[data-page="index-v117"][data-uadav-visual="navy"] .btn:not(.primary) {
+ background:transparent!important;color:var(--uv-text)!important;border:1px solid var(--uv-line)!important;
+}
