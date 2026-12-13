@@ -5,6 +5,7 @@ on:
       - publicar-evento.html
       - bolsa-trabajo.html
       - tests/publication-forms-simplicity.test.cjs
+      - tests/bolsa-single-options.test.cjs
       - .github/workflows/publication-forms-simplicity.yml
 permissions:
   contents: read
@@ -16,4 +17,4 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: node --test tests/publication-forms-simplicity.test.cjs
+      - run: node --test tests/publication-forms-simplicity.test.cjs tests/bolsa-single-options.test.cjs
