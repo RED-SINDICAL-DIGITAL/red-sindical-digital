@@ -90,15 +90,33 @@ function uadavArtistSharePage({request,env,kind,id,artist,kit,share}){
 }
 // Public channel library. Only fixed provider hosts are contacted; cursors bind to channel and kind.
 async function uadavYouTubeLibrary(url,env,instances,cors={}){
- const reply=(data,status=200)=>new Response(JSON.stringify(data),{status,headers:{...cors,'Content-Type':'application/json','Cache-Control':'public, max-age=60'}});
+ // Diagnostic headers are exclusively for explicitly enabled STAGING workers.
+ // An accidentally enabled production binding alone cannot expose these metrics.
+ const timingEnabled=String(env.UADAV_PERF_DIAGNOSTICS||'')==='staging'&&/(?:^|[.-])staging(?:[.-]|$)/i.test(url.hostname);
+ const timing={started:Date.now(),kvMs:0,providerStart:0,externalMs:0,externalCalls:0,source:'none'};
+ const reply=(data,status=200)=>{
+  const headers={...cors,'Content-Type':'application/json','Cache-Control':'public, max-age=60'};
+  if(timingEnabled){
+   const total=Date.now()-timing.started;
+   const resolution=timing.providerStart?Date.now()-timing.providerStart:0;
+   headers['Server-Timing']='uadav_total;dur='+total+', uadav_kv;dur='+timing.kvMs+', uadav_resolution;dur='+resolution+', uadav_external_sum;dur='+timing.externalMs;
+   headers['X-UADAV-Diag-Source']=timing.source;
+   headers['X-UADAV-Diag-Calls']=String(timing.externalCalls);
+   headers['Cache-Control']='no-store';
+  }
+  return new Response(JSON.stringify(data),{status,headers});
+ };
  const kind=url.searchParams.get('kind')||'videos';if(!['info','videos','playlists','releases'].includes(kind))return reply({error:'Tipo inválido'},400);
  let reference=String(url.searchParams.get('id')||url.searchParams.get('handle')||'').trim();
  if(/^https?:\/\//i.test(reference)){try{const u=new URL(reference);if(!/(^|\.)youtube\.com$/i.test(u.hostname))throw Error();const parts=u.pathname.split('/').filter(Boolean);reference=parts[0]==='channel'?parts[1]:parts[0]?.startsWith('@')?parts[0]:''}catch{return reply({error:'Usá una URL de canal de YouTube'},400)}}
  const isId=/^UC[A-Za-z0-9_-]{22}$/.test(reference);if(!isId&&!/^@[A-Za-z0-9_.-]{1,100}$/.test(reference))return reply({error:'Ingresá el ID UC… o @usuario del canal'},400);
  let cursor=null;const rawCursor=url.searchParams.get('cursor');if(rawCursor){if(rawCursor.length>6000)return reply({error:'Cursor inválido'},400);try{cursor=JSON.parse(atob(rawCursor.replace(/-/g,'+').replace(/_/g,'/')));if(cursor.v!==1||cursor.ref!==reference||cursor.kind!==kind||!['iv','yt'].includes(cursor.provider)||typeof cursor.token!=='string'||cursor.token.length>4000)throw Error();if(cursor.provider==='iv'&&(!Number.isInteger(cursor.base)||cursor.base<0||cursor.base>=instances.length))throw Error()}catch{return reply({error:'Cursor inválido para este canal'},400)}}
  const key='youtube_library_v3_'+encodeURIComponent([reference,kind,rawCursor||'first'].join('|'));
- try{const cached=await env.UADAV_DB?.get(key);if(cached)return reply(JSON.parse(cached))}catch{}
- const fetchJSON=async href=>{const ctl=new AbortController(),timer=setTimeout(()=>ctl.abort(),2800);try{const r=await fetch(href,{signal:ctl.signal,headers:{Accept:'application/json'}});if(!r.ok)throw Error('Proveedor no disponible');const d=await r.json();if(d.error)throw Error('Proveedor no disponible');return d}finally{clearTimeout(timer)}};
+ const cacheLookupStart=Date.now();
+ try{const cached=await env.UADAV_DB?.get(key);if(cached){timing.kvMs=Date.now()-cacheLookupStart;timing.source='kv';return reply(JSON.parse(cached))}}catch{}
+ timing.kvMs=Date.now()-cacheLookupStart;
+ timing.providerStart=Date.now();
+ const fetchJSON=async href=>{const ctl=new AbortController(),timer=setTimeout(()=>ctl.abort(),2800),externalStart=Date.now();if(timingEnabled)timing.externalCalls++;try{const r=await fetch(href,{signal:ctl.signal,headers:{Accept:'application/json'}});if(!r.ok)throw Error('Proveedor no disponible');const d=await r.json();if(d.error)throw Error('Proveedor no disponible');return d}finally{clearTimeout(timer);if(timingEnabled)timing.externalMs+=Date.now()-externalStart}};
  const enabled=async()=>{try{const raw=await env.UADAV_DB?.get('youtube_api_enabled');if(raw!==null&&raw!==undefined){const value=JSON.parse(raw);if(value===false||String(value).toLowerCase()==='false')return false}}catch{}return !!env.YOUTUBE_API_KEY};
  const official=async(resource,params)=>{if(!await enabled())throw Error('API oficial deshabilitada');const qs=new URLSearchParams({...params,key:env.YOUTUBE_API_KEY});return fetchJSON('https://www.googleapis.com/youtube/v3/'+resource+'?'+qs)};
  const thumb=x=>x?.thumbnails?.high?.url||x?.thumbnails?.medium?.url||x?.thumbnails?.default?.url||'';
@@ -202,8 +220,9 @@ async function uadavYouTubeLibrary(url,env,instances,cors={}){
    out.has_more=!!out.next_cursor;
   }
   try{await env.UADAV_DB?.put(key,JSON.stringify(out),{expirationTtl:out.metadata_incomplete?60:600})}catch{}
+  timing.source=out.source||'resolved';
   return reply(out);
- }catch(e){return reply({error:String(e.message||'No pudimos consultar YouTube'),retryable:true},503)}
+ }catch(e){timing.source='error';return reply({error:String(e.message||'No pudimos consultar YouTube'),retryable:true},503)}
 }
 
 function uadavSecurityConfig(env){const sitekey=String(env.TURNSTILE_SITE_KEY||'').trim(),secret=String(env.TURNSTILE_SECRET_KEY||'').trim();return{enabled:!!sitekey&&!!secret,configured:!!sitekey||!!secret,sitekey:sitekey||null}}
