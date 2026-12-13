@@ -1,23 +1,29 @@
 (()=>{
 'use strict';
 function createFeedback({render,alive=()=>true,schedule=setTimeout,cancel=clearTimeout}){
- let timer=null,dead=false;
+ let timer=null,dead=false,phase='starting',timedOut=false;
  const show=(text,retry=false)=>{if(!dead&&alive())render({text,retry})};
  const clear=()=>{if(timer!==null){cancel(timer);timer=null}};
- const wait=()=>{clear();timer=schedule(()=>{timer=null;show('La carga está tardando. Podés reintentar sin salir de la plataforma.',true)},12000)};
- show('Preparando video…');wait();
+ const settle=()=>{clear();phase='settled';timedOut=false};
+ const wait=text=>{
+  if(timedOut)return;
+  show(text);
+  if(timer!==null)return;
+  timer=schedule(()=>{timer=null;timedOut=true;show('El video no empezó. Podés reintentar sin salir de la app.',true)},12000);
+ };
+ wait('Preparando video…');
  return{
-  ready(){if(dead||!alive())return;clear();show('Tocá reproducir si el video no empieza.')},
-  state(value){if(dead||!alive())return;clear();switch(Number(value)){
-   case 1:show('Reproduciendo');break;
-   case 2:show('En pausa');break;
-   case 0:show('El video terminó.');break;
-   case 3:show('Cargando video…');wait();break;
-   case 5:show('Tocá reproducir para empezar.');break;
-   default:show('Preparando video…');wait()
+  ready(){if(!dead&&alive()&&phase==='starting')wait('Tocá reproducir si el video no empieza.')},
+  state(value){if(dead||!alive())return;switch(Number(value)){
+   case 1:settle();show('Reproduciendo');break;
+   case 2:settle();show('En pausa');break;
+   case 0:settle();show('El video terminó.');break;
+   case 3:phase='buffering';wait('Cargando video…');break;
+   case 5:phase='starting';wait('Tocá reproducir para empezar.');break;
+   default:phase='starting';wait('Preparando video…')
   }},
-  blocked(){clear();show('Tocá reproducir en el video para empezar.')},
-  error(code){clear();const n=Number(code);show(n===100?'Este video no está disponible. Elegí otro contenido.':[101,150].includes(n)?'Este video no permite reproducirse dentro de la app. Elegí otro contenido.':'No pudimos iniciar este video. Podés reintentar.',![100,101,150].includes(n))},
+  blocked(){if(dead||!alive())return;settle();show('Tocá reproducir en el video para empezar.')},
+  error(code){if(dead||!alive())return;settle();const n=Number(code);show(n===100?'Este video no está disponible. Elegí otro contenido.':[101,150].includes(n)?'Este video no permite reproducirse dentro de la app. Elegí otro contenido.':'No pudimos iniciar este video. Podés reintentar.',![100,101,150].includes(n))},
   dispose(){dead=true;clear()}
  };
 }

@@ -1,0 +1,19 @@
+name: Player loading recovery
+on:
+  pull_request:
+    paths:
+      - 'app.html'
+      - 'uadav-video-feedback-v151.js'
+      - 'tests/video-start-retry.test.cjs'
+      - '.github/workflows/video-start-retry.yml'
+permissions:
+  contents: read
+jobs:
+  player-loading-recovery:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test tests/video-start-retry.test.cjs
