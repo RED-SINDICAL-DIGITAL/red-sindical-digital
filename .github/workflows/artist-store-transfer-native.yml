@@ -1,0 +1,21 @@
+name: Tienda transferencia aislada
+on:
+  pull_request:
+    paths:
+      - worker.js
+      - 'scripts/worker-patches/artist-store-*'
+      - 'tests/artist-store-transfer-native.mjs'
+      - '.github/workflows/artist-store-transfer-native.yml'
+permissions:
+  contents: read
+jobs:
+  transfer:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm install --no-save --no-package-lock miniflare@4.20260415.0
+      - run: node tests/artist-store-transfer-native.mjs
