@@ -40,19 +40,29 @@ test('application retries retain the same request ID, and another offer gets a f
 test('consent is explicit and optional personal fields can be withheld',async()=>{const x=setup();await x.open('JOB-A');await x.nodes.applyForm.handlers.submit({preventDefault(){}});assert.equal(x.requests.length,0);x.nodes.shareWa.checked=false;x.nodes.sharePortfolio.checked=false;x.nodes.shareMessage.checked=false;const p=x.send();await tick();const body=JSON.parse(x.requests[0].opt.body);assert.deepEqual(body.shared_fields,['nombre','email']);assert.equal(body.whatsapp,'');assert.equal(body.portfolio_url,'');assert.equal(body.mensaje,'');x.requests[0].resolve(x.receipt);await p});
 test('duplicate response blocks another submission and keeps the draft',async()=>{const x=setup();await x.open('JOB-A');const p=x.send();await tick();x.requests[0].reject(Error('Esta solicitud ya fue recibida. No vuelvas a enviarla.'));await p;assert(x.submit.disabled);await x.send();assert.equal(x.requests.length,1);assert.equal(x.nodes.applyName.value,'Artista QA')});
 
-test('account-selected application sends its credential only in headers and confirms the server association',async()=>{
-  const x=setup(),credential='UAC-'+'b'.repeat(64);x.c.window.UADAVJobsAccount={selection:()=>({save:true,headers:{Authorization:'Bearer '+credential}}),assertCurrent(){}};
-  await x.open('JOB-A');const pending=x.send();await tick();const request=x.requests[0];assert.equal(request.opt.headers.Authorization,'Bearer '+credential);assert.equal(JSON.parse(request.opt.body).save_to_account,true);assert(!request.opt.body.includes(credential));
-  request.resolve({...x.receipt,account_saved:true});await pending;assert.match(x.nodes.applyStatus.textContent,/Guardada en Mi Perfil/);assert.equal(x.nodes.applyReceipt.hidden,false);
+test('optional save is separate and uses only the confirmed receipt',async()=>{
+  const x=setup(),credential='UAC-'+'b'.repeat(64),selected={save:true,credential};let saved;
+  x.c.window.UADAVJobsAccount={selection:()=>selected,assertCurrent(){},async saveApplication(...args){saved=args;}};
+  await x.open('JOB-A');const pending=x.send();await tick();const request=x.requests[0];
+  assert.equal(request.opt.headers.Authorization,undefined);assert.equal(JSON.parse(request.opt.body).save_to_account,undefined);assert(!request.opt.body.includes(credential));assert.equal(saved,undefined);
+  request.resolve(x.receipt);await pending;assert.deepEqual(saved,[selected,'POST-QA','a'.repeat(64)]);assert.match(x.nodes.applyStatus.textContent,/guardada en Mi Perfil/);assert.equal(x.nodes.applyReceipt.hidden,false);
 });
-
-test('application replies after an account switch cannot reveal the old private receipt',async()=>{
-  const x=setup();x.c.window.UADAVJobsAccount={selection:()=>({save:true,headers:{}}),assertCurrent(){throw Error('La cuenta cambió.')}};
-  await x.open('JOB-A');const pending=x.send();await tick();x.requests[0].resolve(x.receipt);await pending;assert.equal(x.nodes.applyReceipt.hidden,true);assert.equal(x.nodes.applyReceiptKey.value,'');assert.match(x.nodes.applyStatus.textContent,/cuenta cambió/);
+test('an account switch hides the receipt but does not turn a confirmed send into a retry',async()=>{
+  const x=setup();x.c.window.UADAVJobsAccount={selection:()=>({save:true}),assertCurrent(){throw Error('La cuenta cambió.')}};
+  await x.open('JOB-A');const pending=x.send();await tick();x.requests[0].resolve(x.receipt);await pending;
+  assert.equal(x.nodes.applyReceipt.hidden,true);assert.equal(x.nodes.applyReceiptKey.value,'');assert.match(x.nodes.applyStatus.textContent,/Postulación enviada. La cuenta cambió/);
+  assert.equal(x.submit.disabled,true);await x.send();assert.equal(x.requests.length,1);
 });
 
 test('publication keeps its receipt and explains when the backend did not confirm the requested account save',async()=>{
   const x=publication(),credential='UAD-'+'c'.repeat(64);x.c.window.UADAVJobsAccount={selection:()=>({save:true,headers:{Authorization:'Bearer '+credential}}),assertCurrent(){}};
   const pending=x.send();await tick();const request=x.requests[0];assert.equal(JSON.parse(request.opt.body).save_to_account,true);assert.equal(request.opt.headers.Authorization,'Bearer '+credential);assert(!request.opt.body.includes(credential));
   request.resolve({success:true,item:{id:'JOB-QA'},clave_contratante:'a'.repeat(64)});await pending;assert.match(x.nodes.pubJobStatus.textContent,/No se confirmó el guardado en Mi Perfil/);assert.equal(x.nodes.ownerReceipt.hidden,false);
+});
+
+test('managed offer queued for review is not called published and shows its private reference',async()=>{
+  const x=publication();x.c.window.UADAVJobsAccount={selection:()=>({save:true,headers:{}}),assertCurrent(){}};
+  const pending=x.send();await tick();x.requests[0].resolve({success:true,moderation_pending:true,moderation_id:'MOD-11111111-2222-4333-8444-555555555555'});await pending;
+  assert.match(x.nodes.pubJobStatus.textContent,/recibida para revisión/);assert.doesNotMatch(x.nodes.pubJobStatus.textContent,/Publicada:/);
+  assert.equal(x.nodes.ownerReceipt.hidden,true);
 });
