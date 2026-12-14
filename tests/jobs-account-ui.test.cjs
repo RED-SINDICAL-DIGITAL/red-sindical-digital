@@ -13,9 +13,13 @@ const item=(title='Oferta ficticia')=>({tipo:'oferta',id:'JOB-QA-123',titulo:tit
 const tick=()=>new Promise(setImmediate);
 function fixture(transport=async()=>reply(empty())){let credential=A,generation=0;const calls=[];const client=createClient({origin:ORIGIN,getCredential:()=>credential,getGeneration:()=>generation,transport:async(url,options)=>{calls.push({url,options});return transport(url,options)}});return {client,calls,switch(value){credential=value;generation++;}};}
 
-test('client refuses production, lookalike origins and arbitrary destinations before issuing requests',()=>{
-  for(const origin of ['https://uadavstream.com.ar',ORIGIN+'.evil.invalid','http://uadav-stream-staging.pages.dev'])assert.throws(()=>createClient({origin}),/staging/);
-  assert.throws(()=>createClient({origin:ORIGIN,apiBase:'https://untrusted.invalid/api/'}),/staging/);
+test('client pairs only exact first-party origins with their own API before sending auth',async()=>{
+  for(const origin of [ORIGIN+'.evil.invalid','http://uadav-stream-staging.pages.dev','https://uadavstream.com.ar.evil.invalid'])assert.throws(()=>createClient({origin}),/habilitado/);
+  assert.throws(()=>createClient({origin:ORIGIN,apiBase:'https://untrusted.invalid/api/'}),/habilitado/);
+  assert.throws(()=>createClient({origin:'https://uadavstream.com.ar',apiBase:'https://uadav-api-staging.uadavstream.workers.dev/api/'}),/habilitado/);
+  const sent=[];const client=createClient({origin:'https://uadavstream.com.ar',getCredential:()=>A,transport:async(...args)=>{sent.push(args);return reply(empty());}});
+  await client.list();assert.match(sent[0][0],/^https:\/\/uadav-api\.uadavstream\.workers\.dev\/api\//);
+  assert.equal(sent[0][1].redirect,'error');
 });
 test('receipt importer accepts combined offer codes and both application receipt formats',()=>{
   const key='c'.repeat(64);
@@ -64,16 +68,16 @@ async function mount({profile=false,initial=A,transport}={}){
   vm.runInNewContext(source,{window:root,AbortController,setTimeout,clearTimeout,URL});handlers.DOMContentLoaded();await tick();
   return {root,nodes,handlers,fetches,switch(value){credential=value;handlers['uadav:account']()},choice:kind=>walk(nodes[kind==='oferta'?'jobPostForm':'applyForm']).find(n=>n.id==='saveJobAccount-'+kind)};
 }
-test('refreshing capabilities preserves an explicit choice not to save; switching accounts clears it',async()=>{
-  const x=await mount();const choice=x.choice('oferta');assert.equal(choice.checked,true);choice.checked=false;x.handlers.focus();await tick();assert.equal(choice.checked,false);assert.equal(x.root.UADAVJobsAccount.selection('oferta').save,false);
-  x.switch('');assert.equal(choice.checked,false);assert.equal(x.root.UADAVJobsAccount.selection('oferta').headers.Authorization,undefined);
-  x.switch(B);await tick();assert.equal(choice.checked,true);assert.equal(x.root.UADAVJobsAccount.selection('oferta').headers.Authorization,'Bearer '+B);
+test('saving is opt-in; refresh preserves choice and switching accounts clears it',async()=>{
+  const x=await mount();const choice=x.choice('oferta');assert.equal(choice.checked,false);
+  choice.checked=true;x.handlers.focus();await tick();assert.equal(choice.checked,true);
+  x.switch(B);await tick();assert.equal(choice.checked,false);assert.equal(x.root.UADAVJobsAccount.selection('oferta').save,false);
 });
 test('anonymous visitors keep receipt tools and do not make private account requests',async()=>{
   const x=await mount({initial:''});assert.equal(x.fetches.length,0);assert.equal(x.choice('oferta').checked,false);assert.equal(x.choice('postulacion').checked,false);
 });
 test('account choices mount beside the actual actions even when application actions are nested in the modal body',async()=>{
-  const x=await mount();assert.equal(x.choice('oferta').parentNode.parentNode,x.nodes.jobPostForm);assert.equal(x.choice('postulacion').parentNode.parentNode.className,'modal-body');assert.equal(x.choice('postulacion').checked,true);
+  const x=await mount();assert.equal(x.choice('oferta').parentNode.parentNode,x.nodes.jobPostForm);assert.equal(x.choice('postulacion').parentNode.parentNode.className,'modal-body');assert.equal(x.choice('postulacion').checked,false);
 });
 test('switching accounts removes old cards and prevents a late private inbox response from rendering',async()=>{
   let finish;const x=await mount({profile:true,transport:async(url,options)=>url.endsWith('mis-postulantes')?new Promise(resolve=>finish=resolve):reply({...empty(),items:options.headers.Authorization==='Bearer '+A?[item('Old account offer')]:[]})});
@@ -119,4 +123,17 @@ test('detached offer controls cannot issue operations using the next account',as
  const buttons=walk(x.nodes['mis-trabajos']).filter(n=>n.tag==='button'&&['Ver postulantes','Cerrar oferta','Renovar 30 días','Quitar de Mi Perfil'].includes(n.textContent));
  x.switch(B);await tick();const before=x.fetches.length;
  for(const button of buttons)await button.handlers.click({currentTarget:button});assert.equal(x.fetches.length,before);
+});
+
+test('partial applicant support keeps autosave and employer controls out of view',async()=>{
+ const x=await mount({profile:true,transport:async()=>reply({success:true,capabilities:{postulaciones_vinculadas:true,guardado_automatico:false,ofertas:false},items:[{tipo:'postulacion',id:'POST-QA-12345',titulo:'Postulación propia',estado:'en_revision'}],next_offset:null})});
+ assert(!x.choice('oferta').checked);assert(!x.choice('postulacion').checked);
+ assert.equal(x.root.UADAVJobsAccount.selection('postulacion').save,false);
+ assert.match(x.nodes['mis-trabajos'].textContent,/Postulación propia/);
+ assert(!x.nodes['mis-trabajos'].textContent.includes('Ver postulantes'));
+});
+test('partial applicant response cannot smuggle a hiring card into Mis trabajos',async()=>{
+ const x=fixture(async()=>reply({success:true,capabilities:{postulaciones_vinculadas:true,guardado_automatico:false,ofertas:false},items:[item()],next_offset:null}));
+ await assert.rejects(x.client.list(),/fuera de su alcance/);
+ assert.throws(()=>x.client.selection(true));
 });
