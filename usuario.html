@@ -840,7 +840,10 @@ if(selected==='artista'||selected==='trabajos'||selected==='eventos'){
 'use strict';
 const container=document.getElementById('profileOwnedEventsList'),refresh=document.getElementById('profileOwnedEventsRefresh');
 if(!container||!refresh)return;
-const endpoint='https://uadav-api-staging.uadavstream.workers.dev/api/eventos/mis';
+const staging=['uadav-stream-staging.pages.dev','integration-staging-preserve.uadav-stream-staging.pages.dev'].includes(location.hostname);
+const production=['uadavstream.com.ar','www.uadavstream.com.ar'].includes(location.hostname);
+const base=staging?'https://uadav-api-staging.uadavstream.workers.dev/api/':production?'https://uadav-api.uadavstream.workers.dev/api/':'';
+const endpoint=base&&base+'eventos/mis';
 const editor=document.getElementById('profileOwnedEventEditor'),form=document.getElementById('profileOwnedEventForm'),cancel=document.getElementById('profileOwnedEventCancel'),save=document.getElementById('profileOwnedEventSave'),editStatus=document.getElementById('profileOwnedEventEditStatus');
 let editing=null,editingCredential='',loadVersion=0;
 let observedAccess=access();
@@ -874,10 +877,11 @@ function message(text){
 function access(){try{return localStorage.getItem('uadav_account_access_v1')||''}catch{return ''}}
 async function request(method='GET',payload){
  const credential=access();
+ if(!endpoint)throw Object.assign(new Error('La gestión privada no está disponible en este entorno.'),{status:404});
  if(!credential)throw Object.assign(new Error('Para administrar tus eventos, ingresá a Cuenta y seguridad y verificá tu correo.'),{status:401});
  const ctrl=new AbortController(),timer=setTimeout(()=>ctrl.abort(),14000);
  try{
-  const response=await fetch(endpoint,{method,headers:{Authorization:'Bearer '+credential,...(payload?{'Content-Type':'application/json'}:{})},body:payload?JSON.stringify(payload):undefined,cache:'no-store',signal:ctrl.signal});
+  const response=await fetch(endpoint,{method,headers:{Authorization:'Bearer '+credential,...(payload?{'Content-Type':'application/json'}:{})},body:payload?JSON.stringify(payload):undefined,cache:'no-store',redirect:'error',signal:ctrl.signal});
   const data=await response.json().catch(()=>({}));
   if(!response.ok||data.success!==true)throw Object.assign(new Error(data.error||'No se confirmó la operación.'),{status:response.status});
   if(credential!==access())throw new Error('Tu cuenta cambió. Volvé a abrir Mis eventos.');
@@ -911,10 +915,10 @@ function render(items){
 }
 async function load(){
  if(document.body?.dataset.profileView!=='eventos')return;
- if(location.hostname!=='uadav-stream-staging.pages.dev'&&location.hostname!=='integration-staging-preserve.uadav-stream-staging.pages.dev'){message('La gestión privada se está probando solamente en staging.');return}
+ if(!endpoint){message('La gestión privada no está disponible en este entorno.');return}
  const version=++loadVersion;refresh.disabled=true;message('Cargando tus eventos…');
  try{const data=await request();if(version!==loadVersion)return;if(!Array.isArray(data.items))throw Error('Respuesta de eventos inválida.');render(data.items)}
- catch(e){if(version!==loadVersion)return;message(e.status===401?'Verificá tu cuenta en Cuenta y seguridad para ver las publicaciones propias.':e.status===404?'Gestión privada pendiente de desplegar en el Worker de staging.':e.message||'No se pudo conectar.');
+ catch(e){if(version!==loadVersion)return;message(e.status===401?'Verificá tu cuenta en Cuenta y seguridad para ver las publicaciones propias.':e.status===404?'La gestión privada todavía no está disponible en este entorno.':e.message||'No se pudo conectar.');
  if(e.status===401){
   const link=document.createElement('a');
   link.className='chip';link.href='/usuario.html?vista=cuenta&desde=mis-eventos';

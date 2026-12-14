@@ -6,11 +6,11 @@ const vm=require('node:vm');
 const html=readFileSync(join(__dirname,'..','usuario.html'),'utf8');
 const publish=readFileSync(join(__dirname,'..','publicar-evento.html'),'utf8');
 test('publisher associates staging account even without optional email notices',()=>{
- const expression=publish.match(/const profileEventHost=(.*?);/)[1];
+ const expression=publish.match(/const stageEventHost=(.*?);/)[1];
  for(const [hostname,expected] of [['integration-staging-preserve.uadav-stream-staging.pages.dev',true],['uadav-stream-staging.pages.dev',true],['example.org',false]]){
   assert.equal(vm.runInNewContext(expression,{location:{hostname}}),expected);
  }
- assert.match(publish,/const linkAccount=!!credential&&\(profileEventHost\|\|body.email_notice_consent\)/);
+ assert.match(publish,/const linkAccount=!!credential&&\(managed\|\|body.email_notice_consent\)/);
  assert.match(publish,/linkAccount\?\{headers:/);
  assert.match(publish,/Authorization:'Bearer '\+credential/);
  assert.match(publish,/credential!==\(localStorage\.getItem\('uadav_account_access_v1'\)/);
@@ -25,7 +25,15 @@ test('verified owner UI never derives permission from a locally saved reference'
  assert(js);assert.match(js,/Authorization:'Bearer '\+credential/);
  assert.match(js,/data\.success!==true/);
  assert.match(js,/\.dataset\.profileView!=='eventos'/);
- assert.match(js,/location\.hostname!=='uadav-stream-staging\.pages\.dev'/);
+ const prefix=js.slice(js.indexOf('const staging='),js.indexOf('const editor='));
+ for(const [hostname,expected] of [
+  ['uadavstream.com.ar','https://uadav-api.uadavstream.workers.dev/api/eventos/mis'],
+  ['www.uadavstream.com.ar','https://uadav-api.uadavstream.workers.dev/api/eventos/mis'],
+  ['uadav-stream-staging.pages.dev','https://uadav-api-staging.uadavstream.workers.dev/api/eventos/mis'],
+  ['other.example.org','']]){
+  assert.equal(vm.runInNewContext(prefix+'endpoint',{location:{hostname}}),expected);
+ }
+ assert.match(js,/redirect:'error'/);
  assert.match(js,/\['published','hidden'\]\.includes\(item\.estado\)/);
  assert.match(js,/confirm\(/);
  assert.match(js,/action:item\.estado==='hidden'\?'publish':'hide'/);
