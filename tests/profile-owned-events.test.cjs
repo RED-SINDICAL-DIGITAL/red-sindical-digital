@@ -47,8 +47,10 @@ test('owner list only renders safe DOM text and escaped public IDs',()=>{
  assert(!js.includes('innerHTML'));
  new vm.Script(js);
 });
-test('profile retains existing artist, job, receipt, password and account screens',()=>{
- for(const id of ['mi-artista','mis-trabajos','profileJobSecret','profileLocalEvents','recoverAccount','profileSettings'])assert(html.includes('id="'+id+'"'),id);
+test('profile retains artist, jobs, and account screens without the old receipt form',()=>{
+ for(const id of ['mi-artista','mis-trabajos','profileJobsApplications','profileJobsOffers','profileLocalEvents','recoverAccount','profileSettings'])assert(html.includes('id="'+id+'"'),id);
+ assert.doesNotMatch(html,/id="(?:profileJobLookup|profileJobImportBtn|profileJobSecret)"/);
+ assert.match(html,/La consulta con comprobante está temporalmente pausada/);
  for(const page of [html,publish])for(const m of page.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/g))new vm.Script(m[1]);
 });
 

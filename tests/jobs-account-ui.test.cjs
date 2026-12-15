@@ -97,9 +97,13 @@ test('refresh clears completed candidate panels and rejects inbox replies that s
     assert(!x.nodes['mis-trabajos'].textContent.includes('STALE_CANDIDATE'));
   }
 });
-test('both pages load the same account module and keep existing private receipt tools',()=>{
+test('both pages load the account module while the old receipt lookup stays paused',()=>{
   for(const file of ['usuario.html','bolsa-trabajo.html']){const html=fs.readFileSync(path.join(__dirname,'..',file),'utf8');assert.match(html,/src="\/uadav-jobs-account\.js/);for(const script of html.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/g))new vm.Script(script[1])}
-  assert.match(fs.readFileSync(path.join(__dirname,'../usuario.html'),'utf8'),/id="profileJobLookup"/);
+  const profile=fs.readFileSync(path.join(__dirname,'../usuario.html'),'utf8');
+  assert.match(profile,/La consulta con comprobante está temporalmente pausada/);
+  assert.doesNotMatch(profile,/id="(?:profileJobLookup|profileJobImportBtn|profileJobSecret)"/);
+  assert.doesNotMatch(profile,/api\+'bolsa_trabajo\/mi-postulacion'/);
+  assert.match(source,/link\('Ver perfil artístico','\/artista\.html\?id='\+encodeURIComponent\(applicant\.artist_id\)\)/);
 });
 test('closed offers explain republication and cancelling never sends a management request',async()=>{const calls=[],x=await mount({profile:true,transport:async(url,options)=>{calls.push(url);return reply({...empty(),items:[{...item(),estado:'cerrada',recibe_postulaciones:false,fecha_limite:'2026-12-04'}]})}});const b=walk(x.nodes['mis-trabajos']).find(n=>n.tag==='button'&&n.textContent==='Volver a publicar 30 días');assert(b);assert.match(x.nodes['mis-trabajos'].textContent,/04\/12\/2026/);let prompt;x.root.confirm=text=>{prompt=text;return false};await b.handlers.click({currentTarget:b});assert.match(prompt,/visible.*postulaciones/);assert.equal(calls.some(url=>url.endsWith('/mi-oferta/gestionar')),false);assert.equal(b.disabled,false)});
 test('empty private inbox confirms access instead of looking like an authorization failure',async()=>{const x=await mount({profile:true,transport:async url=>url.endsWith('mis-postulantes')?reply({success:true,items:[]}):reply({...empty(),items:[item()]})});const b=walk(x.nodes['mis-trabajos']).find(n=>n.tag==='button'&&n.textContent==='Ver postulantes');await b.handlers.click({currentTarget:b});assert.match(x.nodes['mis-trabajos'].textContent,/Acceso confirmado. Todavía no hay postulantes/)});
