@@ -23,7 +23,7 @@ test('mobile-first actions are compact, legible and keep current business naviga
  for(const action of ['href="/usuario.html?vista=trabajos"','href="/usuario.html?vista=artista"','href="/biblioteca.html"','href="/publicar-evento.html"','href="/usuario.html?vista=cuenta"'])assert(html.includes(action),action);
 });
 test('all private modules, account scripts and real playback hooks remain intact',()=>{
- for(const id of ['avatar','photo','name','edit','mis-trabajos','mi-artista','recent','profileSettings','accountDevices','recoverAccount','profileJobLookup','linkedArtists'])assert(html.includes('id="'+id+'"'),id);
+ for(const id of ['avatar','photo','name','edit','mis-trabajos','mi-artista','recent','profileSettings','accountDevices','recoverAccount','profileJobsApplications','linkedArtists'])assert(html.includes('id="'+id+'"'),id);
  assert.match(html,/el\.onclick=\(\)=>openRecent\(a\[Number\(el\.dataset\.i\)\]\)/);
  assert.match(html,/uadav-account-sync\.js/);
  assert.match(html,/uadav-jobs-account\.js/);
