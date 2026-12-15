@@ -5,9 +5,11 @@ const path=require('node:path');
 const vm=require('node:vm');
 const html=fs.readFileSync(path.join(__dirname,'..','usuario.html'),'utf8');
 test('profile preserves its functional account and management anchors',()=>{
- for(const id of ['name','avatar','edit','photo','profileTasks','mis-trabajos','mi-artista','linkedArtists','recent','recentStatus','librarySummary','profileSettings','createAccount','showRecovery','accountDevices','profileJobLookup','profileJobImportBtn','deleteAccount']){
+ for(const id of ['name','avatar','edit','photo','profileTasks','mis-trabajos','mi-artista','linkedArtists','recent','recentStatus','librarySummary','profileSettings','createAccount','showRecovery','accountDevices','profileJobsApplications','profileJobsOffers','deleteAccount']){
   assert.match(html,new RegExp('id="'+id+'"'),id);
  }
+ assert.doesNotMatch(html,/id="(?:profileJobLookup|profileJobImportBtn|profileJobSecret)"/);
+ assert.match(html,/La consulta con comprobante está temporalmente pausada/);
  assert.match(html,/uadav-account-sync\.js/);
  assert.match(html,/uadav-jobs-account\.js/);
  assert.match(html,/uadav-profile-email\.js/);

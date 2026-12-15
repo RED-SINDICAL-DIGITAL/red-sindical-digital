@@ -10,7 +10,7 @@ assert(at>0&&end>at);
 const source=html.slice(at+8,end);
 
 test('Mi Perfil keeps all business-critical hooks and private account controls',()=>{
- for(const id of ['profileTasks','mis-trabajos','mi-artista','linkedArtists','profileJobLookup','profileJobImportBtn','recent','librarySummary','profileSettings','createAccount','accountDevices','showRecovery','recoverAccount','profileForm','photo','avatar','deleteAccount','clear']){
+ for(const id of ['profileTasks','mis-trabajos','mi-artista','linkedArtists','profileJobsApplications','profileJobsOffers','recent','librarySummary','profileSettings','createAccount','accountDevices','showRecovery','recoverAccount','profileForm','photo','avatar','deleteAccount','clear']){
   assert.match(html,new RegExp('id="'+id+'"'),id);
  }
  assert.match(html,/href="\/entrar-correo\.html"|uadav-profile-email\.js/);

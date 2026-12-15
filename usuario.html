@@ -565,14 +565,7 @@ body[data-page] a.profile-view-back:hover {text-decoration:underline}
  </div>
  <div id="profileJobsApplications" role="tabpanel" aria-labelledby="profileJobsTabApplications" class="u2-work-pane">
  <div id="deviceApplications"></div>
- <details id="jobReceiptLookup" class="u2-list-group" open><summary>Consultar con un comprobante</summary>
- <label class="prefs" style="display:flex;align-items:center;gap:10px;margin:12px 0"><input type="checkbox" id="rememberImportedJob" style="width:auto"> Recordar esta postulación en este navegador</label>
- <button class="chip active" id="profileJobImportBtn" type="button">Abrir comprobante (.txt)</button>
- <input type="file" id="profileJobImportFile" accept=".txt,text/plain" hidden aria-label="Seleccionar comprobante privado de postulación">
- <p id="profileJobImportStatus" class="muted" role="status"></p>
- <details class="u2-work-manual"><summary>También puedo ingresar mi código</summary>
- <form id="profileJobLookup" class="u2-work-form"><label>Identificador de postulación<input id="profileJobId" required pattern="POST-[A-Za-z0-9-]{5,60}" placeholder="POST-…" autocomplete="off"></label><label>Clave privada<input id="profileJobSecret" required type="password" autocomplete="off" placeholder="Clave del comprobante"></label><button class="chip active" type="submit">Consultar estado</button></form>
- </details><p id="profileJobResult" role="status" aria-live="polite" class="muted"></p></details>
+ <div class="u2-list-group"><h3>Comprobantes de postulación</h3><p class="muted">La consulta con comprobante está temporalmente pausada. Conservá tu archivo: no hace falta que ingreses ni compartas la clave.</p></div>
  <a class="u2-list-link" href="/bolsa-trabajo.html#buscar-oportunidades"><span>Buscar oportunidades</span><small>Explorar trabajos y postularme</small><span aria-hidden="true">›</span></a>
  </div>
  <div id="profileJobsOffers" role="tabpanel" aria-labelledby="profileJobsTabOffers" class="u2-work-pane" hidden>
@@ -633,72 +626,6 @@ function loadProfilePhoto(){
 function removeProfilePhoto(){photoEditVersion++;if(save({...user,photo:''}))paint();}
 // End profile edit identity protection.
 function revealProfileSettings(){if(location.hash!=='#profileSettings')return;const settings=document.getElementById('profileSettings');if(settings){settings.open=true;document.getElementById('profileViewHeader')?.scrollIntoView({block:'start'})}}window.addEventListener('hashchange',revealProfileSettings);revealProfileSettings();function choosePhoto(){$('photo').click()}paint();window.addEventListener('uadav:account-data',refreshProfileView);window.addEventListener('storage',e=>{if(e.key===null||[KEY,'uadav_recent_v11','uadav_favorites_v1','uadav_playlists_v1','uadav_following_v1','uadav_radio_favorites_v1'].includes(e.key))refreshProfileView()});$('avatar').onclick=choosePhoto;$('avatar').onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();choosePhoto()}};$('photoBtn').onclick=choosePhoto;$('edit').onclick=beginProfileEdit;$('cancelProfile').onclick=()=>$('profileDialog').close();$('profileForm').onsubmit=submitProfileEdit;$('photo').onchange=loadProfilePhoto;$('removePhoto').onclick=removeProfilePhoto;$('clear').onclick=()=>{if(window.UADAVAccount?.state().linked){alert('Desvinculá este dispositivo antes de borrar sus datos locales.');return}if(confirm('¿Borrar solo tu nombre, foto, intereses e historial reciente de este navegador? Tus favoritos, playlists y gestiones no se eliminan.')){photoEditVersion++;localStorage.removeItem('uadav_recent_v11');localStorage.removeItem(KEY);user={name:'Mi cuenta',avatar:'U',photo:'',preferences:[]};paint()}}</script><script src="/uadav-app-bridge-v104.js?v=11004"></script><dialog id="pairDialog"><h2>Vincular otro dispositivo</h2><p class="muted">En el dispositivo nuevo, escaneá este QR o abrí Cuenta y seguridad, elegí «Ya tengo cuenta · Vincular dispositivo» e ingresá los seis números. Dejá esta pantalla abierta para aprobarlo.</p><div id="pairQr" style="background:white;padding:20px;width:240px;margin:16px auto;border-radius:16px"></div><p id="pairCode" style="font-size:36px;text-align:center;letter-spacing:.12em;font-weight:900"></p><p id="pairTime" class="muted"></p><p id="pairMessage" role="status" aria-live="polite"></p><div id="pairApproval" hidden><p class="muted">Compará el número de verificación con el que aparece en tu otro dispositivo. Aprobá sólo si coinciden y lo pediste vos.</p><p id="pairVerification" style="font-size:28px;font-weight:900"></p><button class="chip active" id="approvePair">Sí, es mi dispositivo</button></div><div class="prefs"><button class="chip" id="closePair">Cerrar / cancelar</button></div></dialog><dialog id="deviceDialog"><h2>Mis dispositivos</h2><p class="muted">Cada dispositivo tiene un permiso propio. Revocalo si lo perdiste o ya no lo usás.</p><div id="deviceList"></div><p id="deviceStatus" role="status"></p><button class="chip" id="rotateRecovery">Renovar respaldo de recuperación</button><button class="chip" id="closeDevices">Cerrar</button></dialog><dialog id="recoveryDialog"><h2>Recuperación de cuenta</h2><p class="muted" id="recoveryHelp"></p><input id="recoveryCode" aria-label="Código de recuperación" autocomplete="off" spellcheck="false"><p id="recoveryStatus" role="status"></p><div class="prefs"><button class="chip" id="copyRecovery">Copiar respaldo</button><button class="chip" id="applyRecovery">Recuperar cuenta</button><button class="chip" id="closeRecovery">Cerrar</button></div></dialog><script src="/vendor/qrcode.js?v=1"></script><script src="/uadav-account-ui.js?v=20261016-recovery"></script><script src="/uadav-profile-email.js?v=20261208-account-view"></script><script src="/uadav-profile-removal-v147.js?v=20261017-removal-safe"></script><script src="/uadav-account-notices-v148.js?v=11763.3"></script><script src="/uadav-update-v149.js?v=12058"></script><script src="/uadav-push-ui-v150.js?v=12048"></script><script src="/uadav-radio-studio-entry.js?v=20261018"></script><script>
-(function(){
-const form=document.getElementById('profileJobLookup');if(!form)return;
-const deviceList=document.getElementById('deviceApplications');
-const receiptLookup=document.getElementById('jobReceiptLookup');
-if(deviceList && receiptLookup){
- let firstCard=true;
- const syncLookup=()=>{
-   if(!deviceList.childElementCount){receiptLookup.open=true;return;}
-   if(firstCard){
-     firstCard=false;
-     if(!receiptLookup.contains(document.activeElement))receiptLookup.open=false;
-   }
- };
- new MutationObserver(syncLookup).observe(deviceList,{childList:true});
- syncLookup();
-}
-const out=document.getElementById('profileJobResult');let busy=false;
-const importButton=document.getElementById('profileJobImportBtn'),fileInput=document.getElementById('profileJobImportFile'),importStatus=document.getElementById('profileJobImportStatus');
-importButton.addEventListener('click',()=>fileInput.click());
-fileInput.addEventListener('change',async()=>{
-const file=fileInput.files?.[0];if(!file)return;
-try{
- if(file.size>8192)throw Error('El comprobante es demasiado grande.');
- const content=await file.text();
- const id=content.match(/(?:Identificador:\s*)(POST-[A-Z0-9-]{5,60})/i)?.[1];
- const key=content.match(/(?:Clave:\s*)([a-f0-9]{64})/i)?.[1];
- if(!id||!key)throw Error('No reconocimos este archivo. Elegí el comprobante de postulación de UADAV STREAM.');
- document.getElementById('profileJobId').value=id.toUpperCase();
- document.getElementById('profileJobSecret').value=key;
- importStatus.textContent='Comprobante reconocido. Consultando tu estado…';
- form.requestSubmit();
-}catch(error){importStatus.textContent=error.message||'No se pudo leer el archivo.';}
-finally{fileInput.value='';}
-});
-
-form.addEventListener('submit',async e=>{
-e.preventDefault();if(busy)return;
-const id=document.getElementById('profileJobId').value.trim().toUpperCase(),key=document.getElementById('profileJobSecret').value.trim();
-if(!/^POST-[A-Z0-9-]{5,60}$/.test(id)||!/^[a-f0-9]{64}$/i.test(key)){out.textContent='Revisá el identificador POST-… y la clave de tu comprobante.';return;}
-const preference=document.getElementById('rememberImportedJob');
-const remember=preference?.checked===true;
-busy=true;importButton.disabled=true;const submit=form.querySelector('[type=submit]');submit.disabled=true;out.textContent='Consultando…';
-try{
-const api='https://uadav-api-staging.uadavstream.workers.dev/api/';
-const res=await fetch(api+'bolsa_trabajo/mi-postulacion',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id,clave:key}),cache:'no-store'});
-const data=await res.json().catch(()=>({}));
-if(!res.ok||data.success!==true||data.id!==id)throw Error(data.error||'No pudimos confirmar esta postulación.');
-const labels={pendiente:'Pendiente',recibida:'Recibida',en_revision:'En revisión',en_proceso:'En proceso',aprobada:'Aprobada',rechazada:'No seleccionada',aceptada:'Aceptada',finalizada:'Finalizada'};
-out.textContent='Estado: '+(labels[data.estado]||String(data.estado||'Sin información').replace(/_/g,' '));
-importStatus.textContent='';
-if(remember){
- try{
-  const storageKey='uadav_job_receipt_v1:'+id;
-  const existing=JSON.parse(localStorage.getItem(storageKey)||'null');
-  const title=existing?.title||data.titulo||'Postulación '+id;
-  localStorage.setItem(storageKey,JSON.stringify({title,key,date:existing?.date||Date.now()}));
-  window.dispatchEvent(new Event('uadav:job-receipt-saved'));
-  preference.checked=false;
-  importStatus.textContent='Guardada en este navegador.';
- }catch{importStatus.textContent='Se consultó el estado. Conservá tu comprobante porque no se pudo guardar en este navegador.';}
-}
-}catch(error){importStatus.textContent='';out.textContent=error.message||'No se pudo consultar el estado.'}
-finally{document.getElementById('profileJobSecret').value='';busy=false;submit.disabled=false;importButton.disabled=false;}
-});
-})();
-</script><script>
 (()=>{
   const list=document.getElementById('deviceOwnerOffers');
   const prefix='uadav_owner_offer_v1:';
@@ -731,7 +658,7 @@ finally{document.getElementById('profileJobSecret').value='';busy=false;submit.d
   window.addEventListener('pageshow',event=>{if(event.persisted)render();});
   window.addEventListener('storage',event=>{if(!event.key||event.key.startsWith(prefix))render();});
 })();
-</script><script src="/uadav-jobs-account.js?v=20261214-bolsa-release"></script><script>
+</script><script src="/uadav-jobs-account.js?v=20261214-bolsa-release-pausa-comprobantes-artista"></script><script>
 /* Progressive disclosure: the existing modules keep their DOM and operate as before. */
 (()=>{'use strict';
 const panels=['mis-trabajos','mi-artista'];

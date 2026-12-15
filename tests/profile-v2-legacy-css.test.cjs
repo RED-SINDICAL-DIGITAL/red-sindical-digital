@@ -17,7 +17,7 @@ test('compatibility layer explicitly overrides legacy important properties only 
  assert.match(legacy,/body\[data-page="usuario"\] \.item\{flex:0 0 150px!important/);
  assert.match(css,/@media\(max-width:1024px\)/);
 });
-test('all existing account, artist, jobs and player hooks remain attached',()=>{
- for(const id of ['name','avatar','edit','photo','profileTasks','mis-trabajos','mi-artista','recent','profileSettings','linkedArtists','accountDevices','recoverAccount','profileJobLookup'])assert(html.includes('id="'+id+'"'),id);
+test('account, artist, jobs and player hooks remain attached',()=>{
+ for(const id of ['name','avatar','edit','photo','profileTasks','mis-trabajos','mi-artista','recent','profileSettings','linkedArtists','accountDevices','recoverAccount','profileJobsApplications'])assert(html.includes('id="'+id+'"'),id);
  assert.match(html,/openRecent\(a\[Number\(el\.dataset\.i\)\]\)/);
 });

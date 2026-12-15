@@ -44,5 +44,5 @@ test('duplicate legacy profile design layers are replaced by one coherent styles
 });
 test('inline JavaScript continues to parse and private account controls remain available',()=>{
  for(const match of html.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/g))new vm.Script(match[1]);
- for(const id of ['profileForm','photo','avatar','createAccount','showRecovery','recoverAccount','accountDevices','profileJobLookup','profileJobImportBtn','recentStatus','deleteAccount'])assert(html.includes('id="'+id+'"'),id);
+ for(const id of ['profileForm','photo','avatar','createAccount','showRecovery','recoverAccount','accountDevices','profileJobsApplications','profileJobsOffers','recentStatus','deleteAccount'])assert(html.includes('id="'+id+'"'),id);
 });
