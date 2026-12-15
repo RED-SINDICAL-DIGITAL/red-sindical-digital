@@ -13,9 +13,10 @@ test('artist is a dedicated accessible screen with current authorization and rec
  assert.match(html,/Para adjuntarlo a un trabajo, primero vinculalo acá/);
 });
 test('jobs separates applications and offers and preserves receipt privacy',()=>{
- for(const id of ['profileJobsApplications','profileJobsOffers','profileJobImportBtn','profileJobImportFile','profileJobImportStatus','profileJobLookup','profileJobId','profileJobSecret','profileJobResult'])
+ for(const id of ['profileJobsApplications','profileJobsOffers'])
   assert(html.includes('id="'+id+'"'),id);
- assert.match(html,/id="profileJobSecret" required type="password"/);
+ assert.doesNotMatch(html,/id="(?:profileJobLookup|profileJobImportBtn|profileJobSecret)"/);
+ assert.match(html,/La consulta con comprobante está temporalmente pausada/);
  assert.match(html,/id="profileJobsTabApplications" data-profile-jobs-tab="applications"/);
  assert.match(html,/data-profile-jobs-tab="offers" tabindex="-1"/);
  assert.match(html,/href="\/bolsa-trabajo\.html#ownerInbox"/);

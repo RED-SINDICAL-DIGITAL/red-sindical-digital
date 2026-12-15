@@ -37,9 +37,9 @@ test('local deletion clearly excludes library and saved job records',()=>{
  assert.match(profileHTML,/No elimina favoritos, playlists, la cuenta sincronizada ni gestiones guardadas/);
  assert.match(profileHTML,/Tus favoritos, playlists y gestiones no se eliminan/);
 });
-test('saved job and private receipt paths are distinguished',()=>{
+test('saved jobs remain available while legacy receipt lookup is paused',()=>{
  assert.match(profileHTML,/id="profileJobsApplications"/);
  assert.match(profileHTML,/id="profileJobsOffers"/);
- assert.match(profileHTML,/Abrir comprobante \(\.txt\)/);
- assert.match(profileHTML,/id="profileJobSecret" required type="password"/);
+ assert.match(profileHTML,/La consulta con comprobante está temporalmente pausada/);
+ assert.doesNotMatch(profileHTML,/id="(?:profileJobLookup|profileJobImportBtn|profileJobSecret)"/);
 });

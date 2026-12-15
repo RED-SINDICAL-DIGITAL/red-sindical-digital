@@ -25,8 +25,8 @@ test('recovery remains immediately visible; secondary actions are progressively 
  assert.match(content,/href="\/manual\.html"/);
  assert.match(content,/href="\/artistas\.html"/);
 });
-test('account, artist, jobs and player wiring is unchanged',()=>{
- for(const id of ['profileSettings','recoverAccount','accountDevices','artistProfile','linkedArtists','mis-trabajos','profileJobLookup','recent'])assert(html.includes('id="'+id+'"'),id);
+test('account, artist, jobs and player wiring stays available',()=>{
+ for(const id of ['profileSettings','recoverAccount','accountDevices','artistProfile','linkedArtists','mis-trabajos','profileJobsApplications','recent'])assert(html.includes('id="'+id+'"'),id);
  assert.match(html,/openRecent\(a\[Number\(el\.dataset\.i\)\]\)/);
  assert.match(html,/uadav-account-sync\.js/);
 });

@@ -23,7 +23,7 @@ test('only real publishing and promotion actions are provided',()=>{
  assert.match(html,/action:item.estado==='hidden'\?'publish':'hide'/);
 });
 test('event controls are isolated from private jobs and artist identity',()=>{
- for(const id of ['profileJobLookup','linkedArtists','artistProfile','profileSettings','recoverAccount'])assert(html.includes('id="'+id+'"'),id);
+ for(const id of ['profileJobsApplications','linkedArtists','artistProfile','profileSettings','recoverAccount'])assert(html.includes('id="'+id+'"'),id);
  assert.match(html,/\[data-profile-view="eventos"\] \.profile-settings\{display:none!important\}/);
 });
 test('all scripts remain syntactically valid',()=>{

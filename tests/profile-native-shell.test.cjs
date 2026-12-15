@@ -47,7 +47,7 @@ test('new mount loads independently and preserves CSS and account hookups',()=>{
  assert(html.includes(css),'inline CSS must match the maintained source');
  assert.match(html,/data-ui-revision="profile-native-v4-inline-styles"/);
  assert.match(css,/#profileLegacyViews\[hidden\],#profileNativeHome\[hidden\]\{display:none!important\}/);
- for(const id of ['avatar','name','edit','profileTasks','recent','mi-artista','mis-trabajos','profileSettings','accountDevices','recoverAccount','profileJobLookup'])assert(html.includes('id="'+id+'"'),id);
+ for(const id of ['avatar','name','edit','profileTasks','recent','mi-artista','mis-trabajos','profileSettings','accountDevices','recoverAccount','profileJobsApplications'])assert(html.includes('id="'+id+'"'),id);
  assert.match(html,/openRecent\(a\[Number\(el\.dataset\.i\)\]\)/);
  new vm.Script(js);
 });
