@@ -19,7 +19,7 @@ test('module visibility is reversible, not permanently hidden by inline CSS',()=
  const snippet=html.slice(first,html.indexOf(';\n  const paths=',first));
  assert.ok(snippet.includes("el.style.display=off?'none':''"));
  const modules={iptv:false,radio:true};
- const nodes=[{dataset:{module:'iptv'},hidden:false,style:{display:''}},{dataset:{module:'radio'},hidden:false,style:{display:''}}];
+ const nodes=[{dataset:{module:'iptv'},hidden:false,style:{display:''}},{dataset:{module:'radio'},hidden:false,style:{display:''}},{dataset:{module:'iptv',liveDetection:'true'},hidden:false,style:{display:''}}];
  const run=vm.runInNewContext('(modules,document)=>{'+snippet+'}',{});
  const doc={querySelectorAll:()=>nodes};
  run(modules,doc);
@@ -33,4 +33,6 @@ test('module visibility is reversible, not permanently hidden by inline CSS',()=
  assert.equal(nodes[0].style.display,'');
  assert.equal(nodes[1].hidden,true);
  assert.equal(nodes[1].style.display,'none');
+ assert.equal(nodes[2].hidden,true);
+ assert.equal(nodes[2].style.display,'none');
 });
