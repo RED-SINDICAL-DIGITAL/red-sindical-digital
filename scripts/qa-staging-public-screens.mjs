@@ -17,6 +17,7 @@ try{
  for(const viewport of [{name:'mobile-320',width:320,height:700},{name:'mobile-390',width:390,height:844},{name:'tablet-1024',width:1024,height:768},{name:'desktop-1365',width:1365,height:768}]){
   const context=await browser.newContext({viewport,locale:'es-AR',serviceWorkers:'block'});
   const writes=[];
+  const scans=[];
   await context.addInitScript(()=>{window.UADAV_ENV='staging';window.PLATFORM_ENV='staging'});
   await context.route('**/*',route=>{
    const req=route.request(),url=new URL(req.url());
@@ -29,7 +30,7 @@ try{
    else if(path==='health')data={ok:true,kv:true,d1:true};
    else if(path==='evento')data=event;
    else if(path==='senales_oficiales')data=[{nombre:'Canal manual QA',tipo:'youtube',url:'https://www.youtube.com/watch?v=abcdefghijk',activa:true},{nombre:'Canal oculto QA',tipo:'youtube',url:'https://www.youtube.com/watch?v=lmnopqrstuv',activa:false}];
-   else if(path==='public/live-artists')data=[{artist_name:'Emisión detectada QA',provider:'youtube',video_id:'zyxwvutsrqp',detected_at:new Date().toISOString()},{artist_name:'Canal vinculado QA',provider:'twitch',url:'https://www.twitch.tv/qa_local',linked_channel:true}];
+   else if(path.startsWith('public/live-'))scans.push(path);
    else if(path==='cartelera'||path==='eventos')data=[event];
    else if(path.startsWith('account/')||path.startsWith('radio-studio')){status=401;data={error:'Sin sesión de prueba'};}
    else if(path.includes('bolsa')||path.includes('jobs'))data={items:[],success:true};
@@ -67,8 +68,9 @@ try{
       await frame.locator('#official').getByText('Canal manual QA',{exact:true}).waitFor({state:'visible',timeout:8000});
       const manual=await frame.locator('#official').innerText();
       if(manual.includes('Canal oculto QA')||manual.includes('EN VIVO'))failures.push(viewport.name+': hidden/manual live state misrepresented');
-      await frame.locator('#verified').getByText('Emisión detectada QA',{exact:true}).waitFor({state:'visible',timeout:8000});
-      if(!(await frame.locator('#verified').innerText()).includes('EN VIVO'))failures.push(viewport.name+': detected broadcast lost its live status');
+      await frame.locator('#liveStatus').filter({hasText:'La detección automática está en pausa.'}).waitFor({state:'visible',timeout:8000});
+      for(const id of ['verified','linked','discovery'])if(await frame.locator('#'+id).isVisible())failures.push(viewport.name+': automatic detection section visible');
+      if(scans.length)failures.push(viewport.name+': paused automatic detection queried: '+scans.join(','));
      }
      if(name==='trabajo'){
       await frame.getByRole('link',{name:'Ofrecer trabajo',exact:true}).click();
