@@ -57,6 +57,8 @@ function card(x,linked=false){const provider=x.provider||x.tipo||'youtube',raw=x
      const matches=officialLiveSelection(items,officialLiveOnly,query.value),filtered=officialLiveOnly||!!query.value.trim();
      count.textContent=error?'':(filtered?matches.length+' de '+items.length+(items.length===1?' señal · ':' señales · '):items.length+(items.length===1?' señal disponible · ':' señales disponibles · '))+n+' en vivo en total';
      paint('official',matches,query.value.trim()&&items.length?'No encontramos señales con esa búsqueda. Probá otro nombre o limpiá la búsqueda.':officialLiveOnly&&items.length?'No hay emisiones confirmadas en vivo ahora. Podés elegir Todas las señales.':'Ahora no hay señales habilitadas para mirar. Podés escuchar una radio o volver más tarde.',error);
+     document.querySelectorAll('#official .card').forEach(button=>button.onclick=()=>openItem(button));
+     document.querySelectorAll('#official .thumb img').forEach(img=>img.onerror=()=>{img.onerror=null;img.src='/radio-fallback.svg'});
    };
    allBtn.onclick=()=>{officialLiveOnly=false;draw()};nowBtn.onclick=()=>{officialLiveOnly=true;draw()};query.oninput=draw;clear.onclick=()=>{query.value='';draw();query.focus()};draw();
   }
