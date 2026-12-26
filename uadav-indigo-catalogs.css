@@ -50,3 +50,11 @@ html body[data-page="radio"] .radio-hub .station-copy :is(span,small){color:var(
 html body[data-page="radio"] .radio-hub .station-play{min-width:44px!important;min-height:44px!important;background:var(--indigo-accent)!important;color:var(--indigo-bg)!important;border-color:var(--indigo-accent)!important;box-shadow:none!important}
 html body[data-page="radio"] .radio-hub #radioHubEmpty{background:var(--indigo-panel)!important;border-color:var(--indigo-border)!important}
 }
+
+@media(max-width:720px){
+html body[data-page="radio"] .radio-hub .radio-hub-card:not([hidden]){display:grid!important;grid-template-columns:86px minmax(0,1fr)!important;align-items:center!important;min-height:110px!important}
+html body[data-page="radio"] .radio-hub .station-art{width:86px!important;height:86px!important;aspect-ratio:1!important;flex:none!important;margin:0!important}
+html body[data-page="radio"] .radio-hub .station-art a,html body[data-page="radio"] .radio-hub .station-art img{width:86px!important;height:86px!important;aspect-ratio:1!important;border-radius:10px!important;object-fit:cover!important}
+html body[data-page="radio"] .radio-hub .station-play{width:44px!important;height:44px!important;right:3px!important;bottom:3px!important}
+html body[data-page="radio"] .radio-hub .station-actions:empty{display:none!important}
+}
