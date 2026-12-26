@@ -96,3 +96,14 @@ body:is([data-page="app"],[data-page="index-v117"]) :is(a,button,input):focus-vi
  body[data-page="index-v117"] #heroControls:not([hidden]){padding:0 16px 12px;gap:8px}
 }
 @media(prefers-reduced-motion:reduce){body[data-page="index-v117"] #hero *,body[data-page="app"] #top *{transition:none!important;animation:none!important}}
+
+/* Override the previous navy tokens only in the opted-in public homepage. */
+html body[data-page="index-v117"][data-uadav-visual="navy"]{
+ --uv-bg:var(--indigo-bg);--uv-surface:var(--indigo-panel);--uv-subtle:var(--indigo-card);
+ --uv-line:var(--indigo-border);--uv-text:var(--indigo-text);--uv-muted:var(--indigo-muted);
+ --uv-coral:var(--indigo-live);--uv-lilac:var(--indigo-accent);--uv-celeste:var(--indigo-accent);
+ --uv-ink:var(--indigo-bg);--uv-radius:12px;
+}
+html body[data-page="index-v117"][data-uadav-visual="navy"] #hero .btn:not(.primary){
+ background:var(--indigo-card)!important;color:var(--indigo-text)!important;border-color:var(--indigo-border)!important;
+}
