@@ -1,0 +1,44 @@
+/* UADAV STREAM · lenguaje visual compartido · revisión 15
+   Únicamente presentación de vistas públicas. Sin reglas de acceso, ocultación,
+   navegación lógica, reproducción, datos ni solicitudes. */
+/* Typography: same hierarchy, preserve the home hero as editorial exception. */
+body:is([data-page="artistas"],[data-page="en-vivo"],[data-page="cartelera"],[data-page="trabajo"],[data-page="radio"],[data-page="buscar"],[data-page="podcasts"],[data-page="peliculas-series"],[data-page="descubrir"]) :is(main > h1,.hero > div > h1,.events-intro h1,.work-intro h1,.radio-library-head h1,.hero > h1,.podcastHero h1,.catalog-intro h1,.intro h1){
+  font-size:clamp(30px,4.1vw,46px)!important;line-height:1.1!important;
+  font-weight:820!important;letter-spacing:-.042em!important;text-wrap:balance;
+}
+body:is([data-page="index-v117"],[data-page="artistas"],[data-page="en-vivo"],[data-page="cartelera"],[data-page="trabajo"],[data-page="radio"],[data-page="buscar"],[data-page="podcasts"],[data-page="peliculas-series"],[data-page="descubrir"]) :is(.head h2,.section-head h2,.work-section h2,.genre-heading h2,.radio-hub-head h2){
+  font-size:clamp(21px,2.2vw,28px)!important;line-height:1.22!important;
+  font-weight:780!important;letter-spacing:-.026em!important;
+}
+body:is([data-page="en-vivo"],[data-page="cartelera"],[data-page="trabajo"],[data-page="radio"],[data-page="podcasts"],[data-page="descubrir"]) :is(.hero > div > p,.events-intro p,.work-intro p,.radio-library-head p,.podcastHero p,.intro p){
+  color:#b8c7d8!important;line-height:1.6!important;font-size:clamp(14px,1.5vw,16px)!important;
+}
+/* Distinct content types keep their artwork shape; surfaces share corner and focus language. */
+body:is([data-page="index-v117"],[data-page="en-vivo"],[data-page="buscar"],[data-page="peliculas-series"]) :is(.card:not(.artist-card):not(.artist),.tile){
+  border-radius:14px!important;border-color:#ffffff1c!important;
+}
+body[data-page="cartelera"] :is(.event-card,.premium-card),
+body[data-page="trabajo"] .work-card{
+  border-radius:14px!important;border-color:#ffffff20!important;
+}
+body[data-page="radio"] .radio-hub-card :is(img,.station-art,.station-cover){
+  border-radius:14px!important;
+}
+body:is([data-page="index-v117"],[data-page="artistas"],[data-page="en-vivo"],[data-page="cartelera"],[data-page="trabajo"],[data-page="radio"],[data-page="buscar"],[data-page="podcasts"],[data-page="peliculas-series"],[data-page="descubrir"]) :is(.card,.work-card,.event-card,.premium-card,.radio-hub-card):focus-visible{
+  outline:3px solid #72d5f9!important;outline-offset:3px!important;
+}
+/* Main shell uses consistent navy/sky identity. No route or visibility changes. */
+body[data-page="app"] #top{border-bottom-color:#ffffff18!important}
+body[data-page="app"] #top .nav button.active{
+  color:#f5fbff!important;background:#1c3750!important;
+}
+body[data-page="app"] #mobile button{font-weight:650!important}
+body[data-page="app"] #mobile button.active{color:#79d9fa!important}
+body[data-page="app"] #mobile button:focus-visible{outline-offset:-3px!important}
+@media(max-width:600px){
+  body:is([data-page="artistas"],[data-page="en-vivo"],[data-page="cartelera"],[data-page="trabajo"],[data-page="radio"],[data-page="buscar"],[data-page="podcasts"],[data-page="peliculas-series"],[data-page="descubrir"]) :is(main > h1,.hero > div > h1,.events-intro h1,.work-intro h1,.radio-library-head h1,.hero > h1,.podcastHero h1,.catalog-intro h1,.intro h1){font-size:clamp(28px,7.7vw,37px)!important}
+}
+/* Public guide has independent markup. */
+body:has(.guide-start) .hero h1{font-size:clamp(30px,4.1vw,46px)!important;line-height:1.1!important;letter-spacing:-.042em!important}
+body:has(.guide-start) :is(.card,.guide-action){border-radius:14px!important;border-color:#ffffff20!important}
+body:has(.guide-start) :is(.card,.guide-action):focus-visible{outline:3px solid #72d5f9!important;outline-offset:3px!important}
