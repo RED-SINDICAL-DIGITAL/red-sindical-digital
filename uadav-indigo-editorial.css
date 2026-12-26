@@ -42,8 +42,8 @@ body[data-page="index-v117"] #hero .copy{
 }
 body[data-page="index-v117"] #hero .copy .eyebrow{color:var(--indigo-accent)!important;letter-spacing:.09em;line-height:1.4;font-size:12px!important}
 body[data-page="index-v117"] #hero .copy h1{
- font-size:clamp(30px,3.65vw,50px)!important;font-weight:700!important;
- font-family:Georgia,"Times New Roman",serif!important;letter-spacing:-.035em!important;line-height:1.12!important;
+ font-size:clamp(30px,3.65vw,50px)!important;font-weight:780!important;
+ font-family:Inter,"Helvetica Neue",Helvetica,Arial,system-ui,sans-serif!important;letter-spacing:-.035em!important;line-height:1.12!important;
  max-width:100%!important;margin:10px 0 12px!important;color:var(--indigo-text)!important;
  display:block!important;overflow:visible!important;white-space:normal!important;
  -webkit-line-clamp:unset!important;overflow-wrap:anywhere;text-wrap:balance;
@@ -106,4 +106,15 @@ html body[data-page="index-v117"][data-uadav-visual="navy"]{
 }
 html body[data-page="index-v117"][data-uadav-visual="navy"] #hero .btn:not(.primary){
  background:var(--indigo-card)!important;color:var(--indigo-text)!important;border-color:var(--indigo-border)!important;
+}
+
+/* Mobile-first hierarchy from the approved master PDF; brand wordmark unchanged.
+   The PDF embeds Helvetica for textual pages; the rendered UI illustration uses
+   a geometric sans face. Inter/Helvetica is the existing browser-safe equivalent. */
+body[data-page="index-v117"] :is(.head h2,.world b,.meta b,.btn,.copy p,.eyebrow){
+ font-family:Inter,"Helvetica Neue",Helvetica,Arial,system-ui,sans-serif!important;
+}
+@media(max-width:720px){
+ body[data-page="index-v117"] #hero .copy h1{font-size:clamp(26px,7.2vw,35px)!important;letter-spacing:-.035em!important;font-weight:780!important}
+ body[data-page="index-v117"] .worlds-primary .world b{line-height:1.25!important;font-weight:750!important}
 }
