@@ -1,0 +1,55 @@
+/* UADAV Stream · revisión visual móvil · entrega 21.
+   PDF maestro páginas 2 y 4, y capturas del usuario del 26/12.
+   Solo layout y color en cuatro vistas públicas; no cambia datos, rutas,
+   lógica de filtros, visibilidad, publicaciones ni cuentas. */
+html body[data-page="cartelera"] :is(.eyebrow,.category,.empty svg){color:#b2b3d7!important}
+html body[data-page="cartelera"] .section-filter-details{
+ background:#30334a!important;border:1px solid #55586f!important;color:#f2f0ee!important;border-radius:12px!important;
+}
+html body[data-page="cartelera"] .section-filter-details summary{min-height:44px;display:flex;align-items:center;gap:8px;cursor:pointer}
+html body[data-page="cartelera"] .section-filter-details summary::before{content:"▸";color:#b2b3d7;flex:none}
+html body[data-page="cartelera"] .section-filter-details[open] summary::before{content:"▾"}
+html body[data-page="cartelera"] :is(.search-strip input,.filters input,.filters select){background:#242638!important;border-color:#55586f!important;color:#f2f0ee!important}
+html body[data-page="cartelera"] :is(.search-strip input,.filters input)::placeholder{color:#c0c1d0!important}
+html body[data-page="en-vivo"] .live-formats{
+ background:#30334a!important;border:1px solid #55586f!important;border-radius:12px!important;
+ padding:6px!important;box-shadow:none!important;
+}
+html body[data-page="en-vivo"] #radios .head>a{color:#b2b3d7!important}
+html body[data-page="en-vivo"] #official>.empty{background:#30334a!important;border:1px solid #55586f!important}
+html body[data-page="trabajo"] .work-kicker::before{background:#b2b3d7!important}
+html body[data-page="trabajo"] .work-icon{background:#383b52!important;border-color:#55586f!important;color:#b2b3d7!important}
+html body[data-page="index-v117"] #heroControls #heroPause[aria-pressed="true"]{background:#b2b3d7!important;color:#242638!important}
+@media(max-width:720px){
+ html body[data-page="index-v117"] #hero .back{height:clamp(104px,31vw,152px)!important;filter:saturate(.86) brightness(1.08)}
+ html body[data-page="index-v117"] #hero .copy{padding:14px 16px 8px!important}
+ html body[data-page="index-v117"] #hero .copy h1{margin:6px 0 7px!important}
+ html body[data-page="index-v117"] #hero .buttons{margin-top:12px!important}
+ html body[data-page="index-v117"] #heroControls:not([hidden]){padding-bottom:10px}
+ html body[data-page="index-v117"] #hero + aside + main .head h2{line-height:1.24!important}
+ html body[data-page="cartelera"] .events-intro{padding:6px 0 4px!important}
+ html body[data-page="cartelera"] #quick.quick{
+  display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;
+  gap:7px!important;overflow:visible!important;flex-wrap:wrap!important;padding:2px 0 8px!important
+ }
+ html body[data-page="cartelera"] #quick.quick .chip{
+  min-width:0!important;width:100%;min-height:44px;line-height:1.2!important;
+  padding:8px 6px!important;white-space:normal!important;overflow-wrap:anywhere;font-size:13px!important
+ }
+ html body[data-page="cartelera"] .section-filter-details{margin:7px 0 16px!important;padding:7px 12px!important}
+ html body[data-page="cartelera"] .empty{padding:19px 14px!important}
+ html body[data-page="cartelera"] .empty h3{font-size:19px!important;line-height:1.2!important}
+ html body[data-page="cartelera"] .search-strip{padding:6px!important;gap:7px!important}
+ html body[data-page="en-vivo"] .live-formats{margin:8px 0 8px!important}
+ html body[data-page="en-vivo"] .live-formats a{flex:1 1 0;min-width:0;padding:8px 6px!important;white-space:normal!important}
+ html body[data-page="en-vivo"] .section{margin-top:18px!important}
+ html body[data-page="en-vivo"] #official>.empty{width:100%!important;min-width:0!important;padding:16px!important;line-height:1.5!important}
+ html body[data-page="en-vivo"] #official:has(>.empty){display:block!important;overflow:visible!important}
+ html body[data-page="trabajo"] .shell>.top{margin:0!important;padding:0!important;min-height:0!important;background:transparent!important;border:0!important}
+ html body[data-page="trabajo"] .work-intro{padding:12px 0 15px!important}
+ html body[data-page="trabajo"] .work-intro p{line-height:1.5!important}
+ html body[data-page="trabajo"] .work-section{margin:0 0 18px!important}
+ html body[data-page="trabajo"] .work-card.major{padding:14px!important;gap:8px!important;min-height:0!important}
+ html body[data-page="trabajo"] .work-card.major h3{font-size:21px!important}
+ html body[data-page="trabajo"] .work-card p{line-height:1.45!important}
+}
