@@ -129,6 +129,20 @@ function submitSearch(){
  search();
 }
 $('form').onsubmit=e=>{e.preventDefault();clearTimeout(timer);submitSearch()};let timer;$('q').oninput=()=>{clearTimeout(timer);++searchVersion;const q=$('q').value.trim();if(q.length<2){searchState={q,cursor:null,hasMore:false,content:[],artists:[],events:[],radios:[],discovered:null,pending:false,failures:0};renderSearch();$('status').textContent='Escribí al menos 2 caracteres.';return}timer=setTimeout(submitSearch,250)};const initial=new URLSearchParams(location.search).get('q')||'';if(initial){$('q').value=initial;if(!restoreSearchSnapshot(initial))search()}function syncSearchFavs(){document.querySelectorAll('[data-save-index]').forEach(b=>{const item=playable[Number(b.dataset.saveIndex)],on=item&&favs().some(v=>pkey(v)===pkey(item));b.classList.toggle('on',!!on);b.textContent=on?'♥':'♡';b.setAttribute('aria-pressed',String(!!on));b.setAttribute('aria-label',(on?'Quitar de Favoritos: ':'Guardar en Favoritos: ')+title(item||{}))})}function host(){try{return parent!==window&&(parent.UADAVShellHost||parent.UADAV_APP||parent.UADAVShell)}catch{return null}}document.addEventListener('click',e=>{const save=e.target.closest('[data-save-index]');if(save){e.preventDefault();e.stopPropagation();const item=playable[Number(save.dataset.saveIndex)];if(item){try{toggleFav(item);syncSearchFavs()}catch{$('status').textContent='No pudimos guardar en este navegador.'}}return}const p=e.target.closest('[data-play-index]');if(p){e.preventDefault();let item=playable[Number(p.dataset.playIndex)];if(!item)return;try{item=parent.UADAVPlaybackQueue?.selection(playable,item)||item}catch{}const h=host();if(h?.playContent)return h.playContent(item);if(parent!==window){parent.postMessage({type:'uadav:content-play',item},location.origin);return}if(window.UADAVContentPlayer)return window.UADAVContentPlayer.open(item);if(item.url)window.open(item.url,'_blank','noopener');return}const a=e.target.closest('a[href^="/"]');if(a&&/^\/artista(?:\.html)?(?:\?|$)/.test(a.getAttribute('href')))saveSearchSnapshot(window.scrollY);if(!a||parent===window)return;e.preventDefault();const href=artistReturnHref(a.getAttribute('href')),h=host();if(h?.navigate)return h.navigate(href);parent.postMessage({type:'uadav:navigate',href},location.origin)});$('retrySearch').onclick=()=>{if(searchState.pending||$('retrySearch').hidden)return;clearTimeout(timer);search()};
+// Public search presentation: progressively reveal more content as the reader scrolls.
+// The existing button remains available, including after an unsuccessful request.
+let lastPublicSearchScroll=window.scrollY;
+window.addEventListener('scroll',()=>{
+  const y=window.scrollY;
+  const movingDown=y>lastPublicSearchScroll;
+  lastPublicSearchScroll=y;
+  if(!movingDown||loadingMore||searchState.pending||!searchState.hasMore||!searchState.cursor)return;
+  if(activeFilter&&activeFilter!=='Contenido')return;
+  const button=$('loadMore');
+  if(!button||button.hidden||button.disabled||button.textContent.trim().startsWith('Reintentar'))return;
+  if(button.getBoundingClientRect().top<=window.innerHeight+240)loadMore();
+},{passive:true});
+
 function syncSearchLayout(){
  let visible=false;
  try {
