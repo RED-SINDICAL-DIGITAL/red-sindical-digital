@@ -1,0 +1,98 @@
+/* UADAV STREAM · Índigo editorial · entrega 19
+   Presentation only: public shell and Inicio. Existing routes, content, media
+   and visibility stay unchanged; this file is intentionally opt-in by page. */
+body[data-page="app"],body[data-page="index-v117"]{
+ --indigo-bg:#242638;--indigo-panel:#30334a;--indigo-card:#383b52;
+ --indigo-text:#f2f0ee;--indigo-muted:#c0c1d0;--indigo-accent:#b2b3d7;
+ --indigo-border:#55586f;--indigo-live:#c98b85;
+ --stream-bg:var(--indigo-bg);--stream-panel:var(--indigo-panel);
+ --stream-raised:var(--indigo-card);--stream-accent:var(--indigo-accent);
+ --stream-blue:var(--indigo-accent);--stream-text:var(--indigo-text);
+ --stream-muted:var(--indigo-muted);--stream-line:var(--indigo-border);
+ --bg:var(--indigo-bg);--panel:var(--indigo-panel);--line:var(--indigo-border);
+ --muted:var(--indigo-muted);--accent:var(--indigo-accent);--blue:var(--indigo-accent);
+ background:var(--indigo-bg)!important;color:var(--indigo-text)!important;
+}
+body[data-page="app"] :is(#top,#top .nav,#mobile){background:var(--indigo-panel)!important;border-color:var(--indigo-border)!important;box-shadow:none!important}
+body[data-page="app"] :is(#view,#viewWrap){background:var(--indigo-bg)!important}
+body[data-page="app"] #top [data-brand-icon]{color:var(--indigo-accent)!important}
+body[data-page="app"] #top .nav button{color:var(--indigo-muted)!important}
+body[data-page="app"] #top .nav button.active{background:var(--indigo-card)!important;color:var(--indigo-text)!important;box-shadow:inset 3px 0 var(--indigo-accent)!important}
+body[data-page="app"] #mobile button{color:var(--indigo-muted)!important}
+body[data-page="app"] #mobile button.active{color:var(--indigo-accent)!important;background:var(--indigo-card)!important;box-shadow:inset 0 3px var(--indigo-accent)!important}
+body[data-page="app"] #top :is(.searchbox,.user,.artist){background:var(--indigo-card)!important;color:var(--indigo-text)!important;border-color:var(--indigo-border)!important;box-shadow:none!important}
+body[data-page="app"] #top .searchbox{border-radius:12px!important}
+body[data-page="app"] #top .searchbox:focus-within{outline-color:var(--indigo-accent)!important}
+body[data-page="index-v117"] #hero{
+ display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.16fr);
+ grid-template-areas:"copy art" "controls art";grid-template-rows:auto auto;
+ height:auto!important;min-height:320px!important;max-height:none!important;
+ margin:12px!important;border-radius:14px!important;isolation:isolate;
+ background:var(--indigo-panel)!important;border:1px solid var(--indigo-border);
+ align-items:stretch!important;overflow:hidden;
+}
+body[data-page="index-v117"] #hero .back{
+ grid-area:art;position:relative!important;inset:auto!important;width:100%;height:100%;min-height:250px;
+ background-color:var(--indigo-card)!important;transform:none!important;animation:none!important;
+}
+body[data-page="index-v117"] #hero .copy{
+ grid-area:copy;position:relative;width:auto!important;max-width:none!important;
+ background:var(--indigo-panel)!important;padding:clamp(22px,3.5vw,44px)!important;
+ display:flex;flex-direction:column;justify-content:center;min-width:0;
+}
+body[data-page="index-v117"] #hero .copy .eyebrow{color:var(--indigo-accent)!important;letter-spacing:.09em;line-height:1.4;font-size:12px!important}
+body[data-page="index-v117"] #hero .copy h1{
+ font-size:clamp(30px,3.65vw,50px)!important;font-weight:700!important;
+ font-family:Georgia,"Times New Roman",serif!important;letter-spacing:-.035em!important;line-height:1.12!important;
+ max-width:100%!important;margin:10px 0 12px!important;color:var(--indigo-text)!important;
+ display:block!important;overflow:visible!important;white-space:normal!important;
+ -webkit-line-clamp:unset!important;overflow-wrap:anywhere;text-wrap:balance;
+}
+body[data-page="index-v117"] #hero .copy p{
+ font-size:clamp(14px,1.4vw,17px)!important;line-height:1.55!important;max-width:48ch!important;
+ color:var(--indigo-muted)!important;display:block!important;overflow:visible!important;
+ -webkit-line-clamp:unset!important;margin:0 0 4px!important;
+}
+body[data-page="index-v117"] #hero .buttons{margin-top:16px!important;gap:8px;flex-wrap:wrap}
+body[data-page="index-v117"] #hero .buttons .btn{font-size:14px!important;min-height:44px!important;white-space:normal}
+body[data-page="index-v117"] #heroControls:not([hidden]){
+ grid-area:controls;position:relative!important;inset:auto!important;display:flex!important;
+ align-items:center;justify-content:flex-start;gap:8px!important;padding:0 clamp(22px,3.5vw,44px) 17px;
+ z-index:4;pointer-events:auto!important;margin:0;width:auto!important;
+}
+body[data-page="index-v117"] #heroControls[hidden]{display:none!important}
+body[data-page="index-v117"] #heroControls :is(#heroPrevious,#heroNext,#heroPause){
+ position:static!important;inset:auto!important;transform:none!important;min-height:44px!important;
+ min-width:44px!important;height:44px!important;width:44px!important;opacity:1!important;
+ background:var(--indigo-card)!important;border:1px solid var(--indigo-border)!important;
+ border-radius:10px!important;color:var(--indigo-text)!important;font-size:16px!important;
+ display:grid!important;place-items:center;pointer-events:auto;box-shadow:none!important;
+}
+body[data-page="index-v117"] #heroControls #heroPause::before,
+body[data-page="index-v117"] #heroControls #heroPause::after{content:none!important;display:none!important}
+body[data-page="index-v117"] #heroControls button:hover{background:#494c66!important;outline-color:var(--indigo-accent)!important}
+body[data-page="index-v117"] #hero[data-world="live"] .eyebrow{color:var(--indigo-live)!important}
+body[data-page="index-v117"] :is(.btn,.genre){border-radius:10px!important;border-color:var(--indigo-border)!important;box-shadow:none!important}
+body[data-page="index-v117"] .btn.primary{background:var(--indigo-accent)!important;color:#242638!important;font-weight:750!important}
+body[data-page="index-v117"] .btn:not(.primary){background:var(--indigo-card)!important;color:var(--indigo-text)!important}
+body[data-page="index-v117"] .head h2{color:var(--indigo-text)!important;font-weight:700!important}
+body[data-page="index-v117"] :is(.head span,.muted,.meta span,.status){color:var(--indigo-muted)!important}
+body[data-page="index-v117"] :is(.card,.search,.work,.entityInitial){background:var(--indigo-panel)!important;border-color:var(--indigo-border)!important;box-shadow:none!important}
+body[data-page="index-v117"] .world{background:var(--indigo-card)!important;border-radius:12px!important;border:1px solid var(--indigo-border)!important;box-shadow:none!important}
+body[data-page="index-v117"] .world::after{background:linear-gradient(0deg,#242638f5 0%,#2426388c 48%,#24263818 100%)!important}
+body[data-page="index-v117"] .world b{color:var(--indigo-text)!important;font-weight:750!important;text-shadow:0 1px 3px #242638}
+body[data-page="index-v117"] .world:hover{transform:none!important;border-color:var(--indigo-accent)!important}
+body[data-page="index-v117"] #musicGenres .genre{color:var(--indigo-text)!important;border-color:var(--indigo-border)!important}
+body[data-page="index-v117"] :is(#siteFooter,#installHelp){background:var(--indigo-panel)!important;border-color:var(--indigo-border)!important;color:var(--indigo-muted)!important}
+body:is([data-page="app"],[data-page="index-v117"]) :is(a,button,input):focus-visible{outline:3px solid var(--indigo-accent)!important;outline-offset:2px!important}
+@media(max-width:720px){
+ body[data-page="index-v117"] #hero{grid-template-columns:minmax(0,1fr);grid-template-areas:"art" "copy" "controls";grid-template-rows:auto auto auto;min-height:0!important;margin:8px!important;border-radius:12px!important}
+ body[data-page="index-v117"] #hero .back{height:clamp(105px,36vw,180px);min-height:0}
+ body[data-page="index-v117"] #hero .copy{padding:18px 16px 10px!important}
+ body[data-page="index-v117"] #hero .copy h1{font-size:clamp(27px,7.1vw,37px)!important;line-height:1.12!important;margin:7px 0 9px!important}
+ body[data-page="index-v117"] #hero .copy p{font-size:14px!important;line-height:1.5!important}
+ body[data-page="index-v117"] #hero .buttons{margin-top:13px!important}
+ body[data-page="index-v117"] #hero .buttons .btn{padding:10px 14px!important;font-size:14px!important}
+ body[data-page="index-v117"] #heroControls:not([hidden]){padding:0 16px 12px;gap:8px}
+}
+@media(prefers-reduced-motion:reduce){body[data-page="index-v117"] #hero *,body[data-page="app"] #top *{transition:none!important;animation:none!important}}
