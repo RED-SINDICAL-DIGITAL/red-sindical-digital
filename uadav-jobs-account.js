@@ -121,7 +121,7 @@
         }
       }
       if(releaseCapabilities.solo_lectura!==true&&(item.tipo!=='oferta'||!Number.isSafeInteger(item.revision)))actions.append(button('Quitar de Mi Perfil',async event=>{if(!rowCurrent())return;if(!root.confirm('¿Quitar esta gestión de Mi Perfil? La publicación y las postulaciones se conservan. Para vincularla otra vez necesitarás su comprobante privado.'))return;const target=event.currentTarget;target.disabled=true;try{await client.unlink(item);profile.inbox.replaceChildren();await load()}catch(error){if(rowCurrent()&&profile.host.isConnected)profile.status.textContent=error.message}finally{target.disabled=false}}));
-      card.dataset.jobKind=item.tipo;card.append(actions);profile.list.append(card);
+      card.setAttribute('data-job-kind',item.tipo);card.append(actions);profile.list.append(card);
     }
     syncJobTab();
     profile.more.hidden=next===null;profile.more.style.display=next===null?'none':'';
