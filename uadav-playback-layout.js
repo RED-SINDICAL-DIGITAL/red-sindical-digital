@@ -229,5 +229,8 @@ foldedStyle.textContent=`
 }`;
 document.head.append(foldedStyle);
 
-const initial=host()?.playbackState?.();if(initial?.media){media=initial.media;queue.select(media)}radio=initial?.radio||null;sync();metadataSync();
+const initial=host()?.playbackState?.();if(initial?.media){media=initial.media;queue.select(media)}radio=initial?.radio||null;sync();
+// A restored station is paused. Keep the current view reachable on narrow screens.
+if(radio&&$('radioAudio')?.paused&&matchMedia('(max-width:1099px)').matches)focusPlayer(false);
+metadataSync();
 })();

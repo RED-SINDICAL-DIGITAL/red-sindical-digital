@@ -62,6 +62,25 @@
   function button(text,action){const node=element('button',text);node.type='button';node.className='chip job-account-button';node.addEventListener('click',action);return node;}
   const labels={activa:'Activa',publicada:'Publicada',cerrada:'Cerrada',cerrada_por_contratante:'Cerrada',vencida:'Vencida',suspendida:'Suspendida por Administración',recibida:'Recibida',pendiente:'Pendiente',en_revision:'En revisión',en_proceso:'En proceso',aprobada:'Aprobada',rechazada:'No seleccionada',aceptada:'Aceptada',finalizada:'Finalizada'};
   const stateLabel=value=>labels[value]||String(value||'Sin información').replace(/_/g,' ');
+  function syncJobTab(){
+    if(!profile?.offersPane)return;
+    const offers=!profile.offersPane.hidden;
+    const kind=offers?'oferta':'postulacion';
+    let visible=0;
+    for(const card of profile.list.children){
+      const show=card.dataset.jobKind===kind;
+      card.hidden=!show;
+      card.style.display=show?'':'none';
+      if(show)visible++;
+    }
+    profile.inbox.hidden=!offers;
+    profile.inbox.style.display=offers?'':'none';
+    if(!offers&&profile.inbox.childElementCount)profile.inbox.replaceChildren();
+    if(profile.list.childElementCount){
+      const label=offers?'Ofertas':'Postulaciones';
+      profile.status.textContent=label+' en esta cuenta: '+visible+(next===null?'':'. Hay más gestiones para cargar.');
+    }
+  }
   function render(){
     if(!profile?.host.isConnected)return;const rowContext=client.selection(false),rowCurrent=()=>{try{client.assertCurrent(rowContext);return true}catch{return false}};profile.list.replaceChildren();
     for(const item of items){
@@ -102,8 +121,9 @@
         }
       }
       if(releaseCapabilities.solo_lectura!==true&&(item.tipo!=='oferta'||!Number.isSafeInteger(item.revision)))actions.append(button('Quitar de Mi Perfil',async event=>{if(!rowCurrent())return;if(!root.confirm('¿Quitar esta gestión de Mi Perfil? La publicación y las postulaciones se conservan. Para vincularla otra vez necesitarás su comprobante privado.'))return;const target=event.currentTarget;target.disabled=true;try{await client.unlink(item);profile.inbox.replaceChildren();await load()}catch(error){if(rowCurrent()&&profile.host.isConnected)profile.status.textContent=error.message}finally{target.disabled=false}}));
-      card.append(actions);profile.list.append(card);
+      card.dataset.jobKind=item.tipo;card.append(actions);profile.list.append(card);
     }
+    syncJobTab();
     profile.more.hidden=next===null;profile.more.style.display=next===null?'none':'';
   }
   async function load(more=false){
@@ -123,6 +143,15 @@
     form.addEventListener('submit',async event=>{event.preventDefault();if(submit.disabled||!consent.checked)return;const original=proof.value;submit.disabled=true;try{await client.link(parseProof(original));if(proof.value===original)proof.value='';consent.checked=false;await load();}catch(error){if(host.isConnected)status.textContent=error.message;}finally{if(proof.value===original)proof.value='';submit.disabled=false;}});
     form.append(label,proof,consentLabel,submit,pick,upload);details.append(summary,form);const more=button('Cargar más gestiones',()=>load(true));more.hidden=true;
     tools.append(refresh,details);container.append(status,tools,list,more,inbox);host.insertBefore(container,host.children[2]||null);profile={host,status,tools,list,inbox,more,refresh,proof,consent,details,proofLabel:label};
+    const offersPane=host.querySelector('#profileJobsOffers');
+    if(offersPane&&host.querySelector('#profileJobsApplications')){
+      profile.offersPane=offersPane;
+      new MutationObserver(()=>{
+        if(offersPane.hidden)inboxTurn++;
+        syncJobTab();
+      }).observe(offersPane,{attributes:true,attributeFilter:['hidden']});
+      syncJobTab();
+    }
   }
   function mountDeviceReceipts(){
     const prefix='uadav_job_receipt_v1:';
