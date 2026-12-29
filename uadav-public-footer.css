@@ -5,3 +5,8 @@ body>footer[hidden],main>footer[hidden],.shell>footer[hidden],#siteFooter[hidden
 @media(max-width:700px){#publicSiteFooter{width:calc(100% - 32px);padding-bottom:28px}#publicSiteFooter nav{gap:4px 18px}#publicSiteFooter a{min-height:44px;font-size:12px}#publicSiteFooter .public-footer-identity{gap:4px;display:block}#publicSiteFooter .public-footer-bottom{display:grid;gap:5px}}
 
 html.uadav-in-shell body>footer#publicSiteFooter:not([hidden]),html.uadav-app-embedded body>footer#publicSiteFooter:not([hidden]){display:block!important;position:relative!important;height:auto!important;visibility:visible!important}
+
+/* Demostración móvil: el pie de web no ocupa espacio en vistas públicas. El componente y la navegación institucional permanecen disponibles fuera de estas vistas. */
+@media(max-width:720px){
+ html body>footer#publicSiteFooter[data-uadav-mobile-no-footer="1"],html:is(.uadav-in-shell,.uadav-app-embedded) body>footer#publicSiteFooter[data-uadav-mobile-no-footer="1"]:not([hidden]){display:none!important;margin:0!important;padding:0!important;height:0!important;border:0!important}
+}
