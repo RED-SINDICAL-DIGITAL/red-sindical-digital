@@ -5,7 +5,10 @@ const fs=require('node:fs');
 const html=fs.readFileSync('index-v117.html','utf8');
 const css=fs.readFileSync('uadav-explore-worlds-two-row.css','utf8');
 test('all original discovery routes remain available',()=>{
- const block=html.match(/<div class="worlds rail"[\s\S]*?<\/div>/)?.[0];
+ const section=html.split('id="worldsSection"')[1].split('</section>')[0];
+ const rails=section.match(/<div class="worlds worlds-(?:primary|secondary) rail"[^>]*>[\s\S]*?<\/div>/g);
+ assert.equal(rails.length,2);
+ const block=rails.join('');
  assert.ok(block,'worlds rail exists');
  const worlds=[...block.matchAll(/data-world="([^"]+)"/g)].map(x=>x[1]);
  assert.equal(worlds.length,15);
