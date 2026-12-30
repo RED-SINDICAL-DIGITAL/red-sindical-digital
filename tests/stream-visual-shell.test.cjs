@@ -12,7 +12,7 @@ test('desktop and mobile reuse the same navigation routes and accessible SVG ico
  const html=read('app.html');
  const desktop=html.split('aria-label="Navegación principal"')[1].split('</nav>')[0];
  const mobile=html.split('<nav id="mobile"')[1].split('</nav>')[0];
- for(const route of ['/index-v117.html','en-vivo.html','cartelera.html','bolsa-trabajo.html']){
+ for(const route of ['/index-v117.html','en-vivo.html','cartelera.html','trabajo.html']){
   assert.ok(desktop.includes(route),route);assert.ok(mobile.includes(route),route);
  }
  assert.equal((desktop.match(/<svg /g)||[]).length,4);
@@ -49,8 +49,10 @@ test('mobile navigation keeps the parent section selected on event publishing an
  assert.equal(ctx.routeActive('/usuario.html','/entrar-correo.html'),true);
  assert.equal(ctx.routeActive('/index-v117.html','/publicar-evento.html'),false);
  assert.equal(ctx.routeActive('/bolsa-trabajo.html','/entrar-correo.html'),false);
+ assert.equal(ctx.routeActive('/trabajo.html','/bolsa-trabajo.html'),true);
+ assert.match(read('trabajo.html'),/href="\/bolsa-trabajo\.html"/);
  assert.equal(ctx.routeActive('/en-vivo.html','/radio.html'),true);
  const mobile=html.split('<nav id="mobile"')[1].split('</nav>')[0];
  assert.deepEqual([...mobile.matchAll(/data-route="([^"]+)"/g)].map(x=>x[1]),
-  ['/index-v117.html','/en-vivo.html','/cartelera.html','/bolsa-trabajo.html','/usuario.html']);
+  ['/index-v117.html','/en-vivo.html','/cartelera.html','/trabajo.html','/usuario.html']);
 });
