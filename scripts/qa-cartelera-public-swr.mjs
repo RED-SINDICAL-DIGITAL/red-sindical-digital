@@ -23,7 +23,7 @@ try{
     const req=route.request(),url=new URL(req.url());
     if(req.method()!=='GET'){writes++;return route.abort()}
     if(url.origin===BASE&&!url.pathname.startsWith('/api/'))return route.continue();
-    if(!url.pathname.includes('/api/'))return route.continue();
+    if(!url.pathname.includes('/api/'))return route.abort();
     const path=url.pathname.split('/api/')[1];
     if(path==='cartelera'||path==='public/federated-feed'){
       await new Promise(r=>setTimeout(r,1800));settled++;
@@ -37,7 +37,8 @@ try{
    await page.goto(BASE+'/app.html?view='+encodeURIComponent('/cartelera.html'),{waitUntil:'domcontentloaded'});
    const view=page.frameLocator('#view');
    const old=view.locator('#grid .event-card').filter({hasText:'Cartel anterior'});
-   await view.getByText('Cargando agenda…',{exact:true}).waitFor({state:'visible',timeout:7000});
+   await view.locator('#count').filter({hasText:/^Cargando agenda…$/}).waitFor({state:'visible',timeout:7000});
+   await view.locator('#grid').getByText('Cargando agenda…',{exact:true}).waitFor({state:'visible',timeout:7000});
    assert.equal(settled,0,'exercise the window before network responses');
    assert.equal(await old.count(),0,'a stale card must not flash before verification');
    if(!offline){
